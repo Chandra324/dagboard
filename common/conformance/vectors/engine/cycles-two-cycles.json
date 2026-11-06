@@ -1,0 +1,125 @@
+{
+  "about": "dagger's TestFindCycle: two cycles that share a node, and arcs out of them. dagger lists the cycles in either order",
+  "method": "mq.dag.DagService/FindCycles",
+  "request": {
+    "nodes": {
+      "0": {},
+      "1": {},
+      "2": {},
+      "3": {},
+      "4": {}
+    },
+    "arcs": [
+      {
+        "source": {
+          "nodeId": 0,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 1,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 2,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 2,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 0,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 4,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 2,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 3,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 3,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 2,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 0,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 4,
+          "slotKey": ""
+        }
+      }
+    ]
+  },
+  "answers": [
+    {
+      "response": {
+        "items": [
+          {
+            "items": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "items": [
+              2,
+              3
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "response": {
+        "items": [
+          {
+            "items": [
+              2,
+              3
+            ]
+          },
+          {
+            "items": [
+              0,
+              1,
+              2
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

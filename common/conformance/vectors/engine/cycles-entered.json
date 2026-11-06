@@ -1,0 +1,57 @@
+{
+  "about": "dagger's TestFindCycle: a cycle entered from a node outside it",
+  "method": "mq.dag.DagService/FindCycles",
+  "request": {
+    "nodes": {
+      "0": {},
+      "1": {},
+      "2": {}
+    },
+    "arcs": [
+      {
+        "source": {
+          "nodeId": 0,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 1,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 2,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 2,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 1,
+          "slotKey": ""
+        }
+      }
+    ]
+  },
+  "answers": [
+    {
+      "response": {
+        "items": [
+          {
+            "items": [
+              1,
+              2
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

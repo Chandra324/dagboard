@@ -1,0 +1,4 @@
+{
+  "functionId": "test.shared/examples/myfunc",
+  "code": { "source": "72.req.invalid-string.py" }
+}

@@ -1,0 +1,221 @@
+{
+  "about": "dagger's TestComputeMultimapIntoScalar: widget fixtures with a multimap, and with an empty multimap, into int slots",
+  "method": "mq.dag.DagService/Compute",
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "o",
+                "spec": {
+                  "dataType": {
+                    "multimap": {
+                      "values": "FLOAT"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "i",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ],
+            "outputs": []
+          }
+        },
+        "3": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "o",
+                "spec": {
+                  "dataType": {
+                    "multimap": {
+                      "values": "FLOAT"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "4": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "i",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ],
+            "outputs": []
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "o"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "i"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 3,
+            "slotKey": "o"
+          },
+          "target": {
+            "nodeId": 4,
+            "slotKey": "i"
+          }
+        }
+      ]
+    },
+    "outputFixtures": {
+      "1": {
+        "items": [
+          {
+            "name": "o",
+            "value": {
+              "multimap": {
+                "floats": {
+                  "items": [
+                    {
+                      "name": "a",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "3": {
+        "items": [
+          {
+            "name": "o",
+            "value": {
+              "multimap": {}
+            }
+          }
+        ]
+      }
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "o",
+                  "value": {
+                    "multimap": {
+                      "floats": {
+                        "items": [
+                          {
+                            "name": "a",
+                            "value": 1
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "id": 2,
+            "inputs": {
+              "items": [
+                {
+                  "name": "i",
+                  "value": {
+                    "multimap": {
+                      "floats": {
+                        "items": [
+                          {
+                            "name": "a",
+                            "value": 1
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "logs": [],
+            "results": {
+              "items": []
+            },
+            "version": ""
+          },
+          {
+            "id": 3,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "o",
+                  "value": {
+                    "multimap": {}
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "id": 4,
+            "inputs": {
+              "items": [
+                {
+                  "name": "i",
+                  "value": {
+                    "multimap": {}
+                  }
+                }
+              ]
+            },
+            "logs": [],
+            "results": {
+              "items": []
+            },
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

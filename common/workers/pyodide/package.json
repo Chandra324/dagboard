@@ -1,0 +1,23 @@
+{
+  "name": "@microquant/bridge-core-pyodide",
+  "private": true,
+  "type": "module",
+  "description": "Boots Pyodide in Node with bridge-core (common/workers/py) on its path, and runs bridge-core's tests there.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "fetch": "node --experimental-strip-types --disable-warning=ExperimentalWarning src/fetch.ts",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:pyodide": "npm run fetch && node --experimental-strip-types --disable-warning=ExperimentalWarning src/pytest.ts",
+    "test:pyodide:library": "npm run fetch && node --experimental-strip-types --disable-warning=ExperimentalWarning src/library.ts",
+    "typecheck": "node ../../workspace/typecheck.mjs"
+  },
+  "dependencies": {
+    "pyodide": "314.0.7"
+  },
+  "devDependencies": {
+    "@microquant/workspace": "*"
+  }
+}

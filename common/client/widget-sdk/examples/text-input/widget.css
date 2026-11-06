@@ -1,0 +1,39 @@
+/* Text Input's look, from the app's theme: a label above a text field, as Mantine draws them */
+.text-input {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 1px;
+}
+
+.text-input label {
+  color: var(--mq-color-dimmed);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+.text-input .required {
+  color: var(--mq-color-error);
+}
+
+.text-input input {
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--mq-color-border);
+  border-radius: var(--mq-radius);
+  background: var(--mq-color-background);
+  color: var(--mq-color-text);
+  font: inherit;
+  outline: none;
+}
+
+.text-input input:focus {
+  border-color: var(--mq-color-primary);
+}
+
+.text-input input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}

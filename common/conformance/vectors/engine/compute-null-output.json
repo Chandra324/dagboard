@@ -1,0 +1,205 @@
+{
+  "about": "A brick output without a value",
+  "method": "mq.dag.DagService/Compute",
+  "bricks": {
+    "f/null": {
+      "metadata": {
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "x",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          }
+        ]
+      },
+      "result": {
+        "outputs": {
+          "items": [
+            {
+              "name": "x"
+            },
+            {
+              "name": "y",
+              "value": {
+                "scalar": {
+                  "float": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "f/two": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "a",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              }
+            }
+          },
+          {
+            "name": "b",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "a",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          },
+          {
+            "name": "b",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          }
+        ]
+      },
+      "result": {
+        "echo": true
+      }
+    }
+  },
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "function": {
+            "functionId": "f/null",
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              },
+              {
+                "name": "y",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "functionId": "f/two",
+            "inputs": [
+              {
+                "name": "a",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              },
+              {
+                "name": "b",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "a",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "x"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "a"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "y"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "b"
+          }
+        }
+      ]
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": null
+                },
+                {
+                  "name": "y",
+                  "value": {
+                    "scalar": {
+                      "float": 2
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "error": {
+              "code": "MISSING_PARENT_OUTPUT",
+              "details": {
+                "input_key": "a",
+                "source": "1",
+                "source_key": "x"
+              },
+              "message": ""
+            },
+            "id": 2,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

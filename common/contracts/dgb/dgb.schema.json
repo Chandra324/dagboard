@@ -1,0 +1,1936 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A dagboard file, format dgb/1",
+  "description": "A dagboard as readable, diffable JSON: its title and search metadata, and the mq.dagboard.Dagboard in protojson, with keys sorted, two-space indents, a final newline and no default-valued fields. Generated from the shared protos by common/contracts/test/dgb-schema.ts: never edit it by hand.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "dgb/1"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "icon": {
+      "type": "string"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "dagboard": {
+      "$ref": "#/$defs/mq.dagboard.Dagboard"
+    }
+  },
+  "required": [
+    "format",
+    "title",
+    "dagboard"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "google.protobuf.Empty": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "google.protobuf.Struct": {
+      "type": "object"
+    },
+    "google.protobuf.Timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{3}|\\.[0-9]{6}|\\.[0-9]{9})?Z$"
+    },
+    "mq.dag.Arc": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/mq.dag.Vertex"
+        },
+        "target": {
+          "$ref": "#/$defs/mq.dag.Vertex"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dag.DAG": {
+      "type": "object",
+      "properties": {
+        "nodes": {
+          "type": "object",
+          "description": "Map keys are decimal integers, as protojson writes them",
+          "additionalProperties": {
+            "$ref": "#/$defs/mq.dag.Node"
+          }
+        },
+        "arcs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.dag.Arc"
+          }
+        },
+        "outputSlotAliases": {
+          "type": "object",
+          "description": "Map keys are strings",
+          "additionalProperties": {
+            "$ref": "#/$defs/mq.dag.Vertex"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dag.FunctionNode": {
+      "type": "object",
+      "properties": {
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.dag.NamedInputSpec"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.dag.NamedOutputSpec"
+          }
+        },
+        "functionId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The brick: <library>/<module.path>, with one / and no . in the library's name, or else a brick's full id, such as <org>.<bucket>/<environment>/<module.path>"
+        },
+        "timeoutMilliseconds": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "refreshMilliseconds": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dag.InputSpec": {
+      "type": "object",
+      "properties": {
+        "dataType": {
+          "$ref": "#/$defs/mq.type_system.DataType"
+        },
+        "defaultValue": {
+          "$ref": "#/$defs/mq.wire_types.Value"
+        },
+        "fixture": {
+          "$ref": "#/$defs/mq.wire_types.Value"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dag.NamedInputSpec": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "spec": {
+          "$ref": "#/$defs/mq.dag.InputSpec"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dag.NamedOutputSpec": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "spec": {
+          "$ref": "#/$defs/mq.dag.OutputSpec"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dag.Node": {
+      "type": "object",
+      "properties": {
+        "function": {
+          "$ref": "#/$defs/mq.dag.FunctionNode"
+        },
+        "widget": {
+          "$ref": "#/$defs/mq.dag.WidgetNode"
+        },
+        "passthrough": {
+          "$ref": "#/$defs/mq.dag.PassThroughNode"
+        }
+      },
+      "additionalProperties": false,
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "function",
+              "widget"
+            ]
+          },
+          {
+            "required": [
+              "function",
+              "passthrough"
+            ]
+          },
+          {
+            "required": [
+              "widget",
+              "passthrough"
+            ]
+          }
+        ]
+      },
+      "errorMessage": {
+        "not": "Must set at most one of function, widget, passthrough"
+      }
+    },
+    "mq.dag.OutputSpec": {
+      "type": "object",
+      "properties": {
+        "dataType": {
+          "$ref": "#/$defs/mq.type_system.DataType"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dag.PassThroughNode": {
+      "type": "object",
+      "properties": {
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.dag.NamedInputSpec"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dag.Vertex": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "slotKey": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dag.WidgetNode": {
+      "type": "object",
+      "properties": {
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.dag.NamedInputSpec"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.dag.NamedOutputSpec"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dagboard.Dagboard": {
+      "type": "object",
+      "properties": {
+        "dag": {
+          "$ref": "#/$defs/mq.dag.DAG"
+        },
+        "subdagboardSelector": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.dagboard.SubdagboardSelector"
+          }
+        },
+        "inputPanel": {
+          "$ref": "#/$defs/mq.dagboard.InputPanel"
+        },
+        "tabs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.dagboard.Tab"
+          }
+        },
+        "modals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.dagboard.OutputPanel"
+          }
+        },
+        "settings": {
+          "$ref": "#/$defs/mq.dagboard.DagboardSettings"
+        },
+        "defaultValues": {
+          "type": "object",
+          "description": "Map keys are decimal integers, as protojson writes them",
+          "additionalProperties": {
+            "$ref": "#/$defs/mq.wire_types.ValueMap"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dagboard.DagboardSettings": {
+      "type": "object",
+      "properties": {
+        "layoutModes": {
+          "$ref": "#/$defs/mq.dagboard.LayoutModes"
+        },
+        "customCss": {
+          "type": "string"
+        },
+        "refreshOnInputChange": {
+          "type": "boolean"
+        },
+        "automaticRefreshTimeout": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "hideRefreshButton": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dagboard.HeaderFooterSections": {
+      "type": "object",
+      "properties": {
+        "left": {
+          "type": "string"
+        },
+        "center": {
+          "type": "string"
+        },
+        "right": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dagboard.InputPanel": {
+      "type": "object",
+      "properties": {
+        "inputWidgets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.dagboard.InputWidget"
+          }
+        },
+        "mergeInputsWithParent": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dagboard.InputWidget": {
+      "type": "object",
+      "properties": {
+        "widget": {
+          "$ref": "#/$defs/mq.dagboard.Widget"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dagboard.LayoutMode": {
+      "type": "object",
+      "properties": {
+        "gridLayout": {
+          "$ref": "#/$defs/mq.dagboard.LayoutMode.GridLayout"
+        },
+        "showPanelTitle": {
+          "type": "boolean"
+        },
+        "showWidgetTitle": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dagboard.LayoutMode.GridLayout": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "rowHeight": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "widgetsHeight": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dagboard.LayoutModes": {
+      "type": "object",
+      "properties": {
+        "xsmall": {
+          "$ref": "#/$defs/mq.dagboard.RegularLayoutMode"
+        },
+        "small": {
+          "$ref": "#/$defs/mq.dagboard.RegularLayoutMode"
+        },
+        "medium": {
+          "$ref": "#/$defs/mq.dagboard.RegularLayoutMode"
+        },
+        "large": {
+          "$ref": "#/$defs/mq.dagboard.RegularLayoutMode"
+        },
+        "xlarge": {
+          "$ref": "#/$defs/mq.dagboard.RegularLayoutMode"
+        },
+        "report": {
+          "$ref": "#/$defs/mq.dagboard.ReportLayoutMode"
+        },
+        "customLayouts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.dagboard.RegularLayoutMode"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dagboard.OutputPanel": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "collapsible": {
+          "type": "boolean"
+        },
+        "inputPanel": {
+          "$ref": "#/$defs/mq.dagboard.InputPanel"
+        },
+        "visualizationWidgets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.dagboard.VisualizationWidget"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dagboard.PageMargins": {
+      "type": "object",
+      "properties": {
+        "top": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "enum": [
+                "NaN",
+                "Infinity",
+                "-Infinity"
+              ]
+            }
+          ]
+        },
+        "bottom": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "enum": [
+                "NaN",
+                "Infinity",
+                "-Infinity"
+              ]
+            }
+          ]
+        },
+        "left": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "enum": [
+                "NaN",
+                "Infinity",
+                "-Infinity"
+              ]
+            }
+          ]
+        },
+        "right": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "enum": [
+                "NaN",
+                "Infinity",
+                "-Infinity"
+              ]
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dagboard.RegularLayoutMode": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "settings": {
+          "$ref": "#/$defs/mq.dagboard.LayoutMode"
+        },
+        "collapsibleOutputPanels": {
+          "enum": [
+            "COLLAPSIBLE_FLAG",
+            "ALWAYS_COLLAPSIBLE",
+            "NEVER_COLLAPSIBLE"
+          ]
+        },
+        "inputsMerging": {
+          "enum": [
+            "MERGEABLE_FLAG",
+            "ALWAYS_MERGE",
+            "NEVER_MERGE"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dagboard.ReportLayoutMode": {
+      "type": "object",
+      "properties": {
+        "settings": {
+          "$ref": "#/$defs/mq.dagboard.LayoutMode"
+        },
+        "orientation": {
+          "enum": [
+            "PORTRAIT",
+            "LANDSCAPE"
+          ]
+        },
+        "size": {
+          "enum": [
+            "A0",
+            "A1",
+            "A2",
+            "A3",
+            "A4",
+            "A5",
+            "A6",
+            "A7",
+            "LEGAL",
+            "LETTER"
+          ]
+        },
+        "margins": {
+          "$ref": "#/$defs/mq.dagboard.PageMargins"
+        },
+        "header": {
+          "$ref": "#/$defs/mq.dagboard.HeaderFooterSections"
+        },
+        "footer": {
+          "$ref": "#/$defs/mq.dagboard.HeaderFooterSections"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dagboard.SubdagboardSelector": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "subdagboardPosition": {
+          "enum": [
+            "SUBDAGBOARD_NONE",
+            "SUBDAGBOARD_LEFT",
+            "SUBDAGBOARD_RIGHT",
+            "SUBDAGBOARD_TOP",
+            "SUBDAGBOARD_BOTTOM",
+            "SUBDAGBOARD_MODAL"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dagboard.Tab": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "inputPanel": {
+          "$ref": "#/$defs/mq.dagboard.InputPanel"
+        },
+        "outputPanels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.dagboard.OutputPanel"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dagboard.VisualizationWidget": {
+      "type": "object",
+      "properties": {
+        "widget": {
+          "$ref": "#/$defs/mq.dagboard.Widget"
+        },
+        "inputPanel": {
+          "$ref": "#/$defs/mq.dagboard.InputPanel"
+        },
+        "layoutByLayoutmode": {
+          "type": "object",
+          "description": "Map keys are decimal integers, as protojson writes them",
+          "additionalProperties": {
+            "$ref": "#/$defs/mq.dagboard.VisualizationWidget.Layout"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dagboard.VisualizationWidget.Layout": {
+      "type": "object",
+      "properties": {
+        "row": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "column": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "width": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "height": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "minimumWidth": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "minimumHeight": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.dagboard.Widget": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "widgetSubtype": {
+          "type": "string"
+        },
+        "templateId": {
+          "type": "string"
+        },
+        "jsonSettings": {
+          "$ref": "#/$defs/google.protobuf.Struct"
+        },
+        "customCss": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.type_system.DataFrameType": {
+      "type": "object",
+      "properties": {
+        "rowsIndex": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "UNKNOWN",
+              "FLOAT",
+              "INT",
+              "STRING",
+              "URL",
+              "MARKDOWN",
+              "HTML",
+              "BOOL",
+              "TIMESTAMP",
+              "DATETIME",
+              "DATE",
+              "EPOCH",
+              "ISO8601",
+              "DATETIME64",
+              "BYTES"
+            ]
+          }
+        },
+        "colsIndex": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "UNKNOWN",
+              "FLOAT",
+              "INT",
+              "STRING",
+              "URL",
+              "MARKDOWN",
+              "HTML",
+              "BOOL",
+              "TIMESTAMP",
+              "DATETIME",
+              "DATE",
+              "EPOCH",
+              "ISO8601",
+              "DATETIME64",
+              "BYTES"
+            ]
+          }
+        },
+        "arrays": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "UNKNOWN",
+              "FLOAT",
+              "INT",
+              "STRING",
+              "URL",
+              "MARKDOWN",
+              "HTML",
+              "BOOL",
+              "TIMESTAMP",
+              "DATETIME",
+              "DATE",
+              "EPOCH",
+              "ISO8601",
+              "DATETIME64",
+              "BYTES"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.type_system.DataType": {
+      "type": "object",
+      "properties": {
+        "scalar": {
+          "enum": [
+            "UNKNOWN",
+            "FLOAT",
+            "INT",
+            "STRING",
+            "URL",
+            "MARKDOWN",
+            "HTML",
+            "BOOL",
+            "TIMESTAMP",
+            "DATETIME",
+            "DATE",
+            "EPOCH",
+            "ISO8601",
+            "DATETIME64",
+            "BYTES"
+          ]
+        },
+        "series": {
+          "$ref": "#/$defs/mq.type_system.SeriesType"
+        },
+        "multimap": {
+          "$ref": "#/$defs/mq.type_system.MultiMapType"
+        },
+        "dataframe": {
+          "$ref": "#/$defs/mq.type_system.DataFrameType"
+        },
+        "error": {
+          "$ref": "#/$defs/mq.type_system.ErrorType"
+        },
+        "none": {
+          "$ref": "#/$defs/mq.type_system.NoneType"
+        }
+      },
+      "additionalProperties": false,
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "scalar",
+              "series"
+            ]
+          },
+          {
+            "required": [
+              "scalar",
+              "multimap"
+            ]
+          },
+          {
+            "required": [
+              "scalar",
+              "dataframe"
+            ]
+          },
+          {
+            "required": [
+              "scalar",
+              "error"
+            ]
+          },
+          {
+            "required": [
+              "scalar",
+              "none"
+            ]
+          },
+          {
+            "required": [
+              "series",
+              "multimap"
+            ]
+          },
+          {
+            "required": [
+              "series",
+              "dataframe"
+            ]
+          },
+          {
+            "required": [
+              "series",
+              "error"
+            ]
+          },
+          {
+            "required": [
+              "series",
+              "none"
+            ]
+          },
+          {
+            "required": [
+              "multimap",
+              "dataframe"
+            ]
+          },
+          {
+            "required": [
+              "multimap",
+              "error"
+            ]
+          },
+          {
+            "required": [
+              "multimap",
+              "none"
+            ]
+          },
+          {
+            "required": [
+              "dataframe",
+              "error"
+            ]
+          },
+          {
+            "required": [
+              "dataframe",
+              "none"
+            ]
+          },
+          {
+            "required": [
+              "error",
+              "none"
+            ]
+          }
+        ]
+      },
+      "errorMessage": {
+        "not": "Must set at most one of scalar, series, multimap, dataframe, error, none"
+      }
+    },
+    "mq.type_system.ErrorType": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "mq.type_system.MultiMapType": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "enum": [
+            "UNKNOWN",
+            "FLOAT",
+            "INT",
+            "STRING",
+            "URL",
+            "MARKDOWN",
+            "HTML",
+            "BOOL",
+            "TIMESTAMP",
+            "DATETIME",
+            "DATE",
+            "EPOCH",
+            "ISO8601",
+            "DATETIME64",
+            "BYTES"
+          ]
+        },
+        "container": {
+          "enum": [
+            "MAP",
+            "ORDEREDMAP",
+            "MULTIMAP",
+            "ORDEREDMULTIMAP"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.type_system.NoneType": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "mq.type_system.SeriesType": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "UNKNOWN",
+              "FLOAT",
+              "INT",
+              "STRING",
+              "URL",
+              "MARKDOWN",
+              "HTML",
+              "BOOL",
+              "TIMESTAMP",
+              "DATETIME",
+              "DATE",
+              "EPOCH",
+              "ISO8601",
+              "DATETIME64",
+              "BYTES"
+            ]
+          }
+        },
+        "values": {
+          "enum": [
+            "UNKNOWN",
+            "FLOAT",
+            "INT",
+            "STRING",
+            "URL",
+            "MARKDOWN",
+            "HTML",
+            "BOOL",
+            "TIMESTAMP",
+            "DATETIME",
+            "DATE",
+            "EPOCH",
+            "ISO8601",
+            "DATETIME64",
+            "BYTES"
+          ]
+        },
+        "container": {
+          "enum": [
+            "SERIES",
+            "LIST",
+            "NDARRAY",
+            "TIMESERIES"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.Any": {
+      "type": "object",
+      "properties": {
+        "typeRef": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/_-]*={0,2}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.Array": {
+      "type": "object",
+      "properties": {
+        "floats": {
+          "$ref": "#/$defs/mq.wire_types.FloatArray"
+        },
+        "strings": {
+          "$ref": "#/$defs/mq.wire_types.StringArray"
+        },
+        "ints": {
+          "$ref": "#/$defs/mq.wire_types.IntArray"
+        },
+        "bools": {
+          "$ref": "#/$defs/mq.wire_types.BoolArray"
+        },
+        "timestamps": {
+          "$ref": "#/$defs/mq.wire_types.TimestampArray"
+        },
+        "bytes": {
+          "$ref": "#/$defs/mq.wire_types.BytesArray"
+        },
+        "doubles": {
+          "$ref": "#/$defs/mq.wire_types.DoubleArray"
+        },
+        "masked": {
+          "type": "object",
+          "description": "Map keys are decimal integers, as protojson writes them",
+          "additionalProperties": {
+            "enum": [
+              "MISSING",
+              "NULL"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "floats",
+              "strings"
+            ]
+          },
+          {
+            "required": [
+              "floats",
+              "ints"
+            ]
+          },
+          {
+            "required": [
+              "floats",
+              "bools"
+            ]
+          },
+          {
+            "required": [
+              "floats",
+              "timestamps"
+            ]
+          },
+          {
+            "required": [
+              "floats",
+              "bytes"
+            ]
+          },
+          {
+            "required": [
+              "floats",
+              "doubles"
+            ]
+          },
+          {
+            "required": [
+              "strings",
+              "ints"
+            ]
+          },
+          {
+            "required": [
+              "strings",
+              "bools"
+            ]
+          },
+          {
+            "required": [
+              "strings",
+              "timestamps"
+            ]
+          },
+          {
+            "required": [
+              "strings",
+              "bytes"
+            ]
+          },
+          {
+            "required": [
+              "strings",
+              "doubles"
+            ]
+          },
+          {
+            "required": [
+              "ints",
+              "bools"
+            ]
+          },
+          {
+            "required": [
+              "ints",
+              "timestamps"
+            ]
+          },
+          {
+            "required": [
+              "ints",
+              "bytes"
+            ]
+          },
+          {
+            "required": [
+              "ints",
+              "doubles"
+            ]
+          },
+          {
+            "required": [
+              "bools",
+              "timestamps"
+            ]
+          },
+          {
+            "required": [
+              "bools",
+              "bytes"
+            ]
+          },
+          {
+            "required": [
+              "bools",
+              "doubles"
+            ]
+          },
+          {
+            "required": [
+              "timestamps",
+              "bytes"
+            ]
+          },
+          {
+            "required": [
+              "timestamps",
+              "doubles"
+            ]
+          },
+          {
+            "required": [
+              "bytes",
+              "doubles"
+            ]
+          }
+        ]
+      },
+      "errorMessage": {
+        "not": "Must set at most one of floats, strings, ints, bools, timestamps, bytes, doubles"
+      }
+    },
+    "mq.wire_types.BoolArray": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.BytesArray": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.wire_types.Any"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.DataFrame": {
+      "type": "object",
+      "properties": {
+        "rowsIndex": {
+          "$ref": "#/$defs/mq.wire_types.MultiIndex"
+        },
+        "colsIndex": {
+          "$ref": "#/$defs/mq.wire_types.MultiIndex"
+        },
+        "arrays": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.wire_types.Array"
+          }
+        },
+        "sparse": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.wire_types.IntArray"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.Dimension": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "values": {
+          "$ref": "#/$defs/mq.wire_types.Array"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.DoubleArray": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "NaN",
+                  "Infinity",
+                  "-Infinity"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.Error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "object",
+          "description": "Map keys are strings",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.FloatArray": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "NaN",
+                  "Infinity",
+                  "-Infinity"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.IntArray": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]*)$"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.MultiIndex": {
+      "type": "object",
+      "properties": {
+        "dimensions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.wire_types.Dimension"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.MultiMap": {
+      "type": "object",
+      "properties": {
+        "floats": {
+          "$ref": "#/$defs/mq.wire_types.NamedFloatArray"
+        },
+        "strings": {
+          "$ref": "#/$defs/mq.wire_types.NamedStringArray"
+        },
+        "ints": {
+          "$ref": "#/$defs/mq.wire_types.NamedIntArray"
+        },
+        "bools": {
+          "$ref": "#/$defs/mq.wire_types.NamedBoolArray"
+        },
+        "timestamps": {
+          "$ref": "#/$defs/mq.wire_types.NamedTimestampArray"
+        },
+        "bytes": {
+          "$ref": "#/$defs/mq.wire_types.NamedBytesArray"
+        }
+      },
+      "additionalProperties": false,
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "floats",
+              "strings"
+            ]
+          },
+          {
+            "required": [
+              "floats",
+              "ints"
+            ]
+          },
+          {
+            "required": [
+              "floats",
+              "bools"
+            ]
+          },
+          {
+            "required": [
+              "floats",
+              "timestamps"
+            ]
+          },
+          {
+            "required": [
+              "floats",
+              "bytes"
+            ]
+          },
+          {
+            "required": [
+              "strings",
+              "ints"
+            ]
+          },
+          {
+            "required": [
+              "strings",
+              "bools"
+            ]
+          },
+          {
+            "required": [
+              "strings",
+              "timestamps"
+            ]
+          },
+          {
+            "required": [
+              "strings",
+              "bytes"
+            ]
+          },
+          {
+            "required": [
+              "ints",
+              "bools"
+            ]
+          },
+          {
+            "required": [
+              "ints",
+              "timestamps"
+            ]
+          },
+          {
+            "required": [
+              "ints",
+              "bytes"
+            ]
+          },
+          {
+            "required": [
+              "bools",
+              "timestamps"
+            ]
+          },
+          {
+            "required": [
+              "bools",
+              "bytes"
+            ]
+          },
+          {
+            "required": [
+              "timestamps",
+              "bytes"
+            ]
+          }
+        ]
+      },
+      "errorMessage": {
+        "not": "Must set at most one of floats, strings, ints, bools, timestamps, bytes"
+      }
+    },
+    "mq.wire_types.NamedBoolArray": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.wire_types.NamedBoolArray.NamedBool"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.NamedBoolArray.NamedBool": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.NamedBytesArray": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.wire_types.NamedBytesArray.NamedBytes"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.NamedBytesArray.NamedBytes": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/mq.wire_types.Any"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.NamedFloatArray": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.wire_types.NamedFloatArray.NamedFloat"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.NamedFloatArray.NamedFloat": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "enum": [
+                "NaN",
+                "Infinity",
+                "-Infinity"
+              ]
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.NamedIntArray": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.wire_types.NamedIntArray.NamedInt"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.NamedIntArray.NamedInt": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.NamedStringArray": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.wire_types.NamedStringArray.NamedString"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.NamedStringArray.NamedString": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.NamedTimestampArray": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.wire_types.NamedTimestampArray.NamedTimestamp"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.NamedTimestampArray.NamedTimestamp": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/google.protobuf.Timestamp"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.NamedValue": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/mq.wire_types.Value"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.Scalar": {
+      "type": "object",
+      "properties": {
+        "float": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "enum": [
+                "NaN",
+                "Infinity",
+                "-Infinity"
+              ]
+            }
+          ]
+        },
+        "string": {
+          "type": "string"
+        },
+        "int": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)$"
+        },
+        "bool": {
+          "type": "boolean"
+        },
+        "timestamp": {
+          "$ref": "#/$defs/google.protobuf.Timestamp"
+        },
+        "bytes": {
+          "$ref": "#/$defs/mq.wire_types.Any"
+        }
+      },
+      "additionalProperties": false,
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "float",
+              "string"
+            ]
+          },
+          {
+            "required": [
+              "float",
+              "int"
+            ]
+          },
+          {
+            "required": [
+              "float",
+              "bool"
+            ]
+          },
+          {
+            "required": [
+              "float",
+              "timestamp"
+            ]
+          },
+          {
+            "required": [
+              "float",
+              "bytes"
+            ]
+          },
+          {
+            "required": [
+              "string",
+              "int"
+            ]
+          },
+          {
+            "required": [
+              "string",
+              "bool"
+            ]
+          },
+          {
+            "required": [
+              "string",
+              "timestamp"
+            ]
+          },
+          {
+            "required": [
+              "string",
+              "bytes"
+            ]
+          },
+          {
+            "required": [
+              "int",
+              "bool"
+            ]
+          },
+          {
+            "required": [
+              "int",
+              "timestamp"
+            ]
+          },
+          {
+            "required": [
+              "int",
+              "bytes"
+            ]
+          },
+          {
+            "required": [
+              "bool",
+              "timestamp"
+            ]
+          },
+          {
+            "required": [
+              "bool",
+              "bytes"
+            ]
+          },
+          {
+            "required": [
+              "timestamp",
+              "bytes"
+            ]
+          }
+        ]
+      },
+      "errorMessage": {
+        "not": "Must set at most one of float, string, int, bool, timestamp, bytes"
+      }
+    },
+    "mq.wire_types.Series": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "$ref": "#/$defs/mq.wire_types.MultiIndex"
+        },
+        "values": {
+          "$ref": "#/$defs/mq.wire_types.Array"
+        },
+        "sparse": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]*)$"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.StringArray": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.TimestampArray": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/google.protobuf.Timestamp"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mq.wire_types.Value": {
+      "type": "object",
+      "properties": {
+        "scalar": {
+          "$ref": "#/$defs/mq.wire_types.Scalar"
+        },
+        "series": {
+          "$ref": "#/$defs/mq.wire_types.Series"
+        },
+        "multimap": {
+          "$ref": "#/$defs/mq.wire_types.MultiMap"
+        },
+        "dataframe": {
+          "$ref": "#/$defs/mq.wire_types.DataFrame"
+        },
+        "error": {
+          "$ref": "#/$defs/mq.wire_types.Error"
+        },
+        "none": {
+          "$ref": "#/$defs/google.protobuf.Empty"
+        }
+      },
+      "additionalProperties": false,
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "scalar",
+              "series"
+            ]
+          },
+          {
+            "required": [
+              "scalar",
+              "multimap"
+            ]
+          },
+          {
+            "required": [
+              "scalar",
+              "dataframe"
+            ]
+          },
+          {
+            "required": [
+              "scalar",
+              "error"
+            ]
+          },
+          {
+            "required": [
+              "scalar",
+              "none"
+            ]
+          },
+          {
+            "required": [
+              "series",
+              "multimap"
+            ]
+          },
+          {
+            "required": [
+              "series",
+              "dataframe"
+            ]
+          },
+          {
+            "required": [
+              "series",
+              "error"
+            ]
+          },
+          {
+            "required": [
+              "series",
+              "none"
+            ]
+          },
+          {
+            "required": [
+              "multimap",
+              "dataframe"
+            ]
+          },
+          {
+            "required": [
+              "multimap",
+              "error"
+            ]
+          },
+          {
+            "required": [
+              "multimap",
+              "none"
+            ]
+          },
+          {
+            "required": [
+              "dataframe",
+              "error"
+            ]
+          },
+          {
+            "required": [
+              "dataframe",
+              "none"
+            ]
+          },
+          {
+            "required": [
+              "error",
+              "none"
+            ]
+          }
+        ]
+      },
+      "errorMessage": {
+        "not": "Must set at most one of scalar, series, multimap, dataframe, error, none"
+      }
+    },
+    "mq.wire_types.ValueMap": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mq.wire_types.NamedValue"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

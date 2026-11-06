@@ -1,0 +1,306 @@
+// The site's build into a folder that holds the app's build, as the app's release does,
+// with the app at another URL: only the docs, the legal pages and the gallery, beside the
+// app's files, with their own in site/, the gallery's cards, the docs' menu, the legal
+// pages, from the shared list, and their Termly frames, the Your data page,
+// the links, the app on
+// the pages' origin, what the pages load and the placeholders. Then a release build, and a build that
+// counts page views, whose pages load the site's analytics script.
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { legalDocuments } from '@microquant/contracts/legal';
+import { mixedSamples, SAMPLES } from '@microquant/samples';
+import { previewName } from '@microquant/samples/pack';
+import { build, createLogger } from 'vite';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { siteConfig } from '../vite.config.ts';
+import {
+  brokenLinks, COMMUNITY, DOCS, FOOTER, IN_APP_ASSETS, isSitePath, LEGAL, NAV, PRIVACY_EMAIL, sampleData, sampleLanguage, TERMLY, YOUR_DATA,
+} from '../vite/pages.ts';
+
+const APP = 'https://app.example.test/';
+
+let out: string;
+/** The build's files, by their path in it. */
+let files: Record<string, Buffer>;
+/** The build's text files: its pages and stylesheet, and the app's. */
+let texts: Record<string, string>;
+let warnings: string[];
+
+/** The text of an HTML fragment, with its tags dropped and its entities read. */
+const text = (html: string) =>
+  html
+    .replace(/<[^>]*>/g, '')
+    .replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ');
+
+/** WCAG's contrast ratio of two #rrggbb colours. */
+function contrast(a: string, b: string) {
+  const luminance = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!;
+  };
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light! + 0.05) / (dark! + 0.05);
+}
+
+/** Every file under `dir`, by its path there. */
+function read(dir: string): Record<string, Buffer> {
+  const paths = readdirSync(dir, { recursive: true, encoding: 'utf8', withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name).slice(dir.length + 1));
+  return Object.fromEntries(paths.map((path) => [path, readFileSync(join(dir, path))]));
+}
+
+/** The site's pages, without the app's index.html. */
+const pages = () => Object.entries(texts).filter(([path]) => path.endsWith('.html') && path !== 'index.html');
+
+/** The Your data page, which has no Termly document. */
+const YOUR_DATA_PAGE = `legal/${YOUR_DATA.path}/index.html`;
+
+/** The legal document that the page at `path`, such as `legal/privacy/index.html`, shows, if it's a legal page. */
+const legal = (path: string) => LEGAL.find((page) => path === `legal/${page.path}/index.html`);
+
+beforeAll(async () => {
+  out = mkdtempSync(join(tmpdir(), 'site-'));
+  // The app's own files, which the build keeps
+  mkdirSync(join(out, 'assets'));
+  writeFileSync(join(out, 'index.html'), 'the app');
+  writeFileSync(join(out, 'assets', 'index-0123abcd.js'), 'the app');
+  warnings = [];
+  const logger = createLogger('silent');
+  logger.warn = (message) => void warnings.push(message);
+  await build({ ...siteConfig({ app: APP, outDir: out }), configFile: false, customLogger: logger });
+  files = read(out);
+  texts = Object.fromEntries(Object.entries(files).filter(([path]) => /\.(html|css)$/.test(path)).map(([path, file]) => [path, file.toString('utf8')]));
+});
+
+afterAll(() => rmSync(out, { recursive: true, force: true }));
+
+describe('the site', () => {
+  it("has only the docs, the legal pages and the gallery, as folders with an index.html, beside the app's files, with its own in site/", () => {
+    expect(pages().map(([path]) => path).sort()).toEqual(
+      ['docs/index.html', ...DOCS.map(({ path }) => `docs/${path}/index.html`), ...LEGAL.map(({ path }) => `legal/${path}/index.html`), YOUR_DATA_PAGE, 'samples/index.html'].sort(),
+    );
+    expect(texts['index.html']).toBe('the app');
+    expect(files['assets/index-0123abcd.js']!.toString('utf8')).toBe('the app');
+    const own = Object.keys(files).filter((path) => !path.endsWith('.html') && !path.startsWith('assets/'));
+    expect(own.map((path) => path.replace(/-[\w-]{8}\./, '.')).sort())
+      .toEqual(['favicon-dark.ico', 'favicon-light.ico', 'logo-dark.svg', 'logo-light.svg', 'site.css'].map((file) => `${IN_APP_ASSETS}${file}`));
+    for (const path of Object.keys(files).filter((path) => path !== 'index.html' && !path.startsWith('assets/'))) expect(isSitePath(`/${path}`), path).toBe(true);
+  });
+
+  it("has a page for each of the shared list's single-user documents, with its title", () => {
+    expect(LEGAL).toEqual(legalDocuments('su'));
+    for (const { path, title } of LEGAL) {
+      const html = texts[`legal/${path}/index.html`]!;
+      expect(html, path).toContain(`<title>${title} · dagboard.ai</title>`);
+      expect(html, path).toContain(`<h1>${title}</h1>`);
+      expect(html, path).toContain('<iframe class="legal-frame"');
+    }
+  });
+
+  it('gives every page the header, with the logos, Docs, Samples and Open the app at /, and the footer with the legal pages, Your data and Discord', () => {
+    expect(COMMUNITY).toEqual([{ href: 'https://discord.gg/JAra84ZFuR', title: 'Discord' }]);
+    expect(FOOTER).toEqual([...LEGAL.map(({ path, title }) => ({ href: `/legal/${path}/`, title })), { href: '/legal/your-data/', title: 'Your data' }]);
+    expect(NAV).toEqual([{ href: '/docs/', title: 'Docs' }, { href: '/samples/', title: 'Samples' }]);
+    for (const [path, html] of pages()) {
+      expect(html, path).toMatch(/<header class="site-header">[\s\S]*<main[\s>][\s\S]*<\/main>\s*<footer class="site-footer">/);
+      expect(html, path).toMatch(/<a class="brand" href="\/">/);
+      expect(html, path).toMatch(new RegExp(`<source srcset="/${IN_APP_ASSETS}logo-dark-[\\w-]+\\.svg" media="\\(prefers-color-scheme: dark\\)">`));
+      expect(html, path).toMatch(new RegExp(`<img src="/${IN_APP_ASSETS}logo-light-[\\w-]+\\.svg" alt="dagboard.ai"`));
+      const nav = /<nav aria-label="Site">([\s\S]*?)<\/nav>/.exec(html)?.[1];
+      expect([...nav!.matchAll(/<a (?:class="([^"]+)" )?href="([^"]+)">([^<]+)<\/a>/g)].map(([, kind, href, title]) => [kind, href, title]), path).toEqual([
+        ...NAV.map(({ href, title }) => [undefined, href, title]),
+        ['button', '/', 'Open the app'],
+      ]);
+      const footer = /<footer class="site-footer">([\s\S]*?)<\/footer>/.exec(html)?.[1];
+      expect([...footer!.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(([, href, title]) => [href, title]), path)
+        .toEqual(FOOTER.map(({ href, title }) => [href, title]));
+      // The community's Discord, in a new tab
+      const community = /<nav aria-label="Community">([\s\S]*?)<\/nav>/.exec(footer!)?.[1];
+      expect([...community!.matchAll(/<a href="([^"]+)" target="_blank" rel="noopener noreferrer">([^<]+)<\/a>/g)].map(([, href, title]) => [href, title]), path)
+        .toEqual(COMMUNITY.map(({ href, title }) => [href, title]));
+    }
+  });
+
+  it('has the Your data page, with its sections, the privacy policy, the button that opens Settings → Account and the address for anything else', () => {
+    const html = texts[YOUR_DATA_PAGE]!;
+    expect(html).toContain('<title>Your data · dagboard.ai</title>');
+    expect(html).toMatch(/<meta\s+name="description"\s+content="[^"]+"\s*>/);
+    const main = /<main class="prose">([\s\S]*?)<\/main>/.exec(html)![1]!;
+    expect([...main.matchAll(/<h([12])(?: id="([^"]+)")?>([^<]+)<\/h\1>/g)].map(([, level, id, title]) => [level, id, title])).toEqual([
+      ['1', undefined, 'Your data'],
+      ['2', 'without-an-account', 'Without an account'],
+      ['2', 'with-an-account', 'With an account'],
+      ['2', 'anything-else', 'Anything else'],
+      ['2', 'how-long-it-takes', 'How long it takes'],
+    ]);
+    expect([...main.matchAll(/<a (?:class="([^"]+)" )?href="([^"]+)">([^<]+)<\/a>/g)].map(([, kind, href, label]) => [kind, href, text(label!)])).toEqual([
+      [undefined, '/legal/privacy/', 'Privacy Policy'],
+      ['button primary', '/?settings=account', 'Open Settings → Account'],
+      [undefined, `mailto:${PRIVACY_EMAIL}`, PRIVACY_EMAIL],
+    ]);
+    expect(PRIVACY_EMAIL).toBe('privacy@dagboard.ai');
+    expect(text(main)).toContain('dagboard.ai keeps nothing about you on our servers.');
+    expect(text(main)).toContain('We answer within one month, as the GDPR requires.');
+    // Not a Termly document's page, and no script, which works without JavaScript
+    expect(html).not.toMatch(/<iframe|<script/);
+  });
+
+  it("shows a card per sample, mixed across the categories, each one link that opens the sample in the app, with its picture, on the gallery's page", () => {
+    const html = texts['samples/index.html']!;
+    const cards = [...html.matchAll(/<li class="card" data-sample="([^"]+)">([\s\S]*?)<\/li>\n(?=<li class="card"|<\/ul>)/g)];
+    const mixed = mixedSamples(SAMPLES);
+    expect(cards.map(([, file]) => file)).toEqual(mixed.map((sample) => sample.file));
+    cards.forEach(([, , card], i) => {
+      const sample = mixed[i]!;
+      // One link, the whole card, named by the title and described by the line, with no Open button
+      expect([...card!.matchAll(/<a\b[^>]*>/g)].map(([tag]) => tag)).toEqual([
+        `<a class="card-link" href="/samples/${sample.file}" aria-labelledby="sample-${sample.file}" aria-describedby="sample-${sample.file}-line">`,
+      ]);
+      expect(card!.trim()).toMatch(/^<a [^>]*>[\s\S]*<\/a>$/);
+      // Under the page's <h1>, with no level skipped
+      expect(card).toContain(`<h2 id="sample-${sample.file}">`);
+      expect(card).not.toMatch(/>\s*Open\s*</);
+      // The picture of its first chart, the app's own file, which every sample has
+      expect(card).toContain(`<img src="/samples/${previewName(sample)}" alt=""`);
+      expect(text(card!)).toContain(sample.line);
+      expect([...card!.matchAll(/<li title="([^"]+)">([^<]*)<\/li>/g)].map(([, label, value]) => [label, value]))
+        .toEqual([['Category', sample.category], ['Language', sampleLanguage(sample)], ...(sampleData(sample) === undefined ? [] : [['Data', sampleData(sample)]])]);
+      expect(text(card!)).toContain(`${sample.credit} Licence: ${sample.licence}`);
+    });
+  });
+
+  it("gives each docs page the docs' menu, with the page itself as the current one, and a title and description", () => {
+    const menu = ['/docs/', ...DOCS.map(({ path }) => `/docs/${path}/`)];
+    for (const [path, html] of pages().filter(([p]) => p.startsWith('docs/'))) {
+      const nav = /<nav class="docs-menu" aria-label="Docs">([\s\S]*?)<\/nav>/.exec(html)?.[1];
+      expect(nav, path).toBeDefined();
+      expect([...nav!.matchAll(/<a href="([^"]+)"/g)].map(([, href]) => href)).toEqual(menu);
+      expect([...nav!.matchAll(/<a href="([^"]+)" aria-current="page">/g)].map(([, href]) => href)).toEqual([`/${path.replace(/index\.html$/, '')}`]);
+      expect(html, path).toMatch(/<title>([^<]+ · )?dagboard\.ai docs<\/title>/);
+      expect(html, path).toMatch(/<meta\s+name="description"\s+content="[^"]+"\s*>/);
+      expect(html, path).toMatch(/<main class="docs">\s*<nav class="docs-menu"[\s\S]*<\/nav>\s*<article class="prose">\s*<h1>/);
+    }
+    // The index links every page, with each page's title
+    const index = texts['docs/index.html']!;
+    for (const { title } of DOCS) expect(text(index)).toContain(title);
+    for (const { path } of DOCS) expect(index).toContain(`<a href="/docs/${path}/">`);
+  });
+
+  it("names nothing a docs page shouldn't: no size or timing, and no link to the source", () => {
+    for (const [path, html] of pages().filter(([p]) => p.startsWith('docs/'))) {
+      expect(text(html), path).not.toMatch(/\b\d+(\.\d+)?\s?(KiB|MiB|GiB|KB|MB|GB|ms|s|seconds?|minutes?)\b/i);
+      // A page may name GitHub, where a user's repos are, but links nowhere there
+      expect(html, path).not.toMatch(/href="[^"]*github/i);
+    }
+  });
+
+  it('links out only to the community\'s Discord, from each legal page, to its Termly document, and from Your data, to its email, and the app on its origin: the gallery\'s credits are text', () => {
+    for (const [path, html] of pages()) {
+      expect(html, path).not.toContain(APP);
+      const links = [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href!).filter((href) => /^[a-z]+:/.test(href));
+      // The footer's Discord, on discord.gg, from every page
+      expect(links.filter((href) => /^https:\/\/discord\.gg\//.test(href)), path).toEqual(['https://discord.gg/JAra84ZFuR']);
+      const outside = links.filter((href) => !COMMUNITY.some((link) => link.href === href));
+      if (legal(path)) expect(outside, path).toEqual([legal(path)!.document]);
+      else if (path === YOUR_DATA_PAGE) expect(outside, path).toEqual([`mailto:${PRIVACY_EMAIL}`]);
+      else expect(outside, path).toEqual([]);
+    }
+  });
+
+  it("names the app's host in the docs, and links its gallery's page", () => {
+    expect(texts['docs/index.html']).toContain('the app at app.example.test');
+    expect(texts['docs/getting-started/index.html']).not.toMatch(/href="\/samples"/);
+  });
+
+  it('resolves every link of its own, to a file and to an id in it, and leaves the paths of the app to it', () => {
+    expect(brokenLinks({ ...Object.fromEntries(Object.keys(files).map((path) => [path, ''])), ...texts })).toEqual([]);
+  });
+
+  it('loads no script, inline style or form, and nothing from another origin but the legal pages\' Termly frames, with no Plausible site', () => {
+    expect(Object.keys(files).filter((path) => /\.[cm]?js$/.test(path) && !path.startsWith('assets/'))).toEqual([]);
+    for (const [path, html] of pages()) {
+      expect(html, path).not.toMatch(/<script|<style|\sstyle=|\son[a-z]+=|javascript:|<form|<object|<embed|<base/i);
+      // A legal page has one frame, its Termly document, and no other page has one
+      const frames = [...html.matchAll(/<iframe\b[^>]*>/g)].map(([tag]) => /\ssrc="([^"]*)"/.exec(tag)?.[1]);
+      expect(frames, path).toEqual(legal(path) ? [legal(path)!.document] : []);
+      for (const frame of frames) expect(frame!.startsWith(`${TERMLY}/`), path).toBe(true);
+      // Every other load (a src, a srcset or a <link>'s href) is the site's own file, but the
+      // gallery's pictures, which are the app's own files beside its samples
+      const loads = [
+        ...[...html.replace(/<iframe\b[^>]*>/g, '').matchAll(/\s(?:src|srcset)="([^"]*)"/g)].map(([, url]) => url!),
+        ...[...html.matchAll(/<link [^>]*href="([^"]*)"/g)].map(([, url]) => url!),
+      ];
+      expect(loads.length, path).toBeGreaterThan(0);
+      for (const url of loads) {
+        if (path === 'samples/index.html' && url.startsWith('/samples/')) expect(url, path).toMatch(/^\/samples\/[\w.-]+\.svg$/);
+        else expect(url, path).toMatch(new RegExp(`^/${IN_APP_ASSETS}[\\w.-]+$`));
+      }
+    }
+    for (const [path, css] of Object.entries(texts).filter(([p]) => p.endsWith('.css'))) {
+      expect(css, path).not.toMatch(/@import|url\(|@font-face/);
+    }
+  });
+
+  it('sets its links in a teal that reads at least 4.5:1 on the page, in light and in dark', () => {
+    const css = readFileSync(join(import.meta.dirname, '..', 'src', 'site.css'), 'utf8');
+    const light = /:root\s*\{([^}]*)\}/.exec(css)![1]!;
+    const dark = /@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([^}]*)\}/.exec(css)![1]!;
+    const color = (block: string, name: string) => new RegExp(`${name}:\\s*(#[0-9a-f]{6});`).exec(block)![1]!;
+    for (const block of [light, dark]) expect(contrast(color(block, '--accent'), color(block, '--background'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('has no placeholder left for a human to fill', () => {
+    expect(warnings.join('\n')).not.toContain('placeholder(s) to fill');
+  });
+});
+
+describe('the release build', () => {
+  it('passes, with no placeholder left', async () => {
+    const outDir = mkdtempSync(join(tmpdir(), 'site-release-'));
+    try {
+      await expect(build({ ...siteConfig({ app: APP, outDir }), configFile: false, logLevel: 'silent', mode: 'release' }))
+        .resolves.toBeDefined();
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('the site with analytics', () => {
+  let outDir: string;
+  let built: Record<string, Buffer>;
+
+  beforeAll(async () => {
+    outDir = mkdtempSync(join(tmpdir(), 'site-analytics-'));
+    await build({ ...siteConfig({ app: APP, outDir, plausible: 'dagboard.ai' }), configFile: false, logLevel: 'silent' });
+    built = read(outDir);
+  });
+
+  afterAll(() => rmSync(outDir, { recursive: true, force: true }));
+
+  const builtPages = () => Object.entries(built).filter(([path]) => path.endsWith('.html')).map(([path, html]) => [path, html.toString('utf8')] as const);
+
+  it("loads the analytics script on every page, the site's own file in site/, with no inline script", () => {
+    const scripts = Object.keys(built).filter((path) => /\.[cm]?js$/.test(path));
+    expect(scripts).toEqual([expect.stringMatching(new RegExp(`^${IN_APP_ASSETS}analytics-[\\w-]{8}\\.js$`))]);
+    expect(builtPages().map(([path]) => path).sort()).toEqual(pages().map(([path]) => path).sort());
+    for (const [path, html] of builtPages()) {
+      expect([...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(([tag]) => tag), path)
+        .toEqual([`<script type="module" crossorigin src="/${scripts[0]}"></script>`]);
+      expect(html, path).not.toMatch(/<style|\sstyle=|\son[a-z]+=|javascript:|<form|<base/i);
+    }
+  });
+
+  it("counts for the build's site, and sends only to Plausible", () => {
+    const script = Object.entries(built).find(([path]) => path.endsWith('.js'))![1].toString('utf8');
+    expect(script).toMatch(/["`]dagboard\.ai["`]/);
+    expect([...new Set(script.match(/https?:\/\/[^"'`\s)]+/g))]).toEqual(['https://plausible.io/api/event']);
+  });
+});

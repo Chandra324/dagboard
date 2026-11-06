@@ -1,0 +1,126 @@
+{
+  "$comment": "The AI operations and instruction sections, in order, the chat's operations that only an MCP endpoint offers, and the features that add their own, with what an MCP app offers of them. See README.md.",
+  "operations": [
+    "list_runtime_environments",
+    "create_function",
+    "list_functions",
+    "validate_function_syntax",
+    "list_dagboards",
+    "get_dagboard",
+    "validate_dagboard",
+    "save_dagboard",
+    "get_function",
+    "call_function",
+    "probe_url",
+    "compute_dag",
+    "widget_catalog"
+  ],
+  "instructions": [
+    "operations",
+    "bricks",
+    "link-bricks",
+    "dagboards",
+    "layout",
+    "apps"
+  ],
+  "mcp": {
+    "operations": [
+      "read_instructions"
+    ]
+  },
+  "features": {
+    "import_code": {
+      "operations": [
+        "analyze_code",
+        "read_code",
+        "analyze_project",
+        "analyze_sheet",
+        "read_sheet",
+        "import_bundle"
+      ],
+      "instructions": [
+        "import"
+      ],
+      "specialists": [
+        {
+          "id": "notebook",
+          "instructions": "import-notebook",
+          "extensions": [
+            ".ipynb"
+          ]
+        },
+        {
+          "id": "python",
+          "instructions": "import-python",
+          "extensions": [
+            ".py"
+          ]
+        },
+        {
+          "id": "spreadsheet",
+          "instructions": "import-spreadsheet",
+          "extensions": [
+            ".xlsx",
+            ".xlsm",
+            ".csv"
+          ]
+        },
+        {
+          "id": "project",
+          "instructions": "import-project",
+          "extensions": [
+            ".zip"
+          ],
+          "specialists": [
+            "notebook",
+            "python",
+            "spreadsheet"
+          ]
+        }
+      ],
+      "mcp": {
+        "operations": [
+          "start_import",
+          "analyze_code",
+          "read_code",
+          "analyze_project",
+          "analyze_sheet",
+          "read_sheet",
+          "import_bundle"
+        ],
+        "instructions": [
+          "import-client"
+        ]
+      }
+    },
+    "review_code": {
+      "operations": [
+        "submit_review"
+      ],
+      "instructions": [
+        "review"
+      ],
+      "specialists": []
+    },
+    "create_widgets": {
+      "operations": [
+        "create_widget",
+        "get_widget",
+        "validate_widget"
+      ],
+      "instructions": [
+        "widgets"
+      ],
+      "specialists": [],
+      "mcp": {
+        "operations": [
+          "create_widget",
+          "get_widget",
+          "validate_widget"
+        ],
+        "instructions": []
+      }
+    }
+  },
+  "widgetCatalog": "widget-catalog.json"
+}

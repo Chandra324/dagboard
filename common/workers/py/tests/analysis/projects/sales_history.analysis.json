@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "name": "sales_history.zip",
+    "size": 35064,
+    "sha256": "c2fa2087174362d54dd95c27466352eaae53f9cc3e09a96e92b7cd22ad275f21",
+    "files": 3,
+    "unpacked": 34662
+  },
+  "root": "sales_history/",
+  "files": [
+    {
+      "path": "sales_history/README.md",
+      "kind": "text",
+      "size": 71,
+      "title": "Sales history",
+      "entry": false,
+      "test": false,
+      "imports": [],
+      "importedBy": [],
+      "packages": [],
+      "reads": [],
+      "dataFile": null,
+      "issue": null
+    },
+    {
+      "path": "sales_history/data/orders.csv",
+      "kind": "data",
+      "size": 34338,
+      "title": null,
+      "entry": false,
+      "test": false,
+      "imports": [],
+      "importedBy": [],
+      "packages": [],
+      "reads": [],
+      "dataFile": "sales_history/data/orders.csv",
+      "issue": null
+    },
+    {
+      "path": "sales_history/history.py",
+      "kind": "module",
+      "size": 253,
+      "title": "Totals two years of orders' revenue.",
+      "entry": true,
+      "test": false,
+      "imports": [],
+      "importedBy": [],
+      "packages": [
+        "pandas"
+      ],
+      "reads": [
+        "sales_history/data/orders.csv"
+      ],
+      "dataFile": null,
+      "issue": null
+    }
+  ],
+  "packages": [
+    "pandas"
+  ],
+  "requirements": [],
+  "skipped": []
+}

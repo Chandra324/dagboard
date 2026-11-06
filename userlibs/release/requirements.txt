@@ -1,0 +1,2 @@
+# release.py needs only Python's standard library, git and pip. CI installs this file and pytest
+# to run its tests.

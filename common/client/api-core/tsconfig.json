@@ -1,0 +1,9 @@
+{
+  "extends": "@microquant/workspace/tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM"],
+    // As studio checks it, which imports the package
+    "noUncheckedIndexedAccess": true
+  },
+  "include": ["src", "test"]
+}

@@ -1,0 +1,512 @@
+{
+  "dag": {
+    "nodes": {
+      "1": {
+        "widget": {
+          "outputs": [
+            {
+              "name": "",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "2": {
+        "function": {
+          "functionId": "test.shared/examples/upper",
+          "inputs": [
+            {
+              "name": "text",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "name": "",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "3": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "4": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "5": {
+        "widget": {
+          "outputs": [
+            {
+              "name": "",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "6": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "arcs": [
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 2,
+          "slotKey": "text"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 2,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 3,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 2,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 4,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 5,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 6,
+          "slotKey": ""
+        }
+      }
+    ]
+  },
+  "subdagboardSelector": [
+    {
+      "id": 2,
+      "subdagboardPosition": "SUBDAGBOARD_RIGHT"
+    }
+  ],
+  "inputPanel": {
+    "inputWidgets": [
+      {
+        "widget": {
+          "id": 1,
+          "label": "Text",
+          "widgetSubtype": "Text Input",
+          "templateId": "text-input-template",
+          "customCss": ".text-input { width: 100%; }",
+          "jsonSettings": {
+            "CSS": "color: blue;",
+            "Placeholder": "Type here"
+          }
+        }
+      }
+    ],
+    "mergeInputsWithParent": true
+  },
+  "tabs": [
+    {
+      "name": "Upper case",
+      "description": "Shows the text in upper case",
+      "inputPanel": {
+        "mergeInputsWithParent": true
+      },
+      "outputPanels": [
+        {
+          "title": "Result",
+          "description": "The text in upper case",
+          "collapsible": true,
+          "inputPanel": {
+            "mergeInputsWithParent": true
+          },
+          "visualizationWidgets": [
+            {
+              "widget": {
+                "id": 3,
+                "label": "Upper",
+                "widgetSubtype": "Text Output",
+                "templateId": "text-output-template",
+                "customCss": ".text-output { font-weight: bold; }",
+                "jsonSettings": {
+                  "Highlight": true
+                }
+              },
+              "layoutByLayoutmode": {
+                "1": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 6,
+                  "height": 2
+                },
+                "2": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 6,
+                  "height": 2
+                },
+                "3": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 6,
+                  "height": 2
+                },
+                "4": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 6,
+                  "height": 2
+                },
+                "5": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 6,
+                  "height": 2
+                },
+                "7": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 3,
+                  "height": 2
+                },
+                "8": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 3,
+                  "height": 2
+                }
+              }
+            },
+            {
+              "widget": {
+                "id": 4,
+                "label": "Upper again",
+                "widgetSubtype": "Text Output",
+                "jsonSettings": null
+              },
+              "layoutByLayoutmode": {
+                "1": {
+                  "column": 6,
+                  "row": 0,
+                  "width": 6,
+                  "height": 2
+                },
+                "2": {
+                  "column": 6,
+                  "row": 0,
+                  "width": 6,
+                  "height": 2
+                },
+                "3": {
+                  "column": 6,
+                  "row": 0,
+                  "width": 6,
+                  "height": 2
+                },
+                "4": {
+                  "column": 6,
+                  "row": 0,
+                  "width": 6,
+                  "height": 2
+                },
+                "5": {
+                  "column": 6,
+                  "row": 0,
+                  "width": 6,
+                  "height": 2
+                },
+                "6": {
+                  "column": 0,
+                  "row": 2,
+                  "width": 12,
+                  "height": 3,
+                  "minimumWidth": 4,
+                  "minimumHeight": 1
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Echo",
+      "description": "Shows its own input",
+      "outputPanels": [
+        {
+          "title": "Echo",
+          "inputPanel": {
+            "inputWidgets": [
+              {
+                "widget": {
+                  "id": 5,
+                  "label": "Echo input",
+                  "widgetSubtype": "Text Input"
+                }
+              }
+            ]
+          },
+          "visualizationWidgets": [
+            {
+              "widget": {
+                "id": 6,
+                "label": "Echo",
+                "widgetSubtype": "Text Output",
+                "jsonSettings": {
+                  "CSS": ""
+                }
+              },
+              "layoutByLayoutmode": {
+                "1": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 12,
+                  "height": 2
+                },
+                "2": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 12,
+                  "height": 2
+                },
+                "3": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 12,
+                  "height": 2
+                },
+                "4": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 12,
+                  "height": 2
+                },
+                "5": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 12,
+                  "height": 2
+                },
+                "6": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 12,
+                  "height": 2
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "customCss": ".dagboard { background: white; }",
+    "refreshOnInputChange": true,
+    "automaticRefreshTimeout": 30,
+    "hideRefreshButton": true,
+    "layoutModes": {
+      "xsmall": {
+        "name": "Extra small",
+        "settings": {
+          "gridLayout": {
+            "columns": 1,
+            "rowHeight": 40,
+            "widgetsHeight": 4
+          },
+          "showPanelTitle": true,
+          "showWidgetTitle": true
+        },
+        "collapsibleOutputPanels": "NEVER_COLLAPSIBLE",
+        "inputsMerging": "ALWAYS_MERGE"
+      },
+      "small": {
+        "name": "Small",
+        "settings": {
+          "gridLayout": {
+            "columns": 2,
+            "rowHeight": 40,
+            "widgetsHeight": 4
+          },
+          "showPanelTitle": true,
+          "showWidgetTitle": true
+        },
+        "collapsibleOutputPanels": "ALWAYS_COLLAPSIBLE",
+        "inputsMerging": "NEVER_MERGE"
+      },
+      "medium": {
+        "name": "Medium",
+        "settings": {
+          "gridLayout": {
+            "columns": 4,
+            "rowHeight": 40,
+            "widgetsHeight": 4
+          },
+          "showPanelTitle": true,
+          "showWidgetTitle": true
+        },
+        "collapsibleOutputPanels": "COLLAPSIBLE_FLAG",
+        "inputsMerging": "MERGEABLE_FLAG"
+      },
+      "large": {
+        "name": "Large",
+        "settings": {
+          "gridLayout": {
+            "columns": 8,
+            "rowHeight": 40,
+            "widgetsHeight": 4
+          },
+          "showPanelTitle": true,
+          "showWidgetTitle": true
+        },
+        "collapsibleOutputPanels": "NEVER_COLLAPSIBLE",
+        "inputsMerging": "NEVER_MERGE"
+      },
+      "xlarge": {
+        "name": "Extra large",
+        "settings": {
+          "gridLayout": {
+            "columns": 16,
+            "rowHeight": 40,
+            "widgetsHeight": 4
+          },
+          "showPanelTitle": true,
+          "showWidgetTitle": true
+        },
+        "collapsibleOutputPanels": "ALWAYS_COLLAPSIBLE",
+        "inputsMerging": "ALWAYS_MERGE"
+      },
+      "report": {
+        "settings": {
+          "gridLayout": {
+            "columns": 12
+          },
+          "showPanelTitle": true
+        },
+        "size": "LEGAL",
+        "margins": {
+          "top": 0.5,
+          "left": 0.25
+        },
+        "header": {
+          "center": "Upper case report"
+        }
+      },
+      "customLayouts": [
+        {
+          "name": "Three columns",
+          "settings": {
+            "gridLayout": {
+              "columns": 3,
+              "rowHeight": 40,
+              "widgetsHeight": 4
+            },
+            "showPanelTitle": true,
+            "showWidgetTitle": true
+          },
+          "collapsibleOutputPanels": "NEVER_COLLAPSIBLE",
+          "inputsMerging": "MERGEABLE_FLAG"
+        },
+        {
+          "name": "One column",
+          "settings": {
+            "gridLayout": {
+              "columns": 1,
+              "rowHeight": 40,
+              "widgetsHeight": 4
+            },
+            "showPanelTitle": true,
+            "showWidgetTitle": true
+          },
+          "collapsibleOutputPanels": "COLLAPSIBLE_FLAG",
+          "inputsMerging": "NEVER_MERGE"
+        }
+      ]
+    }
+  },
+  "defaultValues": {
+    "1": {
+      "items": [
+        {
+          "name": "",
+          "value": {
+            "scalar": {
+              "string": "hello"
+            }
+          }
+        }
+      ]
+    },
+    "5": {
+      "items": [
+        {
+          "name": "",
+          "value": {
+            "scalar": {
+              "string": "echo"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

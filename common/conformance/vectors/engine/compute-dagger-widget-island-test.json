@@ -1,0 +1,52 @@
+{
+  "about": "dagger's TestComputeWidgetWithFixture, second request",
+  "method": "mq.dag.DagService/Compute",
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "z",
+                "spec": {
+                  "dataType": {
+                    "scalar": "STRING"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "selection",
+                "spec": {
+                  "dataType": {
+                    "scalar": "STRING"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": []
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": []
+            },
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

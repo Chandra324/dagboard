@@ -1,0 +1,39 @@
+// The workspace's Vitest config, with what Vite's build defines and the aliases it resolves
+// (vite.config.ts). The real release build, in test/pyodide/, runs with npm run test:pyodide
+// (vitest.pyodide.config.ts).
+import config from '@microquant/workspace/vitest.config.mjs';
+import { configDefaults, defineConfig, mergeConfig } from 'vitest/config';
+import { ALIASES } from './vite/aliases.ts';
+import { docs } from './vite/docs.ts';
+
+export default mergeConfig(
+  config,
+  defineConfig({
+    define: {
+      __APP_VERSION__: JSON.stringify('0.0.0-test'),
+      __RELEASE__: 'null',
+      __PYODIDE_PATH__: JSON.stringify('pyodide/'),
+      __PYODIDE_RELEASES__: '{}',
+      __WEBR_RELEASES__: '{}',
+      // Pyodide's own files come from the assets
+      __PYODIDE_CDN__: 'null',
+      // The tests send no error report and count nothing
+      __SENTRY_DSN__: 'null',
+      __PLAUSIBLE_DOMAIN__: 'null',
+      // and offer no cloud drive
+      __DRIVES__: 'null',
+      // or sign-in
+      __ACCOUNT__: 'null',
+      // or one-click sign-in to the git hosts
+      __GIT_SIGN_IN__: 'null',
+      __PROVENANCE_TRUSTED_ROOT__: 'null',
+      // and has no default sources
+      __DEFAULT_SOURCES__: 'null',
+    },
+    // The docs' pages, which the app's routes load
+    plugins: [docs()],
+    resolve: { alias: ALIASES },
+    // The app's tests load its pages and build it
+    test: { testTimeout: 30_000, exclude: [...configDefaults.exclude, 'test/pyodide/**'] },
+  }),
+);

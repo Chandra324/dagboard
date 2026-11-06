@@ -1,0 +1,36 @@
+// Settings: the site appearance and the user settings, shared by both editions. OrgSettings
+// is in settings_org.proto.
+
+syntax = "proto3";
+package mq.settings;
+option go_package = "microquant.io/proto/pbgo/settings;settings";
+
+import "google/protobuf/struct.proto";
+
+
+message Appearance {
+  reserved 8, 16 to 24;
+  reserved "icon", "headingFontFamily", "fontScale", "headingFontScale", "primaryShade", "radiusScale",
+      "spacingScale", "shadowsScale", "graphColors", "graphHighMidLowColors";
+  repeated int32 colors = 1;
+  int32 shade = 2;
+  int32 opacity = 3;
+  string background_image = 6;
+  string custom_css = 7;
+  string primaryColor = 9;
+  string colorScheme = 10;
+  bool landing_show_hero_section = 11;
+  bool landing_show_main_actions_section = 12;
+  bool displayKeyboardShortcuts = 13;
+  string secondaryColor = 14;
+  google.protobuf.Struct styles = 15;
+}
+
+message UserSettings {
+  reserved 5;
+  reserved "dev_mode_enabled";
+  Appearance site_appearance = 1;
+  string theme = 2; // light/dark
+  repeated string favourites = 3;
+  string language = 4;
+}

@@ -1,0 +1,76 @@
+// The assistant's threads that the single-user edition serves: a subset of the multi-user
+// edition's ai_chat.proto, with its package, names and field numbers, so the wire and the
+// JSON are the same. The multi-user side checks that it stays a subset of it.
+
+syntax = "proto3";
+package mq.ai_chat;
+
+import "google/protobuf/timestamp.proto";
+
+message CreateThreadRequest {
+    string thread_name = 1; // Optional: Name of the thread
+    string initial_message = 2; // Optional: Initial message used to create the name of the thread if not supplied
+}
+
+message CreateThreadResponse {
+    ChatThread thread = 1;
+}
+
+message AskQuestionRequest {
+    string thread_id = 1;
+    string question = 2;
+    // Optional: the thread's messages, resent when the server answers NOT_FOUND with reason
+    // THREAD_NOT_FOUND because it doesn't know the thread. The server then rebuilds the caller a
+    // new thread from them, and answers in it. A thread the server knows ignores them.
+    repeated HistoryMessage history = 3;
+    // Optional: the managed engine's model that answers, by its id on the rate card
+    // (plans/rates.json), such as "claude-sonnet-5-5"
+    string model = 4;
+}
+
+message AskQuestionResponse {
+    ChatMessage response = 1;
+    ChatThread thread = 2; // The thread the response belongs to: a new one when history rebuilt it
+}
+
+// A message resent to rebuild a thread: its text only. Its fields have ChatMessage's numbers, so a
+// ChatMessage sent in its place loses its id, time and operations.
+message HistoryMessage {
+    reserved 1, 4, 5;
+    string role = 2; // "user" or "assistant"
+    string content = 3;
+}
+
+message GetChatHistoryRequest {
+    string thread_id = 1;
+}
+
+message GetChatHistoryResponse {
+    ChatThread thread = 1;
+    repeated ChatMessage messages = 2;
+}
+
+message ChatThread {
+    string id = 1;
+    string name = 2; // Optional: Name of the thread
+    google.protobuf.Timestamp created_at = 3;
+}
+
+message ChatOperation {
+    string type = 1; // type of action ('create_function', 'create_dashboard')
+    string id = 2; // id of the item created
+}
+
+message ChatMessage {
+    string id = 1;
+    string role = 2; // Role of the sender (e.g. "user", "assistant")
+    string content = 3; // Content of the message
+    google.protobuf.Timestamp created_at = 4;
+    repeated ChatOperation operations = 5; // List of operations associated with the message
+}
+
+service AiChatService {
+  rpc CreateThread(CreateThreadRequest) returns (CreateThreadResponse);
+  rpc AskQuestion(AskQuestionRequest) returns (AskQuestionResponse);
+  rpc GetChatHistory(GetChatHistoryRequest) returns (GetChatHistoryResponse);
+}

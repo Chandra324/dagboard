@@ -1,0 +1,132 @@
+// The engine for Anthropic's Messages API, called from the monoserver's worker with the user's own
+// key and the fetch it's given, with no SDK. Browsers may call the API directly only with the
+// anthropic-dangerous-direct-browser-access header, which CORS then allows. It fetches nothing but
+// ANTHROPIC_MESSAGES_URL. Errors are the monoserver's own messages, never the vendor's body, which
+// may quote the request.
+
+import { Code, RpcError } from '@microquant/contracts/rpc';
+import type { Engine, EngineMessage, EnginePart, EngineRequest } from './engine.ts';
+import { abortableSleep, declined, postToVendor } from './vendor.ts';
+
+export { abortableSleep, vendorError } from './vendor.ts';
+
+/** The one URL the engine fetches. */
+export const ANTHROPIC_MESSAGES_URL = 'https://api.anthropic.com/v1/messages';
+
+const ANTHROPIC_VERSION = '2023-06-01';
+// Room for a long answer or a whole dagboard in one tool call, without streaming
+const MAX_TOKENS = 16000;
+// The models that take `fallbacks: "default"`: when the model declines a request, the API asks
+// another model in the same call, chosen by why it declined
+const FALLBACK_MODELS = new Set(['claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5']);
+const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
+
+export interface AnthropicEngineOptions {
+  key: string;
+  model: string;
+  fetch: typeof fetch;
+  /** Waits between attempts, until the signal aborts. Default: a timer. */
+  sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
+}
+
+type Block = { type: string; [field: string]: unknown };
+type AnthropicMessage = { role: 'user' | 'assistant'; content: Block[] };
+
+export class AnthropicEngine implements Engine {
+  private readonly key: string;
+  private readonly model: string;
+  private readonly fetch: typeof fetch;
+  private readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
+
+  constructor({ key, model, fetch, sleep = abortableSleep }: AnthropicEngineOptions) {
+    this.key = key;
+    this.model = model;
+    this.fetch = fetch;
+    this.sleep = sleep;
+  }
+
+  async reply({ instructions, tools, messages, toolChoice, signal }: EngineRequest): Promise<EngineMessage> {
+    const fallbacks = FALLBACK_MODELS.has(this.model);
+    const body = {
+      model: this.model,
+      max_tokens: MAX_TOKENS,
+      // Caches the instructions, the tools and the conversation so far, which every turn of a
+      // tool loop sends again
+      cache_control: { type: 'ephemeral' },
+      ...(instructions === '' ? {} : { system: instructions }),
+      ...(tools.length === 0 ? {} : { tools: tools.map(({ name, description, inputSchema }) => ({ name, description, input_schema: inputSchema })) }),
+      ...(toolChoice === undefined ? {} : { tool_choice: { type: 'tool', name: toolChoice } }),
+      messages: toAnthropic(messages),
+      ...(fallbacks ? { fallbacks: 'default' } : {}),
+    };
+    const headers: Record<string, string> = {
+      'content-type': 'application/json',
+      'x-api-key': this.key,
+      'anthropic-version': ANTHROPIC_VERSION,
+      'anthropic-dangerous-direct-browser-access': 'true',
+      ...(fallbacks ? { 'anthropic-beta': FALLBACK_BETA } : {}),
+    };
+    const response = await postToVendor({ url: ANTHROPIC_MESSAGES_URL, headers, body, model: this.model, fetch: this.fetch, sleep: this.sleep, signal });
+    return fromAnthropic(response);
+  }
+}
+
+// The conversation as Messages API messages. Messages that come back from the API carry their own
+// content, thinking blocks included, which goes back unchanged. Consecutive messages of one role
+// become one, and a conversation that starts with the assistant gets a user turn first, as the
+// API asks.
+function toAnthropic(messages: readonly EngineMessage[]): AnthropicMessage[] {
+  const out: AnthropicMessage[] = [];
+  for (const message of messages) {
+    const content = Array.isArray(message.vendorContent) ? (message.vendorContent as Block[]) : message.parts.flatMap(toBlock);
+    if (content.length === 0) {
+      continue;
+    }
+    const last = out.at(-1);
+    if (last?.role === message.role) {
+      last.content = [...last.content, ...content];
+    } else {
+      out.push({ role: message.role, content });
+    }
+  }
+  if (out[0]?.role === 'assistant') {
+    out.unshift({ role: 'user', content: [{ type: 'text', text: 'Continue our conversation.' }] });
+  }
+  return out;
+}
+
+function toBlock(part: EnginePart): Block[] {
+  switch (part.type) {
+    case 'text':
+      // The API refuses empty text blocks
+      return part.text === '' ? [] : [{ type: 'text', text: part.text }];
+    case 'tool_call':
+      return [{ type: 'tool_use', id: part.id, name: part.name, input: part.arguments }];
+    case 'tool_result':
+      return [{ type: 'tool_result', tool_use_id: part.callId, content: part.output, is_error: part.isError }];
+  }
+}
+
+// The API's answer as the assistant's message: its text and tool calls, and its content as it came
+function fromAnthropic(response: unknown): EngineMessage {
+  const { content, stop_reason: stopReason } = (response ?? {}) as { content?: unknown; stop_reason?: unknown };
+  if (!Array.isArray(content)) {
+    throw new RpcError(Code.INTERNAL, "The AI vendor's answer couldn't be read");
+  }
+  if (stopReason === 'refusal') {
+    throw declined();
+  }
+  const parts: EnginePart[] = [];
+  for (const block of content as Block[]) {
+    if (block?.type === 'text' && typeof block.text === 'string') {
+      parts.push({ type: 'text', text: block.text });
+    } else if (block?.type === 'tool_use' && typeof block.id === 'string' && typeof block.name === 'string') {
+      parts.push({ type: 'tool_call', id: block.id, name: block.name, arguments: block.input });
+    }
+  }
+  // A tool call cut off at the token limit may have lost part of its arguments
+  if (stopReason === 'max_tokens' && parts.some(({ type }) => type === 'tool_call')) {
+    throw new RpcError(Code.RESOURCE_EXHAUSTED, `The model's answer was longer than ${MAX_TOKENS} tokens`);
+  }
+  return { role: 'assistant', parts, vendorContent: content };
+}

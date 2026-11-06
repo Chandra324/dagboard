@@ -1,0 +1,555 @@
+{
+  "about": "output_nodes and an alias fixture with a known computation that computed only node 4's ancestors: the alias's new value recomputes nodes 2 and 3 with no roots, node 6 isn't in the computation, and only the output nodes are answered",
+  "tags": [
+    "Q-known"
+  ],
+  "method": "mq.dag.DagService/Compute",
+  "bricks": {
+    "f/id": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "x",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "x",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          }
+        ]
+      },
+      "result": {
+        "echo": true
+      }
+    },
+    "f/logs": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "x",
+            "spec": {
+              "dataType": {
+                "scalar": "INT"
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "",
+            "dataType": {
+              "scalar": "INT"
+            }
+          }
+        ]
+      },
+      "result": {
+        "echo": true,
+        "logs": [
+          {
+            "timestamp": "2026-10-18T01:02:03.000000004Z",
+            "message": "loading"
+          },
+          {
+            "timestamp": "2026-10-18T01:02:03.000000004Z",
+            "type": "STDERR",
+            "message": "deprecated"
+          }
+        ]
+      }
+    }
+  },
+  "before": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "functionId": "f/id",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "3": {
+          "function": {
+            "functionId": "f/id",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "4": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "i",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": []
+          }
+        },
+        "5": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "6": {
+          "function": {
+            "functionId": "f/logs",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "x"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "x"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 2,
+            "slotKey": "x"
+          },
+          "target": {
+            "nodeId": 3,
+            "slotKey": "x"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 3,
+            "slotKey": "x"
+          },
+          "target": {
+            "nodeId": 4,
+            "slotKey": "i"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 5,
+            "slotKey": "x"
+          },
+          "target": {
+            "nodeId": 6,
+            "slotKey": "x"
+          }
+        }
+      ],
+      "outputSlotAliases": {
+        "price": {
+          "nodeId": 1,
+          "slotKey": "x"
+        }
+      }
+    },
+    "outputNodes": [
+      4
+    ],
+    "outputFixtures": {
+      "5": {
+        "items": [
+          {
+            "name": "x",
+            "value": {
+              "scalar": {
+                "int": "2"
+              }
+            }
+          }
+        ]
+      },
+      "-1": {
+        "items": [
+          {
+            "name": "price",
+            "value": {
+              "scalar": {
+                "float": 1
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "functionId": "f/id",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "3": {
+          "function": {
+            "functionId": "f/id",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "4": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "i",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": []
+          }
+        },
+        "5": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "6": {
+          "function": {
+            "functionId": "f/logs",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "x"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "x"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 2,
+            "slotKey": "x"
+          },
+          "target": {
+            "nodeId": 3,
+            "slotKey": "x"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 3,
+            "slotKey": "x"
+          },
+          "target": {
+            "nodeId": 4,
+            "slotKey": "i"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 5,
+            "slotKey": "x"
+          },
+          "target": {
+            "nodeId": 6,
+            "slotKey": "x"
+          }
+        }
+      ],
+      "outputSlotAliases": {
+        "price": {
+          "nodeId": 1,
+          "slotKey": "x"
+        }
+      }
+    },
+    "outputNodes": [
+      3,
+      6
+    ],
+    "knownComputationUuid": "$before",
+    "outputFixtures": {
+      "5": {
+        "items": [
+          {
+            "name": "x",
+            "value": {
+              "scalar": {
+                "int": "2"
+              }
+            }
+          }
+        ]
+      },
+      "-1": {
+        "items": [
+          {
+            "name": "price",
+            "value": {
+              "scalar": {
+                "float": 4
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 3,
+            "inputs": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "float": 4
+                    }
+                  }
+                }
+              ]
+            },
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "float": 4
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "id": 6,
+            "inputs": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "int": "2"
+                    }
+                  }
+                }
+              ]
+            },
+            "logs": [
+              {
+                "message": "loading",
+                "timestamp": "2026-10-18T01:02:03.000000004Z",
+                "type": "STDOUT"
+              },
+              {
+                "message": "deprecated",
+                "timestamp": "2026-10-18T01:02:03.000000004Z",
+                "type": "STDERR"
+              }
+            ],
+            "results": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "int": "2"
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

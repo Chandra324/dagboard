@@ -1,0 +1,466 @@
+{
+  "bucket": {
+    "name": "mq",
+    "objectType": "mq.dagboard.Dagboard",
+    "org": "test"
+  },
+  "objectId": "BLS Data",
+  "searchMetadata": {
+    "singleValue": { "description": "", "icon": "mdi:chart-line" },
+    "multiValue": { "tags": { "items": [] } }
+  },
+  "object": {
+    "@type": "mq.dagboard.Dagboard",
+    "dag": {
+      "nodes": {
+        "2": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "Selections",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "STRING",
+                      "container": "LIST"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "STRING",
+                      "container": "LIST"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "4": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "5": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "6": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "7": {
+          "function": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "STRING",
+                      "container": "LIST"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/feeds.bls.bls_ids",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "9": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ids",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "STRING",
+                      "container": "LIST"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "start_date",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "end_date",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/feeds.bls.bls_ts",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 7,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "Selections"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 6,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 9,
+            "slotKey": "end_date"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 5,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 9,
+            "slotKey": "start_date"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 2,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 9,
+            "slotKey": "ids"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 9,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 4,
+            "slotKey": ""
+          }
+        }
+      ],
+      "outputSlotAliases": {}
+    },
+    "inputPanel": {
+      "inputWidgets": [
+        {
+          "widget": {
+            "id": 2,
+            "widgetSubtype": "Multi Select",
+            "templateId": "",
+            "jsonSettings": {
+              "Allow Creation of New Selections": true,
+              "CSS": ""
+            },
+            "customCss": "",
+            "label": ""
+          }
+        },
+        {
+          "widget": {
+            "id": 5,
+            "widgetSubtype": "Date Picker",
+            "templateId": "",
+            "jsonSettings": {
+              "CSS": "",
+              "Use Current Date": false
+            },
+            "customCss": "",
+            "label": "Start Date"
+          }
+        },
+        {
+          "widget": {
+            "id": 6,
+            "widgetSubtype": "Date Picker",
+            "templateId": "",
+            "jsonSettings": {
+              "CSS": "",
+              "Use Current Date": false
+            },
+            "customCss": "",
+            "label": "End Date"
+          }
+        }
+      ],
+      "mergeInputsWithParent": false
+    },
+    "tabs": [
+      {
+        "name": "Tab 1",
+        "description": "",
+        "inputPanel": {
+          "inputWidgets": [],
+          "mergeInputsWithParent": false
+        },
+        "outputPanels": [
+          {
+            "title": "",
+            "description": "",
+            "collapsible": false,
+            "inputPanel": {
+              "inputWidgets": [],
+              "mergeInputsWithParent": false
+            },
+            "visualizationWidgets": [
+              {
+                "widget": {
+                  "id": 4,
+                  "widgetSubtype": "Line Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "ChartType": "line",
+                    "Config": "{}",
+                    "Id Regex": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+                    "Legend Format": "{symbol}"
+                  },
+                  "customCss": "",
+                  "label": ""
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 11,
+                    "height": 5,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "layoutModes": null,
+      "customCss": "",
+      "refreshOnInputChange": true,
+      "automaticRefreshTimeout": 0
+    },
+    "defaultValues": {
+      "2": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "series": {
+                "index": {
+                  "dimensions": []
+                },
+                "values": {
+                  "strings": {
+                    "items": [
+                      "CUSR0000SA0",
+                      "CUSR0000SA0E",
+                      "CUSR0000SASLE",
+                      "CUSR0000SA0L1E"
+                    ]
+                  },
+                  "masked": {}
+                },
+                "sparse": []
+              }
+            }
+          }
+        ]
+      },
+      "5": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "scalar": {
+                "timestamp": "2020-01-01T00:00:00Z"
+              }
+            }
+          }
+        ]
+      },
+      "6": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "scalar": {
+                "timestamp": "2024-06-30T19:09:32.261Z"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "tags": []
+}

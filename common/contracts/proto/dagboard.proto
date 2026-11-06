@@ -1,0 +1,224 @@
+syntax = "proto3";
+package mq.dagboard;
+option go_package = "microquant.io/proto/pbgo/dagboard;dagboard";
+
+import "google/protobuf/struct.proto";
+import "dag.proto";
+import "wire_types.proto";
+
+message LayoutMode {
+  reserved 4 to 6, 10, 20;
+  reserved "show_page_title", "show_widgets_title", "report_mode", "view_mode";
+  message GridLayout {
+    int32 columns = 1;
+    int32 row_height = 2;
+    int32 widgets_height = 3;
+  }
+  GridLayout grid_layout = 1;
+  bool show_panel_title = 2;
+  bool show_widget_title = 3;
+}
+
+message RegularLayoutMode {
+  enum InputsMerging {
+    MERGEABLE_FLAG = 0;
+    ALWAYS_MERGE = 1;
+    NEVER_MERGE = 2;
+  }
+  enum Collapsible {
+    COLLAPSIBLE_FLAG = 0;
+    ALWAYS_COLLAPSIBLE = 1;
+    NEVER_COLLAPSIBLE = 2;
+  }
+  string name = 1;
+  LayoutMode settings = 2;
+  Collapsible collapsible_output_panels = 3;
+  InputsMerging inputs_merging = 4;
+}
+
+message HeaderFooterSections {
+  string left = 1;
+  string center = 2;
+  string right = 3;
+}
+
+message PageMargins {
+  float top = 1;
+  float bottom = 2;
+  float left = 3;
+  float right = 4;
+}
+
+message ReportLayoutMode {
+  // Collapsed Output Panels are hidden when generating report
+  // Input Panels are hidden when generating report
+  // but visible when interacting with the reprot
+  enum Orientation {
+    PORTRAIT = 0;
+    LANDSCAPE = 1;
+  }
+  enum ReportPaperSize {
+    A0 = 0;
+    A1 = 1;
+    A2 = 2;
+    A3 = 3;
+    A4 = 4;
+    A5 = 5;
+    A6 = 6;
+    A7 = 7;
+    LEGAL = 10;
+    LETTER = 11;
+  }
+  // ReportPaperSize and Orientation define
+  // the height and width of the pages (OutputPanels) in Report Mode
+  LayoutMode settings = 1;
+  Orientation orientation = 2;
+  ReportPaperSize size = 3;
+  PageMargins margins = 4;
+  HeaderFooterSections header = 5;
+  HeaderFooterSections footer = 6;
+}
+
+message LayoutModes {
+  // Regular Layouts
+  // Switched automatically according to viewport
+  RegularLayoutMode xsmall = 1;
+  RegularLayoutMode small = 2;
+  RegularLayoutMode medium = 3;
+  RegularLayoutMode large = 4;
+  RegularLayoutMode xlarge = 5;
+  // Report Mode
+  ReportLayoutMode report = 6;
+  // Custom Layouts
+  // typically used to have 1-5 columns and/or fixed widgets height
+  // can be selected at runtime by end users
+  // to override automatic regular layout selection
+  // E.G. to show widgets in exactly 3 columns
+  repeated RegularLayoutMode custom_layouts = 7;
+}
+
+message Widget {
+  // Id is used to correlate Widgets with dag.nodes
+  int32 id = 1;
+  string widget_subtype = 2;
+  // pre-stored json_settings
+  string template_id = 3;
+  // json_settings are overlaid over template
+  google.protobuf.Struct json_settings = 4;
+  string custom_css = 5;
+  string label = 6;
+}
+
+// Widgets solely used for inputs
+// Only visible within InputPanels
+message InputWidget {
+  reserved 2;
+  reserved "settings";
+  Widget widget = 1;
+}
+
+// Widgets primarily used for visualization
+// but can also produce an output, typically
+// the output is the selected item
+// Only visible within OutputPanels
+message VisualizationWidget {
+  Widget widget = 1;
+  InputPanel input_panel = 2;
+  message Layout {
+    // Position
+    int32 row = 2;
+    int32 column = 3;
+
+    // Size
+    int32 width = 4;
+    int32 height = 5;
+    int32 minimum_width = 6;
+    int32 minimum_height = 7;
+  }
+  // int32 is the LayoutMode in LayoutModes
+  // 1 = xsmall
+  // 2 = small
+  // 3 = medium
+  // 4 = large
+  // 5 = xlarge
+  // 6 = report
+  // 7+ custom layout mode
+  map<int32, Layout> layout_by_layoutmode = 3;
+}
+
+enum SubdagboardPosition {
+  SUBDAGBOARD_NONE = 0;
+  SUBDAGBOARD_LEFT = 1;
+  SUBDAGBOARD_RIGHT = 2;
+  SUBDAGBOARD_TOP = 3;
+  SUBDAGBOARD_BOTTOM = 4;
+  SUBDAGBOARD_MODAL = 5;
+}
+
+message SubdagboardSelector {
+  // SubdagboardSelector must be a function with a slot called _target of type string
+  // SubdagboardSelector is active iff there is a _target slot and subdagboard_position != SUBDAGBOARD_NONE
+  // Id is used to correlate SubdagboardSelector with a function dag.node
+  int32 id = 1;
+  SubdagboardPosition subdagboard_position = 2;
+}
+
+message InputPanel {
+  repeated InputWidget input_widgets = 1;
+  bool merge_inputs_with_parent = 2;
+}
+
+// OutputPanel conatins Viz Widgets
+message OutputPanel {
+  string title = 1;
+  string description = 2;
+  bool collapsible = 3;
+
+  // Input Panel
+  InputPanel input_panel = 10;
+
+  // Visualization Widgets
+  repeated VisualizationWidget visualization_widgets = 20;
+}
+
+message Tab {
+  reserved 4;
+  reserved "merge_inputs_with_dashboard_inputs";
+  string name = 1;
+  // Show on hover
+  string description = 2;
+
+  // Input Panel
+  InputPanel input_panel = 10;
+
+  // Output Panels
+  repeated OutputPanel output_panels = 20;
+}
+
+message DagboardSettings {
+  LayoutModes layout_modes = 1;
+  string custom_css = 2;
+  bool refresh_on_input_change = 3;
+  int32 automatic_refresh_timeout = 4;
+  bool hide_refresh_button = 5;
+}
+
+message Dagboard {
+  reserved 1 to 3, 31, 32, 41, 50;
+  reserved "name", "title", "description", "icon", "visualization_components",
+      "modal_visualization_widget_ids", "portal", "modal_widgets", "report_mode", "css", "appearance";
+  // DAG
+  mq.dag.DAG dag = 10;
+  repeated SubdagboardSelector subdagboard_selector = 11;
+
+  // Components
+  InputPanel input_panel = 20;
+  repeated Tab tabs = 21;
+  repeated OutputPanel modals = 22;
+
+  // Settings
+  DagboardSettings settings = 30;
+
+  // Default values to initialize input widgets outputs
+  map<int32, mq.wire_types.ValueMap> default_values = 40;
+}

@@ -1,0 +1,19 @@
+{
+  "hash": "HVAvt2xpIswrqH5SS9mZ+Bt6KibCw9xgjWVC/vsuPws=",
+  "bytes": "3846",
+  "schemaVersion": "",
+  "author": "admin@microquant.io",
+  "mtimeUtc": "2026-10-18T00:35:54.918699504Z",
+  "parentHash": "",
+  "searchMetadata": {
+    "singleValue": {
+      "description": "",
+      "icon": "typcn:chart-line"
+    },
+    "multiValue": {
+      "tags": {
+        "items": []
+      }
+    }
+  }
+}

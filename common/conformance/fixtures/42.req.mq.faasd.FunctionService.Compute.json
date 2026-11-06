@@ -1,0 +1,15 @@
+{
+    "function_id": "_private/org.test.echo",
+    "inputs": {
+      "items": [
+        {
+          "name": "message",
+          "value": {
+            "scalar": {
+              "string": "Hello world!"
+            }
+          }
+        }
+      ]
+    }
+  }

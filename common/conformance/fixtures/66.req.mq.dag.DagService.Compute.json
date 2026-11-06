@@ -1,0 +1,71 @@
+{
+  "dag": {
+    "arcs": [
+      {
+        "source": { "nodeId": 1, "slotKey": "" },
+        "target": { "nodeId": 2, "slotKey": "value" }
+      },
+      {
+        "source": { "nodeId": 2, "slotKey": "" },
+        "target": { "nodeId": 3, "slotKey": "x" }
+      },
+      {
+        "source": { "nodeId": 3, "slotKey": "" },
+        "target": { "nodeId": 4, "slotKey": "" }
+      }
+    ],
+    "nodes": {
+      "1": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "",
+              "spec": { "dataType": { "scalar": "FLOAT" } }
+            }
+          ]
+        }
+      },
+      "2": {
+        "function": {
+          "functionId": "_private/myfunc",
+          "inputs": [
+            { "name": "value", "spec": { "dataType": { "scalar": "FLOAT" } } }
+          ],
+          "outputs": [
+            {
+              "name": "",
+              "spec": { "dataType": { "scalar": "FLOAT" } }
+            }
+          ]
+        }
+      },
+      "3": {
+        "function": {
+          "functionId": "test.shared/examples/math.sqrt",
+          "inputs": [
+            { "name": "x", "spec": { "dataType": { "scalar": "FLOAT" } } }
+          ],
+          "outputs": [
+            {
+              "name": "",
+              "spec": { "dataType": { "scalar": "FLOAT" } }
+            }
+          ]
+        }
+      },
+      "4": {
+        "widget": {
+          "inputs": [
+            { "name": "", "spec": { "dataType": { "scalar": "FLOAT" } } }
+          ],
+          "outputs": []
+        }
+      }
+    },
+    "outputSlotAliases": {}
+  },
+  "outputFixtures": {
+    "1": { "items": [{ "name": "", "value": { "scalar": { "float": 997 } } }] }
+  }
+}

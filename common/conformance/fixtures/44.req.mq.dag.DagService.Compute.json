@@ -1,0 +1,105 @@
+{
+  "dag": {
+    "nodes": {
+      "1": {
+        "function": {
+          "functionId": "test.shared/brickutils/series.multiply",
+          "inputs": [
+            {
+              "name": "s",
+              "spec": {
+                "dataType": {
+                  "series": {
+                    "index": [],
+                    "values": "UNKNOWN",
+                    "container": "SERIES"
+                  }
+                },
+                "fixture": {
+                  "series": {
+                    "index": {
+                      "dimensions": [
+                        {
+                          "name": "id",
+                          "values": { "strings": { "items": ["a", "b"] } },
+                          "size": 2
+                        },
+                        {
+                          "name": "field",
+                          "values": { "strings": { "items": ["high", "low"] } },
+                          "size": 2
+                        }
+                      ]
+                    },
+                    "values": { "floats": { "items": [4, 3, 2, 1] } }
+                  }
+                }
+              }
+            },
+            {
+              "name": "multiplier",
+              "spec": {
+                "dataType": { "scalar": "FLOAT" },
+                "fixture": { "scalar": { "float": 2 } }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "name": "",
+              "spec": {
+                "dataType": {
+                  "series": {
+                    "index": [],
+                    "values": "UNKNOWN",
+                    "container": "SERIES"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "2": {
+        "function": {
+          "functionId": "test.shared/brickutils/cast.series_to_df",
+          "inputs": [
+            {
+              "name": "series",
+              "spec": {
+                "dataType": {
+                  "series": {
+                    "index": [],
+                    "values": "UNKNOWN",
+                    "container": "SERIES"
+                  }
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "name": "",
+              "spec": {
+                "dataType": {
+                  "dataframe": {
+                    "rowsIndex": [],
+                    "colsIndex": [],
+                    "arrays": []
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "arcs": [
+      {
+        "source": { "nodeId": 1, "slotKey": "" },
+        "target": { "nodeId": 2, "slotKey": "series" }
+      }
+    ],
+    "outputSlotAliases": {}
+  }
+}

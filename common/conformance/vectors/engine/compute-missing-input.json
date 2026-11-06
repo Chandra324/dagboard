@@ -1,0 +1,164 @@
+{
+  "about": "An input with no fixture, arc or default",
+  "method": "mq.dag.DagService/Compute",
+  "bricks": {
+    "f/two": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "a",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              }
+            }
+          },
+          {
+            "name": "b",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "a",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          },
+          {
+            "name": "b",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          }
+        ]
+      },
+      "result": {
+        "echo": true
+      }
+    }
+  },
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "a",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "functionId": "f/two",
+            "inputs": [
+              {
+                "name": "a",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              },
+              {
+                "name": "b",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "a",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "a"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "a"
+          }
+        }
+      ]
+    },
+    "outputFixtures": {
+      "1": {
+        "items": [
+          {
+            "name": "a",
+            "value": {
+              "scalar": {
+                "float": 4
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "a",
+                  "value": {
+                    "scalar": {
+                      "float": 4
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "error": {
+              "code": "MISSING_INPUT",
+              "details": {
+                "input_key": "b"
+              },
+              "message": "Missing field:b"
+            },
+            "id": 2,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

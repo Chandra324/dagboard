@@ -1,0 +1,152 @@
+{
+  "items": {
+    "test.shared/examples/math.power": {
+      "inputs": [
+        {
+          "name": "x",
+          "spec": {
+            "dataType": {
+              "scalar": "FLOAT"
+            },
+            "defaultValue": null,
+            "fixture": null
+          }
+        },
+        {
+          "name": "exponent",
+          "spec": {
+            "dataType": {
+              "scalar": "FLOAT"
+            },
+            "defaultValue": {
+              "scalar": {
+                "float": 2
+              }
+            },
+            "fixture": null
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "dataType": {
+            "scalar": "FLOAT"
+          }
+        }
+      ],
+      "doc": "\nRaises a number to a power.\n\n:param x: The base.\n:param exponent: The power to raise `x` to (2 by default).\n:return: x ** exponent.\n:raises ValueError: when `x` is negative and `exponent` isn't a whole number, because the\n    result isn't a real number.\n",
+      "runtime": "",
+      "codeHash": "",
+      "org": "",
+      "runtimeEnvId": null,
+      "kind": "",
+      "secrets": [],
+      "cache": ""
+    },
+    "test.shared/examples/math.sqrt": {
+      "inputs": [
+        {
+          "name": "x",
+          "spec": {
+            "dataType": {
+              "scalar": "FLOAT"
+            },
+            "defaultValue": null,
+            "fixture": null
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "dataType": {
+            "scalar": "FLOAT"
+          }
+        }
+      ],
+      "doc": "\nReturns the square root of a number.\n\n:param x: A number that is zero or more.\n:return: The square root of `x`.\n:raises ValueError: when `x` is negative, because its square root isn't a real number.\n",
+      "runtime": "",
+      "codeHash": "",
+      "org": "",
+      "runtimeEnvId": null,
+      "kind": "",
+      "secrets": [],
+      "cache": ""
+    },
+    "test.shared/examples/math.square": {
+      "inputs": [
+        {
+          "name": "x",
+          "spec": {
+            "dataType": {
+              "scalar": "FLOAT"
+            },
+            "defaultValue": null,
+            "fixture": null
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "dataType": {
+            "scalar": "FLOAT"
+          }
+        }
+      ],
+      "doc": "\nReturns the square of a number.\n\n:param x: Any number.\n:return: x ** 2.\n",
+      "runtime": "",
+      "codeHash": "",
+      "org": "",
+      "runtimeEnvId": null,
+      "kind": "",
+      "secrets": [],
+      "cache": ""
+    },
+    "test.shared/examples/math.sum": {
+      "inputs": [
+        {
+          "name": "a",
+          "spec": {
+            "dataType": {
+              "scalar": "FLOAT"
+            },
+            "defaultValue": null,
+            "fixture": null
+          }
+        },
+        {
+          "name": "b",
+          "spec": {
+            "dataType": {
+              "scalar": "FLOAT"
+            },
+            "defaultValue": {
+              "scalar": {
+                "float": 0
+              }
+            },
+            "fixture": null
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "dataType": {
+            "scalar": "FLOAT"
+          }
+        }
+      ],
+      "doc": "\nAdds two numbers.\n\n:param a: The first number.\n:param b: The second number (0 by default).\n:return: a + b.\n",
+      "runtime": "",
+      "codeHash": "",
+      "org": "",
+      "runtimeEnvId": null,
+      "kind": "",
+      "secrets": [],
+      "cache": ""
+    }
+  }
+}

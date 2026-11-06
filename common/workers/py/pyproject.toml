@@ -1,0 +1,62 @@
+# The Python bridge between the DAG engines and Python bricks, shared by faasd-worker and the
+# Pyodide workers, in the bridge_core package.
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bridge-core"
+version = "0.1.0"
+description = "Imports, describes, runs and encodes Python bricks for microQuant's DAG engines, in CPython and Pyodide."
+# The single-user edition runs it on Pyodide 314's Python 3.14. faasd-worker installs it in
+# the multi-user edition's Python environments, which needn't be 3.14.
+requires-python = ">=3.13"
+# The versions it runs on: pandas 2.3 and 3, and protobuf 6 and 7, whose runtimes take our 6.31
+# gencode. faasd-worker pins its own (its requirements.txt), and Pyodide brings its builds.
+dependencies = ["numpy>=2.1.0,<3", "pandas>=2.3.1,<4", "protobuf>=6.31.1,<8"]
+
+[dependency-groups]
+# The tests run from this folder without installing the package, so they need its dependencies too:
+# Pyodide 314's numpy and pandas, and protobuf 6.33.5: the gencode's 6.31.1 has CVE-2026-0994.
+# openpyxl checks the workbook reader against a second reader and writer (tests/test_sheet.py).
+dev = ["import-linter>=2.15,<3", "jsonschema>=4.23,<5", "openpyxl>=3.1,<4", "pytest>=8", "numpy==2.4.6", "pandas==3.0.2", "protobuf==6.33.6"]
+
+[tool.setuptools.packages.find]
+include = ["bridge_core*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The slow tests: the fast suite runs pytest -m "not slow", and the slow suite runs -m slow.
+markers = ["slow: takes more than 5 s with its setup, so only the slow suite runs it"]
+# bridge_core, and the generated *_pb2 modules it imports, as a host puts them on sys.path
+pythonpath = [".", "../../contracts/shared/py"]
+
+# bridge_core runs in Pyodide, which has no processes, threads or sockets, and it has no gRPC or
+# cluster access in either edition: those stay in faasd-worker's gRPC adapter.
+[tool.importlinter]
+root_packages = ["bridge_core"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "bridge_core imports no gRPC, kubernetes, subprocess, threading or socket"
+type = "forbidden"
+source_modules = ["bridge_core"]
+forbidden_modules = ["grpc", "kubernetes", "subprocess", "threading", "socket"]
+
+# bridge_core.analysis reads code to import without running it, with the standard library
+# only, so analysing a notebook loads no package and imports none of its code. google is protobuf's
+# root package: import-linter forbids an external package by its root.
+[[tool.importlinter.contracts]]
+name = "bridge_core.analysis imports no numpy, pandas, protobuf, importlib, runpy, importer or runner"
+type = "forbidden"
+source_modules = ["bridge_core.analysis"]
+forbidden_modules = ["numpy", "pandas", "google", "importlib", "runpy", "bridge_core.importer", "bridge_core.runner"]
+
+# bridge_core.scan reads code from outside the workspace before the user trusts it, with the
+# standard library only, so scanning code never imports or runs any of it.
+[[tool.importlinter.contracts]]
+name = "bridge_core.scan imports no numpy, pandas, protobuf, importlib, runpy, importer or runner"
+type = "forbidden"
+source_modules = ["bridge_core.scan"]
+forbidden_modules = ["numpy", "pandas", "google", "importlib", "runpy", "bridge_core.importer", "bridge_core.runner"]

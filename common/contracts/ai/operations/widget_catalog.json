@@ -1,0 +1,45 @@
+{
+  "$comment": "AI operation: see common/contracts/ai/README.md for the format.",
+  "name": "widget_catalog",
+  "title": "Describe widgets",
+  "description": "Describe studio's widgets. For each widget it gives its kind (input or visualization), its input and output slots with the dataType a widget node declares for each, its settings with their defaults and options, and its default size. Use it to choose widgets and to build a dagboard's widget nodes and jsonSettings. Where widget packages are installed, it lists their widgets too, each with its package, which says whether it's the user's own, made with create_widget. Pass the subtypes you need, or null for every widget.",
+  "writes": false,
+  "gatewayMethods": [
+    "mq.object_store.SimpleObjectStore/GetObject"
+  ],
+  "implementation": "Return the entries of widget-catalog.json and of the widget packages installed whose subType is in subtypes, or all of them for null, by subType. Each installed package's entry is installedWidgetEntry's, from its manifest: in multi-user, the org's records, the google.protobuf.Struct 'installed' in its _Widgets bucket, read with GetObject, and none when it can't be read. An installed package whose subType a built-in widget or an earlier package has is left out. Fail on an unknown subtype, naming the valid ones.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "subtypes": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "description": "Widget subtypes exactly as the catalogue spells them, such as \"Line Chart\", or null for every widget.",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "subtypes"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "widgets": {
+        "type": "array",
+        "description": "Entries of the widget catalogue, as widget-catalog.json holds them.",
+        "items": {
+          "type": "object"
+        }
+      }
+    },
+    "required": [
+      "widgets"
+    ]
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "$comment": "AI operation: see common/contracts/ai/README.md for the format.",
+  "name": "call_function",
+  "title": "Run a brick",
+  "description": "Run one brick with the given inputs, and return its outputs or the error it raised, with its logs. Use this to check that a brick works and to see the shape of its results, such as a series' index levels, before you wire it into a dagboard. Input names must match the brick's inputs, and inputs you leave out take their defaults. It runs the brick's code, which may call outside services, but saves nothing.",
+  "writes": false,
+  "gatewayMethods": [
+    "mq.faasd.FunctionService/Compute"
+  ],
+  "implementation": "Request {functionId: function_id, inputs: <inputs_json parsed as an mq.wire_types.ValueMap>, withStdouterr: true}. A brick that raises still returns OK, with error set. Read function_id as a function's ref, and return functionId as one (Refs in README.md).",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "function_id": {
+        "type": "string",
+        "description": "The brick's name: a key of the items map that list_functions returns, such as double or microquant/brickutils/txt.uppercase."
+      },
+      "inputs_json": {
+        "type": "string",
+        "description": "The inputs as mq.wire_types.ValueMap protobuf JSON: {\"items\": [{\"name\": \"<input>\", \"value\": <wire value>}]}, with wire values as the Bricks instructions describe. {\"items\": []} runs the brick with its defaults."
+      }
+    },
+    "required": [
+      "function_id",
+      "inputs_json"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "description": "mq.faasd.FunctionResponse: outputs, or error when the brick raised.",
+    "properties": {
+      "functionId": {
+        "type": "string",
+        "description": "The brick's name."
+      },
+      "logs": {
+        "type": "array",
+        "description": "What the brick printed or logged.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "timestamp": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "STDOUT",
+                "STDERR"
+              ]
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "outputs": {
+        "type": "object",
+        "description": "mq.wire_types.ValueMap.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "object",
+                  "description": "mq.wire_types.Value: exactly one of scalar, series, multimap, dataframe, error or none."
+                }
+              }
+            }
+          }
+        }
+      },
+      "error": {
+        "type": "object",
+        "description": "mq.wire_types.Error.",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "For a brick that raised, stacktrace holds the trace."
+          }
+        }
+      }
+    }
+  }
+}

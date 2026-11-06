@@ -1,0 +1,195 @@
+{
+  "bucket": {
+    "name": "_private",
+    "objectType": "mq.dagboard.Dagboard",
+    "org": "_root"
+  },
+  "object": {
+    "@type": "mq.dagboard.Dagboard",
+    "dag": {
+      "arcs": [],
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "HTML"
+                  },
+                  "fixture": {
+                    "scalar": {
+                      "string": "<h2 style=\"text-align: center\"><span style=\"color: #fa4b42\">Rich Text Editor</span></h2><hr><ul><li><p>General text formatting: <strong>bold</strong>, <em>italic</em>, <u>underline</u>, <s>strike-through</s></p></li><li><p>Headings (h1-h6)</p></li><li><p>Sub and super scripts (<sup>&lt;sup /&gt;</sup> and <sub>&lt;sub /&gt;</sub> tags)</p></li><li><p>Ordered and bullet lists</p></li><li><p><span style=\"color: #d568fb\">c</span><span style=\"color: #fe6a35\">o</span><span style=\"color: #2ee0ca\">l</span><span style=\"color: #feb56a\">o</span><span style=\"color: #91e8e1\">r</span><span style=\"color: #2caffe\">s</span></p></li></ul><p>Task Lists</p><ul class=\"m_8b44009a mantine-RichTextEditor-taskList\" data-type=\"taskList\"><li class=\"rich-text-item\" data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>A</p></div></li><li class=\"rich-text-item\" data-checked=\"true\" data-type=\"taskItem\"><label><input type=\"checkbox\" checked=\"checked\"><span></span></label><div><p>B</p><ul class=\"m_8b44009a mantine-RichTextEditor-taskList\" data-type=\"taskList\"><li class=\"rich-text-item\" data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>C</p></div></li><li class=\"rich-text-item\" data-checked=\"false\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>D</p></div></li></ul></div></li></ul><ol><li><p style=\"text-align: center\">Text align&nbsp;</p></li><li><p><mark>Highlighting</mark></p></li><li><p></p></li></ol>"
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": []
+          }
+        },
+        "2": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "MARKDOWN"
+                  },
+                  "fixture": {
+                    "scalar": {
+                      "string": "# Markdown\n## Heading 2\n### Heading 3\n**Bold Text**\n\n*Italic Text*\n\n[Link Text](https://example.com)\n\n- List item 1\n- List item 2\n- List item 3\n1. Ordered list item 1\n2. Ordered list item 2\n3. Ordered list item 3\n```javascript\n// Code block\nconsole.log('Hello, world!');\n```\n>Blockquote"
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": []
+          }
+        }
+      },
+      "outputSlotAliases": {}
+    },
+    "tabs": [
+      {
+        "name": "Tab 1",
+        "outputPanels": [
+          {
+            "visualizationWidgets": [
+              {
+                "widget": {
+                  "id": 1,
+                  "label": "",
+                  "widgetSubtype": "Rich Text",
+                  "jsonSettings": {
+                    "CSS": ""
+                  }
+                },
+                "layoutByLayoutmode": {
+                  "1": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "2": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "3": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "4": {
+                    "column": 1,
+                    "row": 0,
+                    "height": 8,
+                    "width": 5,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "5": {
+                    "column": 1,
+                    "row": 0,
+                    "height": 8,
+                    "width": 7
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 2,
+                  "label": "",
+                  "widgetSubtype": "Markdown",
+                  "jsonSettings": {
+                    "CSS": ""
+                  }
+                },
+                "layoutByLayoutmode": {
+                  "1": {
+                    "column": 0,
+                    "row": 4,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "2": {
+                    "column": 0,
+                    "row": 4,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "3": {
+                    "column": 4,
+                    "row": 0,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "4": {
+                    "column": 6,
+                    "row": 0,
+                    "height": 8,
+                    "width": 5,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "5": {
+                    "column": 8,
+                    "row": 0,
+                    "height": 8,
+                    "width": 7
+                  }
+                }
+              }
+            ],
+            "title": "",
+            "collapsible": false,
+            "inputPanel": {
+              "inputWidgets": []
+            }
+          }
+        ],
+        "inputPanel": {
+          "inputWidgets": []
+        }
+      }
+    ],
+    "inputPanel": {
+      "inputWidgets": []
+    },
+    "defaultValues": {},
+    "settings": {
+      "refreshOnInputChange": true,
+      "automaticRefreshTimeout": 0
+    }
+  },
+  "objectId": "Rich Text and Markdown Examples",
+  "searchMetadata": {
+    "singleValue": {
+      "description": "",
+      "icon": "tabler:layout-dashboard"
+    },
+    "multiValue": {
+      "tags": {
+        "items": []
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@microquant/widget-sdk",
+  "private": true,
+  "type": "module",
+  "description": "The outside widgets' frame and SDK: the messages between an app and a widget package in its sandboxed frame, the frame's document and CSP, the host that both editions and the harness frame a package with, and what a package's script imports to talk to it, with a local harness and an example package, and the static checks of an outside widget's code, which take their parser. It imports only @microquant/contracts.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*",
+    "./build/*": "./build/*"
+  },
+  "scripts": {
+    "build:example": "node --experimental-strip-types --disable-warning=ExperimentalWarning build/package.ts examples/text-input",
+    "harness": "node --experimental-strip-types --disable-warning=ExperimentalWarning harness/serve.ts",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "node ../../workspace/typecheck.mjs"
+  },
+  "dependencies": {
+    "@microquant/contracts": "*"
+  },
+  "devDependencies": {
+    "@microquant/workspace": "*",
+    "acorn": "8.19.0",
+    "jsdom": "26.1.0",
+    "vite": "8.3.5"
+  }
+}

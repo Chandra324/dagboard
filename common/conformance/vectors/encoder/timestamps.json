@@ -1,0 +1,128 @@
+[
+  {
+    "name": "timestamp",
+    "about": "TIMESTAMP gives an instant with nanoseconds: a pandas.Timestamp in UTC for Python.",
+    "dataType": {"scalar": "TIMESTAMP"},
+    "wire": {"scalar": {"timestamp": "2024-01-02T03:04:05Z"}},
+    "native": {"kind": "timestamp", "value": "2024-01-02T03:04:05Z"}
+  },
+  {
+    "name": "timestamp-millis",
+    "about": "Milliseconds, which a binary fraction can't hold exactly.",
+    "dataType": {"scalar": "TIMESTAMP"},
+    "wire": {"scalar": {"timestamp": "2024-01-02T03:04:05.100Z"}},
+    "native": {"kind": "timestamp", "value": "2024-01-02T03:04:05.1Z"}
+  },
+  {
+    "name": "timestamp-micros",
+    "about": "Microseconds.",
+    "dataType": {"scalar": "TIMESTAMP"},
+    "wire": {"scalar": {"timestamp": "2024-01-02T03:04:05.123456Z"}},
+    "native": {"kind": "timestamp", "value": "2024-01-02T03:04:05.123456Z"}
+  },
+  {
+    "name": "timestamp-nanos",
+    "about": "Nanoseconds, which the wire and a pandas.Timestamp both hold.",
+    "dataType": {"scalar": "TIMESTAMP"},
+    "wire": {"scalar": {"timestamp": "2024-01-02T03:04:05.123456789Z"}},
+    "native": {"kind": "timestamp", "value": "2024-01-02T03:04:05.123456789Z"}
+  },
+  {
+    "name": "timestamp-before-1970",
+    "about": "Before 1970 with a fraction: protobuf's Timestamp counts seconds down and nanos up, so this is -2s plus 0.5s.",
+    "dataType": {"scalar": "TIMESTAMP"},
+    "wire": {"scalar": {"timestamp": "1969-12-31T23:59:58.500Z"}},
+    "native": {"kind": "timestamp", "value": "1969-12-31T23:59:58.5Z"}
+  },
+  {
+    "name": "timestamp-before-1970-whole",
+    "about": "Before 1970 in whole seconds.",
+    "dataType": {"scalar": "TIMESTAMP"},
+    "wire": {"scalar": {"timestamp": "1950-06-15T12:00:00Z"}},
+    "native": {"kind": "timestamp", "value": "1950-06-15T12:00:00Z"}
+  },
+  {
+    "name": "timestamp-zone",
+    "about": "The contract's timestamps are UTC with no zone, so a brick's zoned time arrives as the same instant in UTC, and the zone is lost. It changes with C5b.",
+    "only": "encode",
+    "dataType": {"scalar": "TIMESTAMP"},
+    "wire": {"scalar": {"timestamp": "2024-01-02T03:04:05Z"}},
+    "native": {"kind": "timestamp", "value": "2024-01-02T05:04:05+02:00"}
+  },
+  {
+    "name": "timestamp-naive",
+    "about": "A time with no zone is taken as UTC.",
+    "only": "encode",
+    "dataType": {"scalar": "TIMESTAMP"},
+    "wire": {"scalar": {"timestamp": "2024-01-02T03:04:05Z"}},
+    "native": {"kind": "timestamp", "value": "2024-01-02T03:04:05"}
+  },
+  {
+    "name": "datetime",
+    "about": "DATETIME gives the language's own date-time, in UTC: a datetime.datetime for Python, which holds microseconds.",
+    "dataType": {"scalar": "DATETIME"},
+    "wire": {"scalar": {"timestamp": "2024-01-02T03:04:05.123456Z"}},
+    "native": {"kind": "datetime", "value": "2024-01-02T03:04:05.123456Z"}
+  },
+  {
+    "name": "datetime-zone",
+    "about": "A zoned date-time arrives in UTC, as for timestamp-zone.",
+    "only": "encode",
+    "dataType": {"scalar": "DATETIME"},
+    "wire": {"scalar": {"timestamp": "2024-01-02T03:04:05Z"}},
+    "native": {"kind": "datetime", "value": "2024-01-02T05:04:05+02:00"}
+  },
+  {
+    "name": "date",
+    "about": "DATE gives a calendar date, sent as midnight UTC.",
+    "dataType": {"scalar": "DATE"},
+    "wire": {"scalar": {"timestamp": "2024-01-02T00:00:00Z"}},
+    "native": {"kind": "date", "value": "2024-01-02"}
+  },
+  {
+    "name": "date-before-1970",
+    "about": "A date before 1970.",
+    "dataType": {"scalar": "DATE"},
+    "wire": {"scalar": {"timestamp": "1969-12-31T00:00:00Z"}},
+    "native": {"kind": "date", "value": "1969-12-31"}
+  },
+  {
+    "name": "date-from-time",
+    "about": "A date input that gets a time of day keeps the date in UTC.",
+    "only": "decode",
+    "dataType": {"scalar": "DATE"},
+    "wire": {"scalar": {"timestamp": "2024-01-02T23:30:00Z"}},
+    "native": {"kind": "date", "value": "2024-01-02"}
+  },
+  {
+    "name": "epoch",
+    "about": "EPOCH gives seconds since 1970 as a float. Only decoding: a brick returning a float encodes a float.",
+    "only": "decode",
+    "dataType": {"scalar": "EPOCH"},
+    "wire": {"scalar": {"timestamp": "2024-01-02T03:04:05.500Z"}},
+    "native": {"kind": "float", "value": 1704164645.5}
+  },
+  {
+    "name": "epoch-before-1970",
+    "about": "Seconds before 1970 are negative.",
+    "only": "decode",
+    "dataType": {"scalar": "EPOCH"},
+    "wire": {"scalar": {"timestamp": "1969-12-31T23:59:58.500Z"}},
+    "native": {"kind": "float", "value": -1.5}
+  },
+  {
+    "name": "iso8601",
+    "about": "ISO8601 gives the time as protojson writes it. Only decoding: a brick returning a string encodes a string.",
+    "only": "decode",
+    "dataType": {"scalar": "ISO8601"},
+    "wire": {"scalar": {"timestamp": "2024-01-02T03:04:05.500Z"}},
+    "native": {"kind": "string", "value": "2024-01-02T03:04:05.500Z"}
+  },
+  {
+    "name": "datetime64",
+    "about": "DATETIME64 gives an instant with nanoseconds, like TIMESTAMP: a pandas.Timestamp for Python too.",
+    "dataType": {"scalar": "DATETIME64"},
+    "wire": {"scalar": {"timestamp": "2024-01-02T03:04:05.123456789Z"}},
+    "native": {"kind": "timestamp", "value": "2024-01-02T03:04:05.123456789Z"}
+  }
+]

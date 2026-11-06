@@ -1,0 +1,355 @@
+// The conversion of a notebook, a Python module, an Excel workbook or a CSV file alone into a
+// dagboard for the user to review: the import_code feature
+// (@microquant/contracts/ai), run by the assistant with the user's own key. A coordinating agent
+// hands the code to the specialist for its kind, a child loop with its own context and section,
+// which splits it and writes and checks its bricks. The coordinator then builds the dagboard,
+// checks it, and ends with import_bundle. The operations run on a draft of the workspace, so
+// nothing is saved until the user imports the bundle, and the analyser reads the files without
+// running them. A workbook's tables go in the draft as data files, which its bricks read, and
+// the model gets only their first rows, of the bricks' results too (withhold.ts). A CSV file alone
+// goes to the spreadsheet specialist, which reads it as a workbook with one table, and is withheld
+// as one. read_code reads no file in either, so the model can't read a table whole. The model
+// turns of the coordinator and the specialists come out of one budget.
+//
+// A project uploaded as a zip goes to the project specialist, which hands its entry
+// points on to the notebook and Python module specialists, and its workbooks to the spreadsheet
+// specialist, each in a context of its own. Every agent names a file of the zip
+// `<zip>/<path>`, which the analyser reads from the zip as it is. Once a workbook's tables are in
+// the draft, the model gets only the first rows of the bricks' results, as for a workbook alone.
+// The data files that the project's code reads go in the draft once analyze_project has read it,
+// where its overview names them, `<project>/<path>`, and its bricks read them there.
+// A project in a GitHub repo comes as such a zip, of its files at a commit (repo.ts), and
+// the first message and the result name the repo and the commit.
+
+import {
+  importCode, instructionSections, instructionsMarkdown, operations as aiOperations, SPECIALIST_TOOL, specialistTool, type Operation, type Specialist,
+} from '@microquant/contracts/ai';
+import { storedArgs } from '@microquant/contracts/ai-refs';
+import {
+  TABLE_EXTENSIONS, WORKBOOK_EXTENSIONS, type ConvertCodeOperation, type ConvertCodeReport, type ConvertCodeResult, type ConvertedRepo, type ImportFile,
+} from '@microquant/contracts/code-import';
+import { textOf, type Engine, type EngineMessage, type EngineTool } from '../assistant/engine.ts';
+import { instructionsIn } from '../assistant/service.ts';
+import { runToolLoop, StopLoop, ToolsFailed, Turns, type ToolOutcome } from '../assistant/loop.ts';
+import { Operations, resourceId, UnknownOperation, type OperationGateway } from '../assistant/operations.ts';
+import { checkImport, ImportFiles, inReview, objectOf, sizeOf, stringOf, type Args, type CodeAnalyser } from './import-files.ts';
+import { withhold } from './withhold.ts';
+
+export type { CodeAnalyser } from './import-files.ts';
+
+/** A data file to put in the draft, by its path in the workspace's data files. */
+export interface ConversionDataFile {
+  path: string;
+  bytes: Uint8Array;
+}
+
+const ROOT_ORG = '_root';
+const DAGBOARD = 'mq.dagboard.Dagboard';
+const COORDINATOR = 'coordinator';
+const WHO = 'The conversion';
+// The operations whose answers hold bricks' results
+const RESULTS = new Set(['call_function', 'compute_dag']);
+
+// Every chat's sections, then the coordinator's or the specialist's own
+const CHAT_SECTIONS = instructionSections.map(({ id }) => id);
+const COORDINATOR_INSTRUCTIONS = instructionsMarkdown([...CHAT_SECTIONS, ...importCode.instructions.map(({ id }) => id)]);
+// What the user reads of the agents' answers, in the app's language
+const READ = "your answers, and the report's summary and notes";
+
+const toolOf = ({ name, description, inputSchema }: Operation<string>): EngineTool => ({ name, description, inputSchema });
+const ALL_OPERATIONS: readonly Operation<string>[] = [...aiOperations, ...importCode.operations];
+// The coordinator has every operation, the feature's among them, and the hand-off
+const COORDINATOR_TOOLS: readonly EngineTool[] = [...ALL_OPERATIONS.map(toolOf), specialistTool(importCode)];
+// A specialist has the operations that don't write, and create_function, and one that hands files
+// on in turn, as the project specialist does, the hand-off to its own specialists
+const SPECIALIST_OPERATIONS: readonly EngineTool[] = ALL_OPERATIONS.filter(({ name, writes }) => !writes || name === 'create_function').map(toolOf);
+const toolsOf = (specialist: Specialist): readonly EngineTool[] =>
+  specialist.specialists.length === 0 ? SPECIALIST_OPERATIONS : [...SPECIALIST_OPERATIONS, specialistTool(importCode, specialist)];
+
+export interface ConversionOptions {
+  engine: Engine;
+  /** The draft's router, where the operations run. */
+  draft: OperationGateway;
+  /** One of the draft's dagboards, by its object id, as a bundle with the temporary bricks it uses. */
+  exportDagboard(objectId: string): Promise<Uint8Array>;
+  /** Puts data files in the draft, replacing any at their paths. */
+  writeData(files: ConversionDataFile[]): Promise<void>;
+  /** Reads the files. Without it, analyze_code, read_code, analyze_project and the sheet operations fail, saying why. */
+  analyser?: CodeAnalyser;
+  code: ImportFile;
+  /** The repo that `code`, a project's zip, holds the files of, with how many of them it left out (repo.ts). */
+  repo?: { source: ConvertedRepo; leftOut: number };
+  data: readonly ImportFile[];
+  /** The user's prompt, or empty. */
+  prompt: string;
+  /** The app's language, which the answers and the report are written in. Default: English. */
+  language?: string | undefined;
+  /** The most model turns, the coordinator's and the specialists' together. */
+  maxTurns: number;
+  /** Hears of each operation once it has run, or failed. */
+  onOperation(event: ConvertCodeOperation): void;
+  signal: AbortSignal;
+}
+
+/**
+ * Converts the code: the model's last answer, with the bundle and the report once import_bundle
+ * succeeds. Rejects as the tool loop does (../assistant/loop.ts), as "The conversion".
+ */
+export function convert(options: ConversionOptions): Promise<ConvertCodeResult> {
+  return new Conversion(options).run();
+}
+
+class Conversion {
+  private readonly options: ConversionOptions;
+  private readonly operations: Operations;
+  private readonly files: ImportFiles;
+  private readonly turns: Turns;
+  // Whether the code is a workbook or a CSV file, whose data the model gets only the first rows of,
+  // as it does once a project's workbook's tables are in the draft
+  private readonly sheet: boolean;
+  // The workbooks whose tables are in the draft
+  private readonly tabled = new Set<string>();
+  // The projects whose data files are in the draft
+  private readonly unpacked = new Set<string>();
+  // The user's own dagboards, by their stored ids, as the draft held them before the first save
+  private existing?: Promise<Set<string>>;
+  private handed?: { bundle: Uint8Array; report: ConvertCodeReport };
+
+  constructor(options: ConversionOptions) {
+    this.options = options;
+    this.operations = new Operations(options.draft);
+    this.files = new ImportFiles([options.code, ...options.data], options.analyser, options.signal);
+    this.turns = new Turns(options.maxTurns, WHO, 'handing you a dagboard');
+    this.sheet = endsIn(options.code.name, WORKBOOK_EXTENSIONS) || endsIn(options.code.name, TABLE_EXTENSIONS);
+  }
+
+  async run(): Promise<ConvertCodeResult> {
+    const { engine, signal } = this.options;
+    const { last } = await runToolLoop({
+      engine, instructions: instructionsIn(COORDINATOR_INSTRUCTIONS, this.options.language, READ), tools: COORDINATOR_TOOLS, messages: [said(this.request())], turns: this.turns,
+      who: WHO, signal, run: (name, args) => this.call(COORDINATOR, name, args),
+    });
+    const { repo } = this.options;
+    return { type: 'result', answer: textOf(last), ...this.handed, ...(repo !== undefined && { source: repo.source }) };
+  }
+
+  // The first message: the files, the specialist for the code, and the user's prompt
+  private request(): string {
+    const { code, repo, data, prompt } = this.options;
+    const specialist = specialistFor(code.name);
+    const kind = specialist?.id === PROJECT
+      ? 'project'
+      : endsIn(code.name, WORKBOOK_EXTENSIONS) ? 'workbook' : endsIn(code.name, TABLE_EXTENSIONS) ? 'CSV file' : 'code file';
+    return [
+      `Import the ${kind} \`${code.name}\` (${sizeOf(code)}) as a dagboard, with the ${specialist?.id ?? 'matching'} specialist.${repo === undefined ? '' : ` ${fromRepo(repo)}`}`,
+      data.length === 0 ? 'The user added no data files.' : `The user added these data files: ${data.map((f) => `\`${f.name}\` (${sizeOf(f)})`).join(', ')}.`,
+      prompt.trim() === '' ? 'The user gave no prompt.' : `The user's prompt:\n\n${prompt.trim()}`,
+    ].join('\n\n');
+  }
+
+  // Runs a tool for an agent, and tells of it
+  private async call(agent: string, name: string, args: unknown): Promise<ToolOutcome> {
+    const target = targetOf(name, args);
+    try {
+      const outcome = await this.dispatch(agent, name, args);
+      this.options.onOperation({ type: 'operation', agent, operation: name, target });
+      return outcome;
+    } catch (err) {
+      if (!this.options.signal.aborted && !(err instanceof UnknownOperation) && !(err instanceof StopLoop)) {
+        this.options.onOperation({ type: 'operation', agent, operation: name, target, error: err instanceof Error ? err.message : String(err) });
+      }
+      throw err;
+    }
+  }
+
+  private async dispatch(agent: string, name: string, args: unknown): Promise<ToolOutcome> {
+    const from = importCode.specialists.find(({ id }) => id === agent);
+    if (from !== undefined && !toolsOf(from).some((tool) => tool.name === name)) {
+      if (COORDINATOR_TOOLS.some((tool) => tool.name === name)) {
+        throw new Error(`${name} isn't one of your operations: the coordinator builds the dagboard from your answer`);
+      }
+      throw new UnknownOperation(name);
+    }
+    switch (name) {
+      case SPECIALIST_TOOL:
+        return { output: await this.askSpecialist(objectOf(args), from) };
+      case 'analyze_code':
+        return { output: await this.files.analyse(objectOf(args)) };
+      case 'read_code':
+        return { output: await this.readCode(objectOf(args)) };
+      case 'analyze_project':
+        return { output: await this.analyseProject(objectOf(args)) };
+      case 'analyze_sheet':
+        return { output: await this.analyseSheet(objectOf(args)) };
+      case 'read_sheet':
+        return { output: await this.files.readSheet(objectOf(args)) };
+      case 'import_bundle':
+        return this.importBundle(objectOf(args));
+      case 'save_dagboard':
+        await this.checkFreeName(objectOf(args));
+        return { output: (await this.operations.run(name, args, ROOT_ORG, this.options.signal)).output };
+      default: {
+        const { output } = await this.operations.run(name, args, ROOT_ORG, this.options.signal);
+        return { output: (this.sheet || this.tabled.size > 0) && RESULTS.has(name) ? withhold(output) : output };
+      }
+    }
+  }
+
+  // ask_specialist: the specialist's loop, in its own context, whose answer is the result. A
+  // specialist whose tools failed fails the hand-off, so the coordinator, or the specialist that
+  // handed the file on, can try again or fall back; anything else, such as the vendor refusing the
+  // key, stops the conversion.
+  private async askSpecialist(args: Args, from?: Specialist): Promise<string> {
+    const id = stringOf(args, 'specialist');
+    const choices = from === undefined ? importCode.specialists : importCode.specialists.filter((s) => from.specialists.includes(s.id));
+    const specialist = choices.find((s) => s.id === id);
+    if (specialist === undefined) {
+      throw new Error(`there's no specialist ${id} for you; the specialists are ${choices.map((s) => s.id).join(', ')}`);
+    }
+    const file = this.files.file(stringOf(args, 'file'));
+    const brief = stringOf(args, 'brief').trim();
+    let last: EngineMessage;
+    try {
+      ({ last } = await runToolLoop({
+        engine: this.options.engine,
+        instructions: instructionsIn(instructionsMarkdown([...CHAT_SECTIONS, specialist.section.id]), this.options.language, READ),
+        tools: toolsOf(specialist),
+        messages: [said(`Import \`${file.name}\` (${file.size}).${brief === '' ? '' : `\n\n${brief}`}`)],
+        turns: this.turns,
+        who: `The ${id} specialist`,
+        signal: this.options.signal,
+        run: (name, toolArgs) => this.call(id, name, toolArgs),
+      }));
+    } catch (err) {
+      if (err instanceof ToolsFailed) {
+        throw new Error(err.message, { cause: err });
+      }
+      throw new StopLoop(err);
+    }
+    return textOf(last).trim() || `The ${id} specialist gave no answer.`;
+  }
+
+  // save_dagboard's name, which must be one the user's workspace didn't have, so the converted
+  // dagboard never takes the place of one of the user's: the review would offer only to keep the
+  // user's, without the converted one, or to replace it. Saving its own dagboard again is fine.
+  private async checkFreeName(args: Args): Promise<void> {
+    let id: string;
+    let objectId: string;
+    try {
+      id = stringOf(storedArgs('save_dagboard', args), 'resource_id');
+      ({ objectId } = resourceId(id));
+    } catch {
+      // save_dagboard fails, saying why
+      return;
+    }
+    this.existing ??= this.dagboards();
+    const existing = await this.existing;
+    if (!existing.has(id)) {
+      return;
+    }
+    const prefix = id.slice(0, id.length - objectId.length);
+    let n = 2;
+    while (existing.has(`${prefix}${objectId} ${n}`)) {
+      n++;
+    }
+    throw new Error(
+      `the user already has a dagboard ${objectId}, which the converted one mustn't replace: save it under a name they don't have, such as ${objectId} ${n}, and name that in import_bundle`,
+    );
+  }
+
+  // The stored ids of the dagboards in the draft
+  private async dagboards(): Promise<Set<string>> {
+    const { items = [] } = (await this.options.draft.unary('mq.object_store.SimpleObjectStore/ListObjects', {
+      bucket: { objectType: DAGBOARD, org: ROOT_ORG, name: '*' }, includePrivateBuckets: true,
+    }, { metadata: {}, signal: this.options.signal })) as { items?: { org?: string; bucket?: string; name?: string }[] };
+    return new Set(items.map(({ org = '', bucket = '', name = '' }) => [DAGBOARD, org, bucket, name].join('/')));
+  }
+
+  // read_code, which reads no file in a conversion of a workbook or a CSV file: it would give the
+  // model the whole table, though the vendor gets only its first rows, from analyze_sheet and
+  // read_sheet, as the app tells the user
+  private readCode(args: Args): Promise<string> {
+    if (this.sheet) {
+      const { code } = this.options;
+      throw new Error(`read_code reads no file in the import of ${code.name}, whose data the AI vendor gets only the first rows of: read it with analyze_sheet and read_sheet`);
+    }
+    return this.files.read(args);
+  }
+
+  // analyze_project: the project's overview, once the data files its code reads are in the draft
+  private async analyseProject(args: Args): Promise<string> {
+    const overview = await this.files.analyseProject(args);
+    const name = stringOf(args, 'file');
+    if (!this.unpacked.has(name)) {
+      const files = this.files.projectData(name, overview);
+      if (files.length > 0) {
+        await this.options.writeData(files);
+      }
+      this.unpacked.add(name);
+    }
+    return overview;
+  }
+
+  // analyze_sheet: the workbook's analysis, once its tables are in the draft as data files
+  private async analyseSheet(args: Args): Promise<string> {
+    const file = this.files.file(stringOf(args, 'file'));
+    const analysis = await this.files.analyseSheet(args);
+    if (!this.tabled.has(file.name)) {
+      const tables = await this.files.sheetTables(file);
+      const encoder = new TextEncoder();
+      await this.options.writeData(tables.map(({ path, text }) => ({ path, bytes: encoder.encode(text) })));
+      this.tabled.add(file.name);
+    }
+    return analysis;
+  }
+
+  // import_bundle: the saved dagboard, if it validates, as a bundle for the user's review, with the report
+  private async importBundle(args: Args): Promise<ToolOutcome> {
+    const { resourceId, objectId, report } = await checkImport(this.operations, args, ROOT_ORG, this.options.signal);
+    this.handed = { bundle: await this.options.exportDagboard(objectId), report };
+    return { output: inReview(resourceId), done: true };
+  }
+}
+
+// What an operation touched, for its event, by its stored id, which the app reads
+function targetOf(name: string, args: unknown): string {
+  let fields = (args !== null && typeof args === 'object' ? args : {}) as Args;
+  try {
+    fields = storedArgs(name, fields);
+  } catch {
+    // The operation fails, saying which ref names nothing
+  }
+  const field = (key: string): string => (typeof fields[key] === 'string' ? fields[key] : '');
+  switch (name) {
+    case 'create_function':
+      return field('name') === '' ? '' : `_private/${field('name')}`;
+    case SPECIALIST_TOOL:
+      return field('specialist');
+    case 'analyze_code':
+    case 'read_code':
+    case 'analyze_project':
+    case 'analyze_sheet':
+    case 'read_sheet':
+      return field('file');
+    default:
+      return field('function_id') || field('resource_id');
+  }
+}
+
+// Where a repo's project came from, for the first message
+function fromRepo({ source: { repo, ref, commit, folder }, leftOut }: { source: ConvertedRepo; leftOut: number }): string {
+  const at = ref === commit ? `commit ${commit}` : `${ref}, commit ${commit}`;
+  const what = folder === undefined ? `the GitHub repo ${repo.host}/${repo.path}` : `the folder ${folder} of the GitHub repo ${repo.host}/${repo.path}`;
+  const left = leftOut === 0 ? '' : `, leaving out ${leftOut} hidden, generated or compiled file${leftOut === 1 ? '' : 's'}`;
+  return `The zip holds the files of ${what} at ${at}${left}.`;
+}
+
+const endsIn = (name: string, extensions: readonly string[]): boolean => extensions.some((extension) => name.toLowerCase().endsWith(extension));
+
+const said = (text: string): EngineMessage => ({ role: 'user', parts: [{ type: 'text', text }] });
+
+const PROJECT = 'project';
+
+// The specialist for a file, by its name's extension
+const specialistFor = (name: string): Specialist | undefined =>
+  importCode.specialists.find(({ extensions }) => extensions.some((e) => name.toLowerCase().endsWith(e)));

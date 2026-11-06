@@ -1,0 +1,82 @@
+.grid-stack {
+  margin-left: 0px;
+  margin-right: 0px;
+  min-height: 94px; /* 72px per widget (x 2 [144px]) + 20px per gap (x 3 [60px]) */
+  height: 100% !important;
+
+  > .grid-stack-item {
+    background-color: none;
+
+    &.gsi-placeholder {
+      opacity: 0;
+    }
+
+    &.ui-draggable-disabled {
+      > .grid-stack-item-content {
+        cursor: default;
+      }
+    }
+
+    > .grid-stack-item-content {
+      overflow: visible !important;
+      cursor: grab;
+    }
+
+    > .ui-resizable-handle {
+      z-index: 200 !important;
+    }
+  }
+}
+
+/* A dragged widget looks as it did in the grid, without gridstack's fade and shadow */
+.grid-stack-drag-helper.ui-draggable-dragging > .grid-stack-item-content {
+  opacity: 1;
+  box-shadow: none;
+}
+
+/* Moving it lays nothing else out again */
+.grid-stack-drag-helper {
+  contain: layout paint;
+}
+
+/* While a widget drags or resizes (the class from drag-helper.ts), the grid's dots show the cells
+   it can take, and the widgets it pushes and its drop preview slide into their new cells */
+.grid-moving .grid-dots {
+  --grid-dot-color: color-mix(
+    in srgb,
+    var(--mantine-color-blue-6) 45%,
+    transparent
+  ) !important;
+}
+
+.grid-moving body,
+.grid-moving body * {
+  cursor: grabbing !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .grid-moving .grid-stack > .grid-stack-item:not(.ui-resizable-resizing) {
+    transition:
+      left 150ms ease-out,
+      top 150ms ease-out,
+      width 150ms ease-out,
+      height 150ms ease-out;
+  }
+}
+
+/* Where the widget will land: a dashed outline over a tint */
+.grid-stack > .grid-stack-placeholder > .placeholder-content {
+  background-color: color-mix(
+    in srgb,
+    var(--mantine-color-blue-6) 8%,
+    transparent
+  );
+  border: 2px dashed
+    color-mix(in srgb, var(--mantine-color-blue-6) 60%, transparent);
+  border-radius: var(--mantine-radius-md);
+}
+
+/* The widget dropped, gliding into its cell over the others (settleDrop) */
+.grid-stack > .grid-stack-item.gsi-dropping {
+  z-index: 10;
+}

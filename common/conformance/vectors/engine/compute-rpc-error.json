@@ -1,0 +1,143 @@
+{
+  "about": "A failed call to the brick is a COMPUTATION_ERROR with the call's message",
+  "tags": [
+    "Q-errors"
+  ],
+  "method": "mq.dag.DagService/Compute",
+  "bricks": {
+    "f/rpc": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "x",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          }
+        ]
+      },
+      "result": {
+        "rpcError": "worker unavailable"
+      }
+    }
+  },
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "functionId": "f/rpc",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "x"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "x"
+          }
+        }
+      ]
+    },
+    "outputFixtures": {
+      "1": {
+        "items": [
+          {
+            "name": "x",
+            "value": {
+              "scalar": {
+                "float": 4
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "float": 4
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "error": {
+              "code": "COMPUTATION_ERROR",
+              "details": {},
+              "message": "worker unavailable"
+            },
+            "id": 2,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

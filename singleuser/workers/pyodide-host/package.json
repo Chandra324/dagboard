@@ -1,0 +1,38 @@
+{
+  "name": "@microquant/pyodide-host",
+  "private": true,
+  "type": "module",
+  "description": "The Pyodide worker that runs bricks in the browser, one at a time, on bridge-core (common/workers/py), in UTC, serving the runtime worker methods the monoserver's pool calls, and the build of the assets it starts Pyodide from.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./assets": "./src/assets.ts",
+    "./cdn": "./build/cdn.ts",
+    "./environment": "./src/environment.ts",
+    "./frame": "./src/frame.ts",
+    "./frame-document": "./src/frame-document.ts",
+    "./library": "./build/library.ts",
+    "./plan": "./build/plan.ts",
+    "./relay": "./src/relay.ts",
+    "./worker": "./src/worker.ts",
+    "./packages.json": "./src/packages.json",
+    "./library-releases.json": "./src/library-releases.json"
+  },
+  "scripts": {
+    "build:assets": "node --experimental-strip-types --disable-warning=ExperimentalWarning build/assets.ts",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:pyodide": "npm run fetch --workspace @microquant/bridge-core-pyodide && npm run build:assets && TZ=America/New_York vitest run --config vitest.pyodide.config.ts",
+    "typecheck": "node ../../../common/workspace/typecheck.mjs"
+  },
+  "dependencies": {
+    "@microquant/contracts": "*",
+    "@microquant/r-bridge": "*",
+    "pyodide": "314.0.7"
+  },
+  "devDependencies": {
+    "@bufbuild/protobuf": "2.16.0",
+    "@microquant/bridge-core-pyodide": "*",
+    "@microquant/model": "*",
+    "@microquant/workspace": "*"
+  }
+}

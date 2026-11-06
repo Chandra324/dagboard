@@ -1,0 +1,188 @@
+{
+  "about": "dagger's TestComputeWidgetWithFixture, first request: a widget with two missing inputs. Which one the error names, x or y, varies from run to run in dagger",
+  "method": "mq.dag.DagService/Compute",
+  "request": {
+    "dag": {
+      "nodes": {
+        "3": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              },
+              {
+                "name": "y",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "4": {
+          "function": {
+            "functionId": "",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "6": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "z",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ],
+            "outputs": []
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 3,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 4,
+            "slotKey": "x"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 4,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 6,
+            "slotKey": "z"
+          }
+        }
+      ]
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "error": {
+              "code": "MISSING_INPUT",
+              "details": {
+                "input_key": "x"
+              },
+              "message": "Missing field:x"
+            },
+            "id": 3,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          },
+          {
+            "error": {
+              "code": "PARENT_ERROR",
+              "details": {},
+              "message": ""
+            },
+            "id": 4,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          },
+          {
+            "error": {
+              "code": "PARENT_ERROR",
+              "details": {},
+              "message": ""
+            },
+            "id": 6,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          }
+        ]
+      }
+    },
+    {
+      "response": {
+        "results": [
+          {
+            "error": {
+              "code": "MISSING_INPUT",
+              "details": {
+                "input_key": "y"
+              },
+              "message": "Missing field:y"
+            },
+            "id": 3,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          },
+          {
+            "error": {
+              "code": "PARENT_ERROR",
+              "details": {},
+              "message": ""
+            },
+            "id": 4,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          },
+          {
+            "error": {
+              "code": "PARENT_ERROR",
+              "details": {},
+              "message": ""
+            },
+            "id": 6,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

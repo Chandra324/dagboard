@@ -1,0 +1,208 @@
+{
+  "about": "A brick's slots replace the node's: stale slots are dropped, new ones get their default",
+  "tags": [
+    "Q-metadata"
+  ],
+  "method": "mq.dag.DagService/Compute",
+  "bricks": {
+    "f/fresh": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "x",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              }
+            }
+          },
+          {
+            "name": "fresh",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              },
+              "defaultValue": {
+                "scalar": {
+                  "float": 5
+                }
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "x",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          }
+        ]
+      },
+      "result": {
+        "echo": true
+      }
+    }
+  },
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "s",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "functionId": "f/fresh",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  },
+                  "fixture": {
+                    "scalar": {
+                      "float": 2
+                    }
+                  }
+                }
+              },
+              {
+                "name": "stale",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  },
+                  "fixture": {
+                    "scalar": {
+                      "float": 3
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "s"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "stale"
+          }
+        }
+      ]
+    },
+    "outputFixtures": {
+      "1": {
+        "items": [
+          {
+            "name": "s",
+            "value": {
+              "scalar": {
+                "float": 4
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "s",
+                  "value": {
+                    "scalar": {
+                      "float": 4
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "id": 2,
+            "inputs": {
+              "items": [
+                {
+                  "name": "fresh",
+                  "value": {
+                    "scalar": {
+                      "float": 5
+                    }
+                  }
+                },
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "float": 2
+                    }
+                  }
+                }
+              ]
+            },
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "fresh",
+                  "value": {
+                    "scalar": {
+                      "float": 5
+                    }
+                  }
+                },
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "float": 2
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

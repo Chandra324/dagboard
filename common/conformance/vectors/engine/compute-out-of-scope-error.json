@@ -1,0 +1,209 @@
+{
+  "about": "A node outside output node 2's scope with an arc from a missing slot, and its child: the node's validation error is returned with node 2's results, since validation covers the whole DAG, and its child, which doesn't run, gets no PARENT_ERROR (Q-scope)",
+  "tags": [
+    "Q-scope"
+  ],
+  "method": "mq.dag.DagService/Compute",
+  "bricks": {
+    "f/id": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "x",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "x",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          }
+        ]
+      },
+      "result": {
+        "echo": true
+      }
+    }
+  },
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "functionId": "f/id",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "5": {
+          "function": {
+            "functionId": "f/id",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "6": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "i",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": []
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "x"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "x"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 5,
+            "slotKey": "missing"
+          },
+          "target": {
+            "nodeId": 6,
+            "slotKey": "i"
+          }
+        }
+      ]
+    },
+    "outputNodes": [
+      2
+    ],
+    "outputFixtures": {
+      "1": {
+        "items": [
+          {
+            "name": "x",
+            "value": {
+              "scalar": {
+                "float": 4
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 2,
+            "inputs": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "float": 4
+                    }
+                  }
+                }
+              ]
+            },
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "float": 4
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "error": {
+              "code": "MISSING_OUTPUT",
+              "details": {
+                "slot": "\"missing\""
+              },
+              "message": "Arc with non-existing source slot"
+            },
+            "id": 5,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

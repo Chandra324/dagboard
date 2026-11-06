@@ -1,0 +1,438 @@
+{
+  "schemaVersion": 1,
+  "language": "python",
+  "source": {
+    "kind": "module",
+    "name": "portfolio_report.py",
+    "size": 2086,
+    "sha256": "7d1a0d24e55b8ca8a2c1f517f5f2f4d0fa16e79566776a20032fd751a7733bab",
+    "nbformat": null,
+    "kernel": null
+  },
+  "steps": [
+    {
+      "id": "lines-1-16",
+      "kind": "code",
+      "file": "portfolio_report.py",
+      "lines": {
+        "start": 1,
+        "end": 16
+      },
+      "parsed": true,
+      "executionCount": null,
+      "heading": null,
+      "tags": [],
+      "defines": [
+        "argparse",
+        "os",
+        "sys",
+        "Path",
+        "matplotlib",
+        "plt",
+        "pd",
+        "DEFAULT_WINDOW",
+        "TRADING_DAYS",
+        "OUTPUT_DIR"
+      ],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "function-load_prices",
+      "kind": "code",
+      "file": "portfolio_report.py",
+      "lines": {
+        "start": 19,
+        "end": 21
+      },
+      "parsed": true,
+      "executionCount": null,
+      "heading": null,
+      "tags": [],
+      "defines": [
+        "load_prices"
+      ],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "function-rolling_returns",
+      "kind": "code",
+      "file": "portfolio_report.py",
+      "lines": {
+        "start": 24,
+        "end": 26
+      },
+      "parsed": true,
+      "executionCount": null,
+      "heading": null,
+      "tags": [],
+      "defines": [
+        "rolling_returns"
+      ],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "class-Report",
+      "kind": "code",
+      "file": "portfolio_report.py",
+      "lines": {
+        "start": 29,
+        "end": 39
+      },
+      "parsed": true,
+      "executionCount": null,
+      "heading": null,
+      "tags": [],
+      "defines": [
+        "Report"
+      ],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "function-parse_args",
+      "kind": "code",
+      "file": "portfolio_report.py",
+      "lines": {
+        "start": 42,
+        "end": 49
+      },
+      "parsed": true,
+      "executionCount": null,
+      "heading": null,
+      "tags": [],
+      "defines": [
+        "parse_args"
+      ],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "function-main",
+      "kind": "code",
+      "file": "portfolio_report.py",
+      "lines": {
+        "start": 52,
+        "end": 60
+      },
+      "parsed": true,
+      "executionCount": null,
+      "heading": null,
+      "tags": [],
+      "defines": [
+        "main"
+      ],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "main",
+      "kind": "code",
+      "file": "portfolio_report.py",
+      "lines": {
+        "start": 63,
+        "end": 65
+      },
+      "parsed": true,
+      "executionCount": null,
+      "heading": null,
+      "tags": [],
+      "defines": [],
+      "uses": [
+        "matplotlib",
+        "sys",
+        "main",
+        "DEFAULT_WINDOW",
+        "OUTPUT_DIR",
+        "Path",
+        "Report",
+        "TRADING_DAYS",
+        "argparse",
+        "load_prices",
+        "parse_args",
+        "pd",
+        "plt",
+        "rolling_returns"
+      ],
+      "mutates": [],
+      "magics": []
+    }
+  ],
+  "flow": [
+    {
+      "from": "lines-1-16",
+      "to": "main",
+      "names": [
+        "DEFAULT_WINDOW",
+        "OUTPUT_DIR",
+        "Path",
+        "TRADING_DAYS",
+        "argparse",
+        "matplotlib",
+        "pd",
+        "plt",
+        "sys"
+      ]
+    },
+    {
+      "from": "function-load_prices",
+      "to": "main",
+      "names": [
+        "load_prices"
+      ]
+    },
+    {
+      "from": "function-rolling_returns",
+      "to": "main",
+      "names": [
+        "rolling_returns"
+      ]
+    },
+    {
+      "from": "class-Report",
+      "to": "main",
+      "names": [
+        "Report"
+      ]
+    },
+    {
+      "from": "function-parse_args",
+      "to": "main",
+      "names": [
+        "parse_args"
+      ]
+    },
+    {
+      "from": "function-main",
+      "to": "main",
+      "names": [
+        "main"
+      ]
+    }
+  ],
+  "parameters": [
+    {
+      "name": "prices",
+      "step": "function-parse_args",
+      "line": 44,
+      "kind": "argument",
+      "call": "parser.add_argument",
+      "value": "prices.csv",
+      "valueType": "str",
+      "input": "file",
+      "options": {
+        "flags": [
+          "--prices"
+        ],
+        "help": "a CSV of daily prices, with a date column",
+        "type": "Path"
+      }
+    },
+    {
+      "name": "window",
+      "step": "function-parse_args",
+      "line": 45,
+      "kind": "argument",
+      "call": "parser.add_argument",
+      "value": 10,
+      "valueType": "int",
+      "input": "integer",
+      "options": {
+        "flags": [
+          "--window"
+        ],
+        "help": "the rolling window, in days",
+        "type": "int"
+      }
+    },
+    {
+      "name": "start",
+      "step": "function-parse_args",
+      "line": 46,
+      "kind": "argument",
+      "call": "parser.add_argument",
+      "value": "2024-01-02",
+      "valueType": "str",
+      "input": "date",
+      "options": {
+        "flags": [
+          "--start"
+        ],
+        "help": "the first day to read"
+      }
+    },
+    {
+      "name": "assets",
+      "step": "function-parse_args",
+      "line": 47,
+      "kind": "argument",
+      "call": "parser.add_argument",
+      "value": [
+        "ALPHA",
+        "BETA"
+      ],
+      "valueType": "list",
+      "input": "multi-choice",
+      "options": {
+        "flags": [
+          "--assets"
+        ],
+        "choices": [
+          "ALPHA",
+          "BETA",
+          "GAMMA"
+        ],
+        "nargs": "+"
+      }
+    },
+    {
+      "name": "plot",
+      "step": "function-parse_args",
+      "line": 48,
+      "kind": "argument",
+      "call": "parser.add_argument",
+      "value": false,
+      "valueType": "bool",
+      "input": "boolean",
+      "options": {
+        "flags": [
+          "--plot"
+        ],
+        "help": "save a chart of the returns",
+        "action": "store_true"
+      }
+    },
+    {
+      "name": "DEFAULT_WINDOW",
+      "step": "lines-1-16",
+      "line": 14,
+      "kind": "constant",
+      "call": null,
+      "value": 10,
+      "valueType": "int",
+      "input": "integer",
+      "options": null
+    },
+    {
+      "name": "TRADING_DAYS",
+      "step": "lines-1-16",
+      "line": 15,
+      "kind": "constant",
+      "call": null,
+      "value": 252,
+      "valueType": "int",
+      "input": "integer",
+      "options": null
+    },
+    {
+      "name": "REPORT_DIR",
+      "step": "lines-1-16",
+      "line": 16,
+      "kind": "env",
+      "call": "os.getenv",
+      "value": "reports",
+      "valueType": "str",
+      "input": "text",
+      "options": null
+    }
+  ],
+  "outputs": [
+    {
+      "step": "class-Report",
+      "line": 37,
+      "kind": "chart",
+      "call": "self.returns.plot",
+      "names": [
+        "self"
+      ],
+      "chart": "line",
+      "path": null
+    },
+    {
+      "step": "class-Report",
+      "line": 38,
+      "kind": "file",
+      "call": "ax.figure.savefig",
+      "names": [
+        "ax"
+      ],
+      "chart": null,
+      "path": null
+    },
+    {
+      "step": "function-main",
+      "line": 56,
+      "kind": "print",
+      "call": "print",
+      "names": [
+        "report"
+      ],
+      "chart": null,
+      "path": null
+    }
+  ],
+  "imports": {
+    "modules": [
+      {
+        "module": "argparse",
+        "name": null,
+        "alias": null,
+        "step": "lines-1-16",
+        "line": 5
+      },
+      {
+        "module": "os",
+        "name": null,
+        "alias": null,
+        "step": "lines-1-16",
+        "line": 6
+      },
+      {
+        "module": "sys",
+        "name": null,
+        "alias": null,
+        "step": "lines-1-16",
+        "line": 7
+      },
+      {
+        "module": "pathlib",
+        "name": "Path",
+        "alias": null,
+        "step": "lines-1-16",
+        "line": 8
+      },
+      {
+        "module": "matplotlib",
+        "name": null,
+        "alias": null,
+        "step": "lines-1-16",
+        "line": 10
+      },
+      {
+        "module": "matplotlib.pyplot",
+        "name": null,
+        "alias": "plt",
+        "step": "lines-1-16",
+        "line": 11
+      },
+      {
+        "module": "pandas",
+        "name": null,
+        "alias": "pd",
+        "step": "lines-1-16",
+        "line": 12
+      }
+    ],
+    "packages": []
+  },
+  "savedOutputs": [],
+  "issues": []
+}

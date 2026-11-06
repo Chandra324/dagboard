@@ -1,0 +1,42 @@
+__pycache__/
+/gen/
+# Without a trailing slash, so that a node_modules symlink, which a sandbox can link to another
+# checkout's, is ignored too, not only a folder
+/node_modules
+common/**/node_modules
+singleuser/**/node_modules
+# tsc's record of what it checked (common/workspace/tsconfig.base.json)
+*.tsbuildinfo
+# the app's Vite build, and its source maps when it sends error reports
+singleuser/client/app/dist/
+singleuser/client/app/dist-sourcemaps/
+# the app's browser tests' report and results
+singleuser/client/app/playwright-report/
+singleuser/client/app/test-results/
+# the widget SDK's example packages, built
+common/client/widget-sdk/examples/*/dist/
+# the Service Worker's script
+singleuser/client/release/dist/
+# the site's Vite build
+singleuser/site/dist/
+# the MCP endpoint's bundle
+singleuser/mcp/dist/
+common/workers/py/.venv/
+common/workers/py/.pytest_cache/
+common/workers/py/.import_linter_cache/
+common/workers/pyodide/.pyodide/
+# webR, which npm run fetch puts in the R bridge's package
+common/workers/r/.webr/
+common/workers/r/.webr.tmp/
+# the Pyodide host's assets, and the venvs that build them
+singleuser/workers/pyodide-host/dist/
+singleuser/workers/pyodide-host/.build/
+# the webR host's assets, and the downloads that build them
+singleuser/workers/webr-host/dist/
+singleuser/workers/webr-host/.build/
+# what pip install common/workers/py leaves there
+common/workers/py/build/
+common/workers/py/*.egg-info/
+
+# firebase
+firebase-debug.log

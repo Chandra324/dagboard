@@ -1,0 +1,529 @@
+{
+  "schemaVersion": 1,
+  "language": "python",
+  "source": {
+    "kind": "notebook",
+    "name": "untidy.ipynb",
+    "size": 6151,
+    "sha256": "6e07c5b56de12850e5f19fdad6d7c50c64768ab69a4e94c6174ef5d61990b1af",
+    "nbformat": "4.5",
+    "kernel": {
+      "name": "python3",
+      "displayName": "Python 3 (ipykernel)",
+      "language": "python",
+      "languageVersion": "3.13.16"
+    }
+  },
+  "steps": [
+    {
+      "id": "title",
+      "kind": "markdown",
+      "file": "untidy.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 1
+      },
+      "parsed": false,
+      "executionCount": null,
+      "heading": "Scratch analysis",
+      "tags": [],
+      "defines": [],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "early-use",
+      "kind": "code",
+      "file": "untidy.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 1
+      },
+      "parsed": true,
+      "executionCount": 3,
+      "heading": "Scratch analysis",
+      "tags": [],
+      "defines": [],
+      "uses": [
+        "rate"
+      ],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "imports",
+      "kind": "code",
+      "file": "untidy.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 2
+      },
+      "parsed": true,
+      "executionCount": 1,
+      "heading": "Scratch analysis",
+      "tags": [],
+      "defines": [
+        "pd"
+      ],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "data",
+      "kind": "code",
+      "file": "untidy.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 3
+      },
+      "parsed": true,
+      "executionCount": 2,
+      "heading": "Scratch analysis",
+      "tags": [],
+      "defines": [
+        "rate",
+        "count",
+        "prices"
+      ],
+      "uses": [
+        "pd"
+      ],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "in-place",
+      "kind": "code",
+      "file": "untidy.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 4
+      },
+      "parsed": true,
+      "executionCount": 4,
+      "heading": "Scratch analysis",
+      "tags": [],
+      "defines": [
+        "seen"
+      ],
+      "uses": [
+        "prices",
+        "rate",
+        "count"
+      ],
+      "mutates": [
+        "prices",
+        "count"
+      ],
+      "magics": []
+    },
+    {
+      "id": "helpers",
+      "kind": "code",
+      "file": "untidy.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 2
+      },
+      "parsed": true,
+      "executionCount": 6,
+      "heading": "Scratch analysis",
+      "tags": [],
+      "defines": [
+        "total"
+      ],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "factor",
+      "kind": "code",
+      "file": "untidy.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 1
+      },
+      "parsed": true,
+      "executionCount": 5,
+      "heading": "Scratch analysis",
+      "tags": [],
+      "defines": [
+        "factor"
+      ],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "call",
+      "kind": "code",
+      "file": "untidy.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 1
+      },
+      "parsed": true,
+      "executionCount": 8,
+      "heading": "Scratch analysis",
+      "tags": [],
+      "defines": [],
+      "uses": [
+        "seen",
+        "total",
+        "factor",
+        "prices"
+      ],
+      "mutates": [
+        "seen"
+      ],
+      "magics": []
+    },
+    {
+      "id": "broken",
+      "kind": "code",
+      "file": "untidy.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 2
+      },
+      "parsed": false,
+      "executionCount": 7,
+      "heading": "Scratch analysis",
+      "tags": [],
+      "defines": [],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "dynamic",
+      "kind": "code",
+      "file": "untidy.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 4
+      },
+      "parsed": true,
+      "executionCount": 9,
+      "heading": "Scratch analysis",
+      "tags": [],
+      "defines": [
+        "value",
+        "names"
+      ],
+      "uses": [
+        "x"
+      ],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "show-seen",
+      "kind": "code",
+      "file": "untidy.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 1
+      },
+      "parsed": true,
+      "executionCount": 10,
+      "heading": "Scratch analysis",
+      "tags": [],
+      "defines": [],
+      "uses": [
+        "seen"
+      ],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "never-run",
+      "kind": "code",
+      "file": "untidy.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 1
+      },
+      "parsed": true,
+      "executionCount": null,
+      "heading": "Scratch analysis",
+      "tags": [],
+      "defines": [],
+      "uses": [
+        "prices"
+      ],
+      "mutates": [],
+      "magics": []
+    }
+  ],
+  "flow": [
+    {
+      "from": "imports",
+      "to": "data",
+      "names": [
+        "pd"
+      ]
+    },
+    {
+      "from": "data",
+      "to": "in-place",
+      "names": [
+        "count",
+        "prices",
+        "rate"
+      ]
+    },
+    {
+      "from": "in-place",
+      "to": "call",
+      "names": [
+        "prices",
+        "seen"
+      ]
+    },
+    {
+      "from": "helpers",
+      "to": "call",
+      "names": [
+        "total"
+      ]
+    },
+    {
+      "from": "factor",
+      "to": "call",
+      "names": [
+        "factor"
+      ]
+    },
+    {
+      "from": "call",
+      "to": "show-seen",
+      "names": [
+        "seen"
+      ]
+    },
+    {
+      "from": "in-place",
+      "to": "never-run",
+      "names": [
+        "prices"
+      ]
+    }
+  ],
+  "parameters": [
+    {
+      "name": "rate",
+      "step": "data",
+      "line": 1,
+      "kind": "constant",
+      "call": null,
+      "value": 0.05,
+      "valueType": "float",
+      "input": "number",
+      "options": null
+    },
+    {
+      "name": "factor",
+      "step": "factor",
+      "line": 1,
+      "kind": "constant",
+      "call": null,
+      "value": 2,
+      "valueType": "int",
+      "input": "integer",
+      "options": null
+    }
+  ],
+  "outputs": [
+    {
+      "step": "early-use",
+      "line": 1,
+      "kind": "print",
+      "call": "print",
+      "names": [
+        "rate"
+      ],
+      "chart": null,
+      "path": null
+    },
+    {
+      "step": "dynamic",
+      "line": 4,
+      "kind": "print",
+      "call": "print",
+      "names": [
+        "x",
+        "value",
+        "names"
+      ],
+      "chart": null,
+      "path": null
+    },
+    {
+      "step": "show-seen",
+      "line": 1,
+      "kind": "value",
+      "call": null,
+      "names": [
+        "seen"
+      ],
+      "chart": null,
+      "path": null
+    },
+    {
+      "step": "never-run",
+      "line": 1,
+      "kind": "table",
+      "call": null,
+      "names": [
+        "prices"
+      ],
+      "chart": null,
+      "path": null
+    }
+  ],
+  "imports": {
+    "modules": [
+      {
+        "module": "pandas",
+        "name": null,
+        "alias": "pd",
+        "step": "imports",
+        "line": 1
+      },
+      {
+        "module": "math",
+        "name": "*",
+        "alias": null,
+        "step": "imports",
+        "line": 2
+      }
+    ],
+    "packages": []
+  },
+  "savedOutputs": [
+    {
+      "step": "early-use",
+      "outputs": [
+        {
+          "kind": "stream",
+          "name": "stdout",
+          "text": "0.1\n",
+          "truncated": false,
+          "data": []
+        }
+      ]
+    },
+    {
+      "step": "broken",
+      "outputs": [
+        {
+          "kind": "error",
+          "name": "SyntaxError",
+          "text": "invalid syntax (1850221797.py, line 1)",
+          "truncated": false,
+          "data": []
+        }
+      ]
+    },
+    {
+      "step": "dynamic",
+      "outputs": [
+        {
+          "kind": "stream",
+          "name": "stdout",
+          "text": "1 4.0 True\n",
+          "truncated": false,
+          "data": []
+        }
+      ]
+    },
+    {
+      "step": "show-seen",
+      "outputs": [
+        {
+          "kind": "result",
+          "name": null,
+          "text": "[np.float64(8.4)]",
+          "truncated": false,
+          "data": []
+        }
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "code": "undefined-name",
+      "message": "rate is used before any step defines it: step data does, later",
+      "step": "early-use",
+      "line": 1,
+      "column": 7
+    },
+    {
+      "code": "execution-order",
+      "message": "This cell ran as In [1], after a cell above it ran as In [3]",
+      "step": "imports",
+      "line": null,
+      "column": null
+    },
+    {
+      "code": "import-star",
+      "message": "from math import * can bind any name, so the names it brings aren't followed",
+      "step": "imports",
+      "line": 2,
+      "column": 1
+    },
+    {
+      "code": "execution-order",
+      "message": "This cell ran as In [2], after a cell above it ran as In [3]",
+      "step": "data",
+      "line": null,
+      "column": null
+    },
+    {
+      "code": "execution-order",
+      "message": "This cell ran as In [5], after a cell above it ran as In [6]",
+      "step": "factor",
+      "line": null,
+      "column": null
+    },
+    {
+      "code": "execution-order",
+      "message": "This cell ran as In [7], after a cell above it ran as In [8]",
+      "step": "broken",
+      "line": null,
+      "column": null
+    },
+    {
+      "code": "parse-error",
+      "message": "SyntaxError: invalid syntax",
+      "step": "broken",
+      "line": 1,
+      "column": 12
+    },
+    {
+      "code": "dynamic-code",
+      "message": "exec runs code given as text, which the analysis can't follow",
+      "step": "dynamic",
+      "line": 1,
+      "column": 1
+    },
+    {
+      "code": "dynamic-code",
+      "message": "eval runs code given as text, which the analysis can't follow",
+      "step": "dynamic",
+      "line": 2,
+      "column": 9
+    },
+    {
+      "code": "dynamic-code",
+      "message": "globals() can read and bind any name, which the analysis can't follow",
+      "step": "dynamic",
+      "line": 3,
+      "column": 16
+    }
+  ]
+}

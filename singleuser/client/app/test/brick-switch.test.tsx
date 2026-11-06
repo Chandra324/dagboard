@@ -1,0 +1,170 @@
+// @vitest-environment jsdom
+// The brick page stays mounted from one brick to another, and another brick starts with no run:
+// the run going is stopped, and its answer dropped, and the outputs, the console and the inputs
+// are the new brick's own. A new brick's first save, which moves the page to the saved brick,
+// keeps its run on save and its console.
+import { act, forwardRef, useImperativeHandle, type PropsWithChildren } from 'react';
+import { fromJson } from '@bufbuild/protobuf';
+import { FunctionMetadataSchema, FunctionResponseSchema } from '@microquant/contracts/shared/faasd';
+import type { RuntimeHost } from '@microquant/monoserver/hosts';
+import { describe, expect, it, vi } from 'vitest';
+import { click, eventually, giveHosts, openApp, store, typeInto } from './app.tsx';
+
+// Vitest picks the node build of react-resizable-panels, which never lays its panels out, and the
+// brick's page fails without their sizes. The stand-ins show every panel.
+vi.mock('react-resizable-panels', () => ({
+  Panel: forwardRef(function Panel({ children }: PropsWithChildren, ref) {
+    useImperativeHandle(ref, () => ({
+      collapse: () => undefined,
+      expand: () => undefined,
+      getId: () => '',
+      getSize: () => 50,
+      isCollapsed: () => false,
+      isExpanded: () => true,
+      resize: () => undefined,
+    }));
+    return <div>{children}</div>;
+  }),
+  PanelGroup: forwardRef(function PanelGroup({ children }: PropsWithChildren, ref) {
+    useImperativeHandle(ref, () => ({ getId: () => '', getLayout: () => [], setLayout: () => undefined }));
+    return <div>{children}</div>;
+  }),
+  PanelResizeHandle: () => null,
+}));
+
+// The brick's editor shows its code, with no Monaco to load in jsdom
+vi.mock('../src/monaco.ts', () => ({ monaco: {} }));
+vi.mock('@monaco-editor/react', () => ({
+  default: ({ value }: { value?: string }) => <pre data-editor="code">{value}</pre>,
+  loader: { config: () => undefined },
+}));
+
+// jsdom's elements don't scroll, and the brick's page scrolls its console to the end
+HTMLElement.prototype.scrollTo = () => undefined;
+
+const CODE = 'def handle(x: float = 2) -> float:\n    return x * 21\n';
+const RESULT = 4242;
+const PRINTED = 'printed by the first brick';
+const INPUTS = [{ name: 'x', spec: { dataType: { scalar: 'FLOAT' } } }];
+const OUTPUTS = [{ dataType: { scalar: 'FLOAT' } }];
+const ANSWER = { outputs: { items: [{ name: '', value: { scalar: { float: RESULT } } }] }, logs: [{ type: 'STDOUT', message: PRINTED }] };
+
+/** A brick of the user's, saved as the brick page's Save saves it once Python has read it. */
+async function saveBrick(name: string) {
+  await store.save({
+    type: 'mq.faasd.FunctionInfo',
+    id: name,
+    object: {
+      '@type': 'mq.faasd.FunctionInfo',
+      metadata: { runtimeEnvId: { org: '_root', bucket: 'lib', name: 'pyodide' }, doc: `The ${name} brick`, kind: '', inputs: INPUTS, outputs: OUTPUTS },
+      code: CODE,
+    },
+  });
+}
+
+/** A host whose brick answers ANSWER, at once or once `release` is called, and records each run's signal. */
+function host({ waits }: { waits: boolean }) {
+  const signals: AbortSignal[] = [];
+  let release: (() => void) | undefined;
+  const runtime: RuntimeHost = {
+    workerLimit: 1,
+    compute: () => Promise.reject(new Error('no library brick runs here')),
+    computeTmpFn: async (_request, signal) => {
+      signals.push(signal);
+      if (waits) await new Promise<void>((resolve) => (release = resolve));
+      return fromJson(FunctionResponseSchema, ANSWER as never);
+    },
+    extractTmpFnMetadata: async () => fromJson(FunctionMetadataSchema, { outputs: OUTPUTS } as never),
+    validateSyntax: async () => undefined,
+  };
+  giveHosts(new Map([['_root.lib/pyodide', runtime]]));
+  return { signals, release: () => release?.() };
+}
+
+/** The page's button labelled `label`, once it's enabled. */
+const enabled = (label: string) =>
+  eventually(() => {
+    const button = [...document.querySelectorAll('button')].find((it) => it.getAttribute('aria-label') === label && !it.disabled);
+    expect(button, label).toBeDefined();
+    return button!;
+  });
+
+// The brick's one input, x, whose field the Inputs panel shows
+const xInput = () => document.querySelector<HTMLInputElement>('.mantine-TextInput-input');
+const text = () => document.body.textContent ?? '';
+
+/** Opens `second` from the page of the first brick, as a link in the app does. */
+async function goTo(router: Awaited<ReturnType<typeof openApp>>['router'], second: string) {
+  await act(async () => {
+    await router.navigate({ to: `/bricks/${second}` } as never);
+  });
+  await eventually(() => expect(router.state.location.pathname).toBe(`/bricks/${second}`));
+}
+
+describe('opening another brick from a brick page', () => {
+  it('stops the run going, and shows neither its answer nor its logs', async () => {
+    const runs = host({ waits: true });
+    await openApp('/');
+    await saveBrick('times21');
+    await saveBrick('plus21');
+    const { router } = await openApp('/bricks/times21');
+    await click(await enabled('Run'));
+    await eventually(() => expect(runs.signals).toHaveLength(1));
+    await enabled('Stop');
+
+    await goTo(router, 'plus21');
+    await eventually(() => expect(runs.signals[0].aborted).toBe(true));
+    await enabled('Run');
+    runs.release();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    await eventually(() => expect(text()).not.toContain(String(RESULT)));
+    expect(text()).not.toContain(PRINTED);
+    expect(text()).not.toContain('Executing code');
+  });
+
+  it("starts with no outputs or console of the last brick's run, and with its own input values", async () => {
+    host({ waits: false });
+    await openApp('/');
+    await saveBrick('times21');
+    await saveBrick('plus21');
+    const { router } = await openApp('/bricks/times21');
+    const input = await eventually(() => {
+      expect(xInput()).not.toBeNull();
+      return xInput()!;
+    });
+    await typeInto(input, '5');
+    await eventually(() => expect(xInput()?.value).toBe('5'));
+    await click(await enabled('Run'));
+    await eventually(() => expect(text()).toContain(String(RESULT)));
+    expect(text()).toContain(PRINTED);
+
+    await goTo(router, 'plus21');
+    await eventually(() => expect(text()).not.toContain(String(RESULT)));
+    expect(text()).not.toContain(PRINTED);
+    await eventually(() => expect(xInput()?.value).toBe(''));
+  });
+});
+
+describe("a new brick's first save", () => {
+  it('keeps its console and runs the saved brick on the page it moves to', async () => {
+    const runs = host({ waits: false });
+    const { router } = await openApp('/bricks/_new');
+    await click(await enabled('Run'));
+    await eventually(() => expect(text()).toContain(String(RESULT)));
+    await eventually(() => expect(runs.signals).toHaveLength(1));
+
+    await click(await enabled('Save'));
+    const dialog = await eventually(() => {
+      const found = [...document.querySelectorAll('[role="dialog"]')].find((it) => it.textContent?.includes('Save Logic Brick'));
+      expect(found).toBeDefined();
+      return found!;
+    });
+    const name = dialog.querySelector<HTMLInputElement>('input:not([type="hidden"]):not([readonly])')!;
+    await typeInto(name, 'saved21');
+    await click([...dialog.querySelectorAll('button')].find((it) => it.textContent === 'Save' && !it.disabled)!);
+
+    await eventually(() => expect(router.state.location.pathname).toBe('/bricks/saved21'));
+    await eventually(() => expect(text()).toContain('Save successful'));
+    expect(text()).toContain('Executing code (not saved)');
+  });
+});

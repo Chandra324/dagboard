@@ -1,0 +1,221 @@
+        <h1>Logic Bricks</h1>
+        <p>
+          A Logic Brick is a function that a dagboard runs as one of its steps. It takes the values of the
+          Input Bricks and Logic Bricks wired into it, and its result goes on to the next Logic Bricks and to the Viz
+          Bricks.
+        </p>
+        <p>
+          This page shows Logic Bricks in Python. They can be written in R too, which
+          <a href="r-bricks.html">R bricks</a> shows.
+        </p>
+
+        <h2>Write a Logic Brick</h2>
+        <p>
+          <a href="app:make">Make</a>'s Logic Brick, in the sidebar, opens the Logic Brick editor. A Logic Brick is a
+          Python module with a function named <code>handle</code>:
+        </p>
+        <pre><code>def handle(x: float, exponent: float = 2) -&gt; float:
+    '''
+    Raises a number to a power.
+
+    :param x: The number.
+    :param exponent: The power to raise it to; 2 when left empty.
+    :return: x to the power of exponent.
+    '''
+    return x ** exponent
+
+input_fixtures = dict(x=3.0)</code></pre>
+        <ul>
+          <li>
+            <strong>The type hints are the contract.</strong> The app reads them to know the Logic Brick's inputs and
+            output, so every input needs a type hint, or a default whose type stands in for one, and so does the
+            return value. Return a value of the type you declare.
+          </li>
+          <li>
+            <strong>The types</strong> are <code>str</code>, <code>int</code>, <code>float</code>, <code>bool</code>,
+            <code>bytes</code>, <code>datetime.date</code>, <code>datetime.datetime</code>, lists such as
+            <code>list[str]</code>, dicts with string keys, <code>pd.Series</code> and <code>pd.DataFrame</code>.
+          </li>
+          <li>
+            <strong>Several outputs:</strong> return a <code>TypedDict</code>, and the Logic Brick has one output per
+            key, each of which can be wired on its own.
+          </li>
+          <li>
+            <strong>The docstring is what people see</strong> when they pick the Logic Brick, and what the assistant
+            reads to choose it. Say what it does, each input with its units, and the output.
+          </li>
+          <li>
+            <strong><code>input_fixtures</code></strong> gives a sample value for each input without a default, which
+            the app uses as the Logic Brick's sample inputs.
+          </li>
+          <li>
+            <strong>Errors:</strong> raise an exception whose message says what to fix, such as
+            <code>ValueError("window must be positive")</code>. The dagboard shows the message on the Logic Brick, and
+            the Logic Bricks that depend on it don't run.
+          </li>
+          <li>
+            <strong>Logs:</strong> what the Logic Brick prints, and what it logs at INFO and above, shows with its run.
+          </li>
+        </ul>
+        <h2>Try it</h2>
+        <ul>
+          <li>The editor checks the code as you type, and marks its errors.</li>
+          <li>
+            <strong>Save</strong> asks for the Logic Brick's name. <strong>Run</strong> works once your latest changes
+            are saved, with the values you type in Inputs, and shows its result in Outputs and what it printed in
+            Console. <strong>Stop</strong> cancels a run.
+          </li>
+          <li>
+            <strong>Suggest Code</strong>, on the Code panel, asks the assistant for the Logic Brick's code from what
+            you describe, and Apply Code puts its answer in the editor (<a href="assistant.html">The assistant and
+            your key</a>).
+          </li>
+          <li>
+            To use the Logic Brick in a dagboard, add it with Logic Brick while editing the dagboard
+            (<a href="dagboards.html">Dagboards</a>).
+          </li>
+        </ul>
+        <p>
+          A dagboard stores a Logic Brick's name, its inputs' names and its output's type, so changing one of them
+          breaks the dagboards that use it. To rename a Logic Brick or an input, add a new Logic Brick and keep the old
+          one.
+        </p>
+
+        <h2>Link Bricks</h2>
+        <p>
+          A Link Brick is a Logic Brick that reads from or writes to an API, a file or a database, such as a client of
+          a web API. The sidebar and Search list Link Bricks apart from the other Logic Bricks, and a dagboard's
+          <strong>+</strong> adds one as it adds a Logic Brick.
+        </p>
+        <ul>
+          <li>
+            <a href="app:make">Make</a>'s Link Brick opens the editor on a client of a public API that needs no
+            sign-in, with a timeout and errors that say what went wrong, for you to point at yours. With an AI linked,
+            describe the API there instead, and the assistant writes the client.
+          </li>
+          <li>
+            A Link Brick is marked by <code>brick_kind = 'link'</code> in its module, beside its
+            <code>handle</code>.
+          </li>
+          <li>
+            In the browser, the API must let pages from other sites read its answers, as for any request a Logic
+            Brick makes (<a href="bricks.html#in-the-browser">What holds in the browser</a>).
+          </li>
+          <li>
+            Don't write a password or an API token into its code, which goes into the bundles you export and the
+            repos you share.
+          </li>
+        </ul>
+
+        <h2>Timeseries</h2>
+        <p>
+          The charts over time, such as Line and Bar, take a <code>pd.Series</code> of floats with a two-level index,
+          <code>(timestamp, id)</code>, and draw one line per id. The library's Logic Bricks make and take that shape:
+        </p>
+        <ul>
+          <li>
+            the index's timestamps are UTC <code>pd.Timestamp</code>s with the <code>object</code> dtype, not a
+            <code>DatetimeIndex</code>, so convert them, with <code>pd.to_datetime(..., utc=True)</code>, before date
+            arithmetic;
+          </li>
+          <li>
+            a series that crosses from one Logic Brick to another is padded with NaN to every timestamp of every id, so
+            compute per id.
+          </li>
+        </ul>
+
+        <h2>The library</h2>
+        <p>
+          The app comes with two libraries of Logic Bricks, which every dagboard can use and which you can read as
+          examples:
+        </p>
+        <ul>
+          <li>
+            <strong>brickutils</strong>, the general-purpose building blocks: casts between types, dataframe cells
+            and timeseries filters;
+          </li>
+          <li>
+            <strong>examples</strong>: data feeds that need no key, such as Coinbase's crypto prices and the European
+            Central Bank's exchange rates through Frankfurter, technical indicators, returns and risk statistics, a
+            mock portfolio system, graphs, sample data and small utilities.
+          </li>
+        </ul>
+        <p>
+          A library Logic Brick's name starts with its library, such as
+          <code>brickutils/series.multiply</code>. The Logic Bricks you write keep the name you give them, and
+          show as private.
+        </p>
+
+        <h2 id="in-the-browser">What holds in the browser</h2>
+        <p>Logic Bricks run in Python in your browser, so a few things differ from Python on a computer:</p>
+        <ul>
+          <li>
+            <strong>Time is UTC.</strong> A Logic Brick sees UTC, whatever your computer's time zone:
+            <code>datetime.now()</code> gives UTC. The app's own dates keep your time zone.
+          </li>
+          <li>
+            <strong>Only the app's packages.</strong> Python has the packages of dagboard.ai's environment, which the
+            next section lists. There's no <code>pip install</code>, so a Logic Brick that imports another package
+            fails before it runs, with an error that names the module.
+          </li>
+          <li>
+            <strong>Requests follow your browser's rules.</strong> A Logic Brick can fetch data with
+            <code>requests</code> from the hosts its code names, and your browser applies its rules for requests to
+            other sites (CORS): the host must allow pages from other sites to read its answers. Over plain HTTP, only
+            your own machine can be reached. Some of the library's feeds are left out of the app for this reason.
+          </li>
+          <li>
+            <strong>No environment variables.</strong> A Logic Brick gets no workspace variables or secrets, so a feed
+            that needs an API key doesn't work yet. Don't write a key into a Logic Brick's code: the code is kept in
+            your workspace and goes into the bundles you export.
+          </li>
+          <li>
+            <strong>Cancel stops Python.</strong> Cancelling a run interrupts the Logic Brick with
+            <code>KeyboardInterrupt</code>. A Logic Brick that doesn't stop, such as one inside a blocking request or in
+            C code, has its Python worker stopped, and a new one starts for the next run.
+          </li>
+          <li>
+            <strong>Several at once.</strong> The app runs a Logic Brick per Python worker, and starts more workers when
+            Logic Bricks are waiting, as your device's processor cores allow. A module's globals can last between runs
+            in the same worker, so keep only read-only caches there.
+          </li>
+        </ul>
+
+        <h2 id="packages">Python's packages</h2>
+        <p>dagboard.ai's environment is the same in every browser, with one version of each package:</p>
+        <ul>
+          <li>
+            <strong>The base</strong>, ready when Python starts: Python's standard library, NumPy, pandas and
+            protobuf, and what they need.
+          </li>
+          <li>
+            <strong>The optional packages</strong>, each loaded the first time a Logic Brick imports it: SciPy,
+            scikit-learn, statsmodels, NetworkX, pyarrow, python-calamine, tzdata, cachetools, requests and ta, and
+            what they need.
+          </li>
+        </ul>
+        <p>
+          Nothing for plots or controls, such as matplotlib, seaborn, Plotly, Bokeh, Altair or ipywidgets: widgets
+          show and take a dagboard's data. Nothing from PyPI or micropip.
+        </p>
+        <p>
+          pandas' features that need an optional package load it too, as if the Logic Brick imported it:
+          python-calamine for <code>read_excel(..., engine="calamine")</code>, and SciPy for weighted rolling windows
+          (<code>win_type</code>), <code>corr(method="kendall")</code> and the SciPy methods of
+          <code>interpolate</code>, such as <code>"spline"</code>. When the method comes from a variable, import the
+          package in the Logic Brick.
+        </p>
+        <p>
+          A library of Logic Bricks in a repo or a folder declares the optional packages its Logic Bricks import, in
+          its <code>pyproject.toml</code>:
+        </p>
+        <pre><code>[tool.bricks]
+name = "rates"
+packages = ["scipy", "statsmodels"]</code></pre>
+        <p>
+          Opening a dagboard that uses the library starts loading them, so its Logic Bricks wait less. A library's
+          Logic Brick that imports an optional package its library doesn't declare fails, with an error that says what
+          to add. A library that declares a package outside the environment can't be added as a source. The two
+          libraries the app comes with declare theirs the same way. The Logic Bricks you write in the app may import
+          any of the optional packages.
+        </p>

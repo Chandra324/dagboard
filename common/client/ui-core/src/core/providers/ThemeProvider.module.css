@@ -1,0 +1,17 @@
+.input {
+  border-color: var(--mantine-color-default-border);
+
+  &:focus {
+    border-color: var(--mantine-primary-color-filled);
+  }
+
+  &[data-error] {
+    border-color: var(--mantine-color-error);
+  }
+}
+
+/* A titled notification's message, which Mantine draws in gray.6 or dark.2: in dimmed instead,
+   which the theme keeps at AA contrast, as the dark scheme's dark.2 isn't on a notification */
+.notificationDescription[data-with-title] {
+  color: var(--mantine-color-dimmed);
+}

@@ -1,0 +1,111 @@
+[
+  {
+    "name": "float",
+    "about": "A scalar float is a double, so it keeps every digit.",
+    "dataType": {"scalar": "FLOAT"},
+    "wire": {"scalar": {"float": 0.1}},
+    "native": {"kind": "float", "value": 0.1}
+  },
+  {
+    "name": "float-nan",
+    "about": "NaN, which protojson and descriptions both write as a string.",
+    "dataType": {"scalar": "FLOAT"},
+    "wire": {"scalar": {"float": "NaN"}},
+    "native": {"kind": "float", "value": "NaN"}
+  },
+  {
+    "name": "float-infinity",
+    "about": "An infinity, written as a string as protojson does.",
+    "dataType": {"scalar": "FLOAT"},
+    "wire": {"scalar": {"float": "-Infinity"}},
+    "native": {"kind": "float", "value": "-Infinity"}
+  },
+  {
+    "name": "float-negative-zero",
+    "about": "-0 is a value of its own. JSON.stringify writes it as 0, so descriptions write it as \"-0\".",
+    "dataType": {"scalar": "FLOAT"},
+    "wire": {"scalar": {"float": -0}},
+    "native": {"kind": "float", "value": "-0"}
+  },
+  {
+    "name": "int",
+    "about": "Ints are int64, which protojson and descriptions write as strings.",
+    "dataType": {"scalar": "INT"},
+    "wire": {"scalar": {"int": "40"}},
+    "native": {"kind": "int", "value": "40"}
+  },
+  {
+    "name": "int64-max",
+    "about": "The largest int64, which a double can't hold.",
+    "dataType": {"scalar": "INT"},
+    "wire": {"scalar": {"int": "9223372036854775807"}},
+    "native": {"kind": "int", "value": "9223372036854775807"}
+  },
+  {
+    "name": "int64-min",
+    "about": "The smallest int64.",
+    "dataType": {"scalar": "INT"},
+    "wire": {"scalar": {"int": "-9223372036854775808"}},
+    "native": {"kind": "int", "value": "-9223372036854775808"}
+  },
+  {
+    "name": "int64-over-max",
+    "about": "2**63 doesn't fit the contract's int64, so encoding it fails.",
+    "dataType": {"scalar": "INT"},
+    "native": {"kind": "int", "value": "9223372036854775808"}
+  },
+  {
+    "name": "int64-under-min",
+    "about": "-2**63-1 doesn't fit the contract's int64, so encoding it fails.",
+    "dataType": {"scalar": "INT"},
+    "native": {"kind": "int", "value": "-9223372036854775809"}
+  },
+  {
+    "name": "string",
+    "about": "A string with characters outside ASCII.",
+    "dataType": {"scalar": "STRING"},
+    "wire": {"scalar": {"string": "héllo ✓"}},
+    "native": {"kind": "string", "value": "héllo ✓"}
+  },
+  {
+    "name": "string-empty",
+    "about": "An empty string is still a string: protojson writes the oneof field although it holds its default.",
+    "dataType": {"scalar": "STRING"},
+    "wire": {"scalar": {"string": ""}},
+    "native": {"kind": "string", "value": ""}
+  },
+  {
+    "name": "bool",
+    "about": "A bool.",
+    "dataType": {"scalar": "BOOL"},
+    "wire": {"scalar": {"bool": true}},
+    "native": {"kind": "bool", "value": true}
+  },
+  {
+    "name": "bool-false",
+    "about": "false is still a bool, like the empty string.",
+    "dataType": {"scalar": "BOOL"},
+    "wire": {"scalar": {"bool": false}},
+    "native": {"kind": "bool", "value": false}
+  },
+  {
+    "name": "bytes",
+    "about": "Bytes travel with their type_ref, such as a MIME type, and bricks get both.",
+    "dataType": {"scalar": "BYTES"},
+    "wire": {"scalar": {"bytes": {"typeRef": "image/png", "value": "iVBORw0KGgo="}}},
+    "native": {"kind": "bytes", "typeRef": "image/png", "value": "iVBORw0KGgo="}
+  },
+  {
+    "name": "none",
+    "about": "None for an input of any type, such as a float.",
+    "dataType": {"scalar": "FLOAT"},
+    "wire": {"none": {}},
+    "native": {"kind": "none"}
+  },
+  {
+    "name": "wrong-output-type",
+    "about": "A brick declaring an int output that returns a string. The encoder means to reject it (encoder.py:115-117), but compares the declared type with itself.",
+    "dataType": {"scalar": "INT"},
+    "native": {"kind": "string", "value": "x"}
+  }
+]

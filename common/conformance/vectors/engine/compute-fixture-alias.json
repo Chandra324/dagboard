@@ -1,0 +1,209 @@
+{
+  "about": "An output fixture by alias",
+  "method": "mq.dag.DagService/Compute",
+  "bricks": {
+    "f/id": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "x",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "x",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          }
+        ]
+      },
+      "result": {
+        "echo": true
+      }
+    }
+  },
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "functionId": "f/id",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "3": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "i",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": []
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "x"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "x"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 2,
+            "slotKey": "x"
+          },
+          "target": {
+            "nodeId": 3,
+            "slotKey": "i"
+          }
+        }
+      ],
+      "outputSlotAliases": {
+        "price": {
+          "nodeId": 1,
+          "slotKey": "x"
+        }
+      }
+    },
+    "outputFixtures": {
+      "-1": {
+        "items": [
+          {
+            "name": "price",
+            "value": {
+              "scalar": {
+                "float": 5
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "float": 5
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "id": 2,
+            "inputs": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "float": 5
+                    }
+                  }
+                }
+              ]
+            },
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "float": 5
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "id": 3,
+            "inputs": {
+              "items": [
+                {
+                  "name": "i",
+                  "value": {
+                    "scalar": {
+                      "float": 5
+                    }
+                  }
+                }
+              ]
+            },
+            "logs": [],
+            "results": {
+              "items": []
+            },
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

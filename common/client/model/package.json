@@ -1,0 +1,26 @@
+{
+  "name": "@microquant/model",
+  "private": true,
+  "type": "module",
+  "description": "The dagboard model that studio and the single-user app share: the value types, the converters between the gateway's JSON and the model, the widget registry they're given, and the pure helpers the widgets' configs use. No React, Mantine or DOM.",
+  "exports": {
+    "./*.json": "./src/*.json",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "node ../../workspace/typecheck.mjs"
+  },
+  "dependencies": {
+    "@microquant/contracts": "*",
+    "lodash-es": "4.18.1",
+    "moment": "2.31.0",
+    "uuid": "14.0.3"
+  },
+  "devDependencies": {
+    "@bufbuild/protobuf": "2.16.0",
+    "@microquant/workspace": "*",
+    "@types/lodash-es": "4.17.12"
+  }
+}

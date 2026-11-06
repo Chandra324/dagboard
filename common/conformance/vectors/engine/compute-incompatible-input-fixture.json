@@ -1,0 +1,89 @@
+{
+  "about": "An input fixture that doesn't match its slot",
+  "method": "mq.dag.DagService/Compute",
+  "bricks": {
+    "f/id": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "x",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "x",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          }
+        ]
+      },
+      "result": {
+        "echo": true
+      }
+    }
+  },
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "function": {
+            "functionId": "f/id",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  },
+                  "fixture": {
+                    "scalar": {
+                      "string": "four"
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": []
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "error": {
+              "code": "INCOMPATIBLE_FIXTURE",
+              "details": {
+                "input fixture": "x"
+              },
+              "message": ""
+            },
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

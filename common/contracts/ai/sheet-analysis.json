@@ -1,0 +1,824 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The result of analysing an Excel workbook to convert: see common/contracts/ai/README.md. bridge_core.analysis.analyze_sheet writes it.",
+  "title": "Workbook analysis",
+  "type": "object",
+  "description": "What an Excel workbook holds, or a CSV file read as one table, read with no model and without evaluating anything: its sheets, defined names, data tables, inputs, formula groups and charts, how they read each other, the values Excel saved, and issues. Each part's id is its range, such as Orders!E2:E501, or a name for a defined name's constant. A table's rows past the first ten and a group's values past its first ten aren't in it: a table's rows are in its data file, which the bricks read.",
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1,
+      "description": "This schema's version."
+    },
+    "source": {
+      "type": "object",
+      "description": "The file analysed.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "workbook",
+          "description": "workbook, an Excel workbook, or a CSV file read as a workbook with one sheet that holds one table."
+        },
+        "name": {
+          "type": "string",
+          "description": "The file's name."
+        },
+        "size": {
+          "type": "integer",
+          "description": "Its size, in bytes."
+        },
+        "sha256": {
+          "type": "string",
+          "description": "The SHA-256 of its bytes, in hex."
+        },
+        "format": {
+          "type": "string",
+          "description": "xlsx, xlsm for a workbook with macros, which aren't read, or csv for a CSV file.",
+          "enum": [
+            "xlsx",
+            "xlsm",
+            "csv"
+          ]
+        },
+        "date1904": {
+          "type": "boolean",
+          "description": "Whether its dates count from 1904, as some Mac workbooks' do, rather than 1900."
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "size",
+        "sha256",
+        "format",
+        "date1904"
+      ],
+      "additionalProperties": false
+    },
+    "sheets": {
+      "type": "array",
+      "description": "The sheets, in the workbook's order.",
+      "items": {
+        "type": "object",
+        "description": "A sheet.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The sheet's name."
+          },
+          "index": {
+            "type": "integer",
+            "description": "Its place in the workbook, from 0."
+          },
+          "kind": {
+            "type": "string",
+            "description": "worksheet, or chartsheet for a sheet that is a chart.",
+            "enum": [
+              "worksheet",
+              "chartsheet"
+            ]
+          },
+          "visible": {
+            "type": "boolean",
+            "description": "Whether Excel shows it, rather than hiding it."
+          },
+          "dimension": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The range its cells span, such as A1:F501, or null for none."
+          },
+          "cells": {
+            "type": "integer",
+            "description": "How many cells hold a value or a formula."
+          },
+          "formulas": {
+            "type": "integer",
+            "description": "How many of them hold a formula."
+          },
+          "parts": {
+            "type": "array",
+            "description": "The ids of its tables, inputs and formula groups, by row and then column.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "labels": {
+            "type": "array",
+            "description": "Its text cells outside the parts that no part takes as its label, such as titles and notes, at most 200.",
+            "items": {
+              "type": "object",
+              "description": "A text cell.",
+              "properties": {
+                "cell": {
+                  "type": "string",
+                  "description": "The cell, such as A1."
+                },
+                "text": {
+                  "type": "string",
+                  "description": "Its text, at most 200 characters."
+                }
+              },
+              "required": [
+                "cell",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "merged": {
+            "type": "array",
+            "description": "Its merged cells' ranges.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "index",
+          "kind",
+          "visible",
+          "dimension",
+          "cells",
+          "formulas",
+          "parts",
+          "labels",
+          "merged"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "names": {
+      "type": "array",
+      "description": "The defined names, but Excel's own and hidden ones.",
+      "items": {
+        "type": "object",
+        "description": "A defined name.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name."
+          },
+          "sheet": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The sheet it's defined for, or null for the whole workbook."
+          },
+          "refersTo": {
+            "type": "string",
+            "description": "What it refers to, as Excel writes it, without the =."
+          },
+          "kind": {
+            "type": "string",
+            "description": "range for cells, constant for a value, formula for anything else, or error, such as #REF!.",
+            "enum": [
+              "range",
+              "constant",
+              "formula",
+              "error"
+            ]
+          },
+          "target": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The id of the one part it names, such as the input a range of one cell is, or the input a constant is; else null."
+          }
+        },
+        "required": [
+          "name",
+          "sheet",
+          "refersTo",
+          "kind",
+          "target"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "tables": {
+      "type": "array",
+      "description": "The data tables: an Excel table, constant cells under a header row, or constants that formulas read as a range, at most 200.",
+      "items": {
+        "type": "object",
+        "description": "A data table, whose constant columns are kept in a CSV data file.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its range, with its sheet: the header row and the rows below it."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "An Excel table's name, or null."
+          },
+          "sheet": {
+            "type": "string",
+            "description": "Its sheet."
+          },
+          "range": {
+            "type": "string",
+            "description": "Its range, such as A1:F501."
+          },
+          "header": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its header row's range, or null for constants with no header."
+          },
+          "origin": {
+            "type": "string",
+            "description": "table, an Excel table; header, constant cells under a header row; or range, constants that formulas read as a range.",
+            "enum": [
+              "table",
+              "header",
+              "range"
+            ]
+          },
+          "rows": {
+            "type": "integer",
+            "description": "How many rows it has under its header."
+          },
+          "columns": {
+            "type": "array",
+            "description": "Its constant columns, which its data file holds, in order. Columns of formulas are groups.",
+            "items": {
+              "type": "object",
+              "description": "A column.",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Its name, from the header, unique in the table: the column's letter where it has none."
+                },
+                "column": {
+                  "type": "string",
+                  "description": "Its column's letter, such as C."
+                },
+                "type": {
+                  "type": "string",
+                  "description": "What its values are: mixed for several types, and empty for none.",
+                  "enum": [
+                    "number",
+                    "integer",
+                    "text",
+                    "boolean",
+                    "date",
+                    "datetime",
+                    "time",
+                    "error",
+                    "mixed",
+                    "empty"
+                  ]
+                },
+                "empty": {
+                  "type": "integer",
+                  "description": "How many of its rows are empty."
+                }
+              },
+              "required": [
+                "name",
+                "column",
+                "type",
+                "empty"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "dataFile": {
+            "type": "string",
+            "description": "The path of its data file, under the workspace's data/, such as sales/Orders.csv: a CSV with a header row, dates in ISO 8601, booleans as TRUE and FALSE, and errors and empty cells empty."
+          },
+          "sample": {
+            "type": "array",
+            "description": "Its first rows, at most ten, each with a value per column.",
+            "items": {
+              "type": "array",
+              "description": "A row.",
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "null"
+                ],
+                "description": "A value as Excel saved it: a number, text, a boolean, a date, a date and time or a time in ISO 8601, an error such as #N/A, or null for none."
+              }
+            }
+          },
+          "readBy": {
+            "type": "array",
+            "description": "The ids of the groups whose formulas read it.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "charts": {
+            "type": "array",
+            "description": "The ids of the charts that draw it.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sheet",
+          "range",
+          "header",
+          "origin",
+          "rows",
+          "columns",
+          "dataFile",
+          "sample",
+          "readBy",
+          "charts"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "description": "The constants that formulas read, outside the tables, and the defined names that hold a constant, at most 500.",
+      "items": {
+        "type": "object",
+        "description": "An input.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its cell, with its sheet, or for a defined name its name."
+          },
+          "sheet": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its sheet, or null for a defined name's."
+          },
+          "cell": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its cell, such as B3, or null for a defined name's."
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The text to its left, or above it, or a defined name's name, or null."
+          },
+          "type": {
+            "type": "string",
+            "description": "What its value is: choice when a list validation gives its options.",
+            "enum": [
+              "number",
+              "text",
+              "boolean",
+              "date",
+              "datetime",
+              "time",
+              "error",
+              "choice"
+            ]
+          },
+          "format": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "percent when Excel shows it as a percentage, or null.",
+            "enum": [
+              "percent",
+              null
+            ]
+          },
+          "value": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "null"
+            ],
+            "description": "Its value."
+          },
+          "options": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "A choice's options, as text, or null.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "names": {
+            "type": "array",
+            "description": "The defined names that refer to it alone.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "readBy": {
+            "type": "array",
+            "description": "The ids of the groups whose formulas read it.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "sheet",
+          "cell",
+          "label",
+          "type",
+          "format",
+          "value",
+          "options",
+          "names",
+          "readBy"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "groups": {
+      "type": "array",
+      "description": "The formulas, each filled down, across or over a block from one cell as one group, or a cell's own, at most 1000.",
+      "items": {
+        "type": "object",
+        "description": "A formula group.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its range, with its sheet."
+          },
+          "sheet": {
+            "type": "string",
+            "description": "Its sheet."
+          },
+          "range": {
+            "type": "string",
+            "description": "Its range, such as E2:E501."
+          },
+          "direction": {
+            "type": "string",
+            "description": "single, a cell's own formula; down, across or block, one formula filled over a column, a row or a block; or array, an array formula, or a dynamic one that spills, over its range.",
+            "enum": [
+              "single",
+              "down",
+              "across",
+              "block",
+              "array"
+            ]
+          },
+          "cells": {
+            "type": "integer",
+            "description": "How many of its cells hold a value or a formula."
+          },
+          "formula": {
+            "type": "string",
+            "description": "Its first cell's formula, with its =: the others hold it moved, as Excel fills a formula."
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its column's header, or the text above or to the left of its first cell, or null."
+          },
+          "table": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The id of the table it's a column of, or null."
+          },
+          "functions": {
+            "type": "array",
+            "description": "The functions it calls, in capitals.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "names": {
+            "type": "array",
+            "description": "The defined names it reads.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string",
+            "description": "What its values are.",
+            "enum": [
+              "number",
+              "integer",
+              "text",
+              "boolean",
+              "date",
+              "datetime",
+              "time",
+              "error",
+              "mixed",
+              "empty"
+            ]
+          },
+          "reads": {
+            "type": "array",
+            "description": "The parts its formulas read, itself among them for a running total.",
+            "items": {
+              "type": "object",
+              "description": "A part read.",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "The part's id."
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "Its kind.",
+                  "enum": [
+                    "table",
+                    "input",
+                    "group"
+                  ]
+                },
+                "columns": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "description": "For a table, the columns read, by name; else null.",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "columns"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "readBy": {
+            "type": "array",
+            "description": "The ids of the other groups whose formulas read it.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "charts": {
+            "type": "array",
+            "description": "The ids of the charts that draw it.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "output": {
+            "type": "boolean",
+            "description": "Whether it's an output: no other group reads it, or a chart draws it."
+          },
+          "value": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "null"
+            ],
+            "description": "A single cell's value, as Excel saved it; null for a group of several cells."
+          },
+          "values": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "A group of several cells' values, as Excel saved them; null for a single cell.",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "description": "How many hold a value."
+              },
+              "sample": {
+                "type": "array",
+                "description": "The first ten, in order.",
+                "items": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "A value as Excel saved it: a number, text, a boolean, a date, a date and time or a time in ISO 8601, an error such as #N/A, or null for none."
+                }
+              },
+              "sum": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The numbers' sum, or null for none."
+              },
+              "min": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The least number, or null."
+              },
+              "max": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The greatest number, or null."
+              }
+            },
+            "required": [
+              "count",
+              "sample",
+              "sum",
+              "min",
+              "max"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "sheet",
+          "range",
+          "direction",
+          "cells",
+          "formula",
+          "label",
+          "table",
+          "functions",
+          "names",
+          "type",
+          "reads",
+          "readBy",
+          "charts",
+          "output",
+          "value",
+          "values"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "charts": {
+      "type": "array",
+      "description": "The charts, at most 200.",
+      "items": {
+        "type": "object",
+        "description": "A chart.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "<sheet>/chart<n>, its sheet and its place among the sheet's charts, from 1."
+          },
+          "sheet": {
+            "type": "string",
+            "description": "The sheet it's on."
+          },
+          "anchor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The cell its top left corner is on, or null for a chart sheet's."
+          },
+          "type": {
+            "type": "string",
+            "description": "Its kind: line, column, bar, area, pie, doughnut, scatter, bubble, radar, stock, surface or ofPie, or combo for several."
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its title, or null."
+          },
+          "series": {
+            "type": "array",
+            "description": "Its series.",
+            "items": {
+              "type": "object",
+              "description": "A series.",
+              "properties": {
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Its name, or null."
+                },
+                "categories": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The range of its categories or x values, or null."
+                },
+                "values": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The range of its values or y values, or null."
+                },
+                "reads": {
+                  "type": "array",
+                  "description": "The ids of the parts its ranges reach.",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "categories",
+                "values",
+                "reads"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "sheet",
+          "anchor",
+          "type",
+          "title",
+          "series"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "issues": {
+      "type": "array",
+      "description": "What the conversion should know: macros, links to other workbooks, volatile functions, errors, formulas with no saved value, parts left out of the analysis, and what isn't read.",
+      "items": {
+        "type": "object",
+        "description": "An issue.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "What it is.",
+            "enum": [
+              "macros",
+              "external-link",
+              "volatile",
+              "errors",
+              "no-saved-values",
+              "truncated",
+              "unsupported-chart",
+              "pivot-table",
+              "query"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "What it means, for the user."
+          },
+          "ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The id of the part it's about, or null."
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "ref"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "source",
+    "sheets",
+    "names",
+    "tables",
+    "inputs",
+    "groups",
+    "charts",
+    "issues"
+  ],
+  "additionalProperties": false
+}

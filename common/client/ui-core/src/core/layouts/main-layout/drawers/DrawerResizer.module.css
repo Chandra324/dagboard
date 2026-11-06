@@ -1,0 +1,36 @@
+/* A drawer's handle, on its inner edge: a line that shows on hover, focus and drag */
+.handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 2;
+  outline: none;
+}
+
+.handle[data-side="left"] {
+  right: -4px;
+}
+
+.handle[data-side="right"] {
+  left: -4px;
+}
+
+.handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  background: transparent;
+  transition: background 120ms ease;
+}
+
+.handle:hover::after,
+.handle:focus-visible::after,
+.handle[data-resizing]::after {
+  background: var(--mantine-primary-color-filled);
+}

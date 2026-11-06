@@ -1,0 +1,286 @@
+{
+  "about": "dagger's TestComputeFunctionLogs and TestComputeFunctionErrorDetails: a brick's logs reach its node's results, whether it fails or not, and a brick error keeps its message and details under COMPUTATION_ERROR",
+  "tags": [
+    "Q-errors"
+  ],
+  "method": "mq.dag.DagService/Compute",
+  "bricks": {
+    "f/logs": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "x",
+            "spec": {
+              "dataType": {
+                "scalar": "INT"
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "",
+            "dataType": {
+              "scalar": "INT"
+            }
+          }
+        ]
+      },
+      "result": {
+        "echo": true,
+        "logs": [
+          {
+            "timestamp": "2026-10-18T01:02:03.000000004Z",
+            "message": "loading"
+          },
+          {
+            "timestamp": "2026-10-18T01:02:03.000000004Z",
+            "type": "STDERR",
+            "message": "deprecated"
+          }
+        ]
+      }
+    },
+    "f/faillogs": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "x",
+            "spec": {
+              "dataType": {
+                "scalar": "INT"
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "",
+            "dataType": {
+              "scalar": "INT"
+            }
+          }
+        ]
+      },
+      "result": {
+        "error": {
+          "code": "2",
+          "message": "ValueError: bad (line 3 in f)",
+          "details": {
+            "stacktrace": "Traceback (most recent call last):\nValueError: bad\n",
+            "error_on_line": "3"
+          }
+        },
+        "logs": [
+          {
+            "timestamp": "2026-10-18T01:02:03.000000004Z",
+            "message": "loading"
+          },
+          {
+            "timestamp": "2026-10-18T01:02:03.000000004Z",
+            "type": "STDERR",
+            "message": "deprecated"
+          }
+        ]
+      }
+    }
+  },
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "functionId": "f/logs",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "3": {
+          "function": {
+            "functionId": "f/faillogs",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "x"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "x"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "x"
+          },
+          "target": {
+            "nodeId": 3,
+            "slotKey": "x"
+          }
+        }
+      ]
+    },
+    "outputFixtures": {
+      "1": {
+        "items": [
+          {
+            "name": "x",
+            "value": {
+              "scalar": {
+                "int": "3"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "int": "3"
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "id": 2,
+            "inputs": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "int": "3"
+                    }
+                  }
+                }
+              ]
+            },
+            "logs": [
+              {
+                "message": "loading",
+                "timestamp": "2026-10-18T01:02:03.000000004Z",
+                "type": "STDOUT"
+              },
+              {
+                "message": "deprecated",
+                "timestamp": "2026-10-18T01:02:03.000000004Z",
+                "type": "STDERR"
+              }
+            ],
+            "results": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "int": "3"
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "error": {
+              "code": "COMPUTATION_ERROR",
+              "details": {
+                "error_on_line": "3",
+                "stacktrace": "Traceback (most recent call last):\nValueError: bad\n"
+              },
+              "message": "ValueError: bad (line 3 in f)"
+            },
+            "id": 3,
+            "inputs": null,
+            "logs": [
+              {
+                "message": "loading",
+                "timestamp": "2026-10-18T01:02:03.000000004Z",
+                "type": "STDOUT"
+              },
+              {
+                "message": "deprecated",
+                "timestamp": "2026-10-18T01:02:03.000000004Z",
+                "type": "STDERR"
+              }
+            ],
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

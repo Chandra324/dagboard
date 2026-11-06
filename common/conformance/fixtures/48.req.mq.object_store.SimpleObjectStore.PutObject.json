@@ -1,0 +1,3395 @@
+{
+  "bucket": {
+    "name": "mq",
+    "object_type": "mq.dagboard.Dagboard",
+    "org": "test"
+  },
+  "objectId": "Technical Analysis",
+  "search_metadata": {
+    "single_value": {
+      "description": "",
+      "icon": "emojione-v1:stock-chart"
+    },
+    "multi_value": {
+      "tags": {
+        "items": []
+      }
+    }
+  },
+  "object": {
+    "@type": "mq.dagboard.Dagboard",
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "STRING"
+                  },
+                  "alias": "ticker"
+                }
+              }
+            ]
+          }
+        },
+        "5": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "7": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "9": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "11": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "13": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "19": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "27": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "32": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "33": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "34": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "35": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "37": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "39": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "41": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "42": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "43": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "44": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "from_date",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  }
+                }
+              },
+              {
+                "name": "to_date",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "45": {
+          "function": {
+            "inputs": [
+              {
+                "name": "id",
+                "spec": {
+                  "dataType": {
+                    "scalar": "STRING"
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "start_date",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "end_date",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/feeds.coinbase.hloc_ts",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "46": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "window",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "int": "14"
+                    }
+                  },
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/ta.money_flow_index",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "47": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/ta.on_balance_volume",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "48": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "window",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "int": "13"
+                    }
+                  },
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/ta.force_index",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "49": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/ta.volume_price_trend",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "50": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "window",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "int": "14"
+                    }
+                  },
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/ta.avg_true_range",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "51": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "window",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "int": "14"
+                    }
+                  },
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/ta.ulcer_index",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "52": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "window_slow",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "int": "26"
+                    }
+                  },
+                  "fixture": null
+                }
+              },
+              {
+                "name": "window_fast",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "int": "12"
+                    }
+                  },
+                  "fixture": null
+                }
+              },
+              {
+                "name": "window_sign",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "int": "9"
+                    }
+                  },
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/ta.macd",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "53": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "window",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "int": "12"
+                    }
+                  },
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/ta.simple_moving_avg",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "54": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "window",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "int": "14"
+                    }
+                  },
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/ta.avg_directional_movement",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "55": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "window",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "int": "14"
+                    }
+                  },
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/ta.relative_strength_index",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "56": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "window_slow",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "int": "25"
+                    }
+                  },
+                  "fixture": null
+                }
+              },
+              {
+                "name": "window_fast",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "int": "13"
+                    }
+                  },
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/ta.true_strength_index",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "57": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "window",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "int": "14"
+                    }
+                  },
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/ta.stochastic_rsi",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "58": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "window",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "int": "12"
+                    }
+                  },
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/ta.rate_of_change",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "59": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/ta.demark_indicator",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "60": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "window",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "int": "20"
+                    }
+                  },
+                  "fixture": null
+                }
+              },
+              {
+                "name": "window_dev",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "float": 2
+                    }
+                  },
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/ta.ohlc_with_bollinger_bands",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "61": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "window",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "int": "12"
+                    }
+                  },
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/ta.exponential_moving_avg",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 45,
+            "slotKey": "id"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 44,
+            "slotKey": "from_date"
+          },
+          "target": {
+            "nodeId": 45,
+            "slotKey": "start_date"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 44,
+            "slotKey": "to_date"
+          },
+          "target": {
+            "nodeId": 45,
+            "slotKey": "end_date"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 45,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 46,
+            "slotKey": "ts"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 46,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 5,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 45,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 47,
+            "slotKey": "ts"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 47,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 7,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 45,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 48,
+            "slotKey": "ts"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 48,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 9,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 45,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 49,
+            "slotKey": "ts"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 49,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 11,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 45,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 50,
+            "slotKey": "ts"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 50,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 13,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 45,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 51,
+            "slotKey": "ts"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 51,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 19,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 45,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 52,
+            "slotKey": "ts"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 52,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 43,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 45,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 53,
+            "slotKey": "ts"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 53,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 42,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 45,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 54,
+            "slotKey": "ts"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 54,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 27,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 45,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 55,
+            "slotKey": "ts"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 55,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 32,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 45,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 56,
+            "slotKey": "ts"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 56,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 33,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 45,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 57,
+            "slotKey": "ts"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 57,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 34,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 45,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 58,
+            "slotKey": "ts"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 58,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 35,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 45,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 59,
+            "slotKey": "ts"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 59,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 37,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 45,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 60,
+            "slotKey": "ts"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 60,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 39,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 45,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 61,
+            "slotKey": "ts"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 61,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 41,
+            "slotKey": ""
+          }
+        }
+      ],
+      "outputSlotAliases": {}
+    },
+    "inputPanel": {
+      "inputWidgets": [
+        {
+          "widget": {
+            "id": 1,
+            "widgetSubtype": "Text Input",
+            "templateId": "",
+            "jsonSettings": {
+              "CSS": ""
+            },
+            "customCss": "",
+            "label": "Ticker"
+          }
+        },
+        {
+          "widget": {
+            "id": 44,
+            "widgetSubtype": "Date Range",
+            "templateId": "",
+            "jsonSettings": {
+              "CSS": ""
+            },
+            "customCss": "",
+            "label": "Date Range"
+          }
+        }
+      ],
+      "mergeInputsWithParent": false
+    },
+    "tabs": [
+      {
+        "name": "Tab 1",
+        "description": "",
+        "inputPanel": {
+          "inputWidgets": [],
+          "mergeInputsWithParent": false
+        },
+        "outputPanels": [
+          {
+            "title": "Analyis of Volume",
+            "description": "",
+            "collapsible": true,
+            "inputPanel": {
+              "inputWidgets": [],
+              "mergeInputsWithParent": false
+            },
+            "visualizationWidgets": [
+              {
+                "widget": {
+                  "id": 5,
+                  "widgetSubtype": "Line Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "ChartType": "line",
+                    "Config": "{\"yAxis\":{\"title\":{\"text\":\"\"}}}",
+                    "Id Regex": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+                    "Legend Format": "{symbol}{.field}"
+                  },
+                  "customCss": "",
+                  "label": "Money Flow Index"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 7,
+                  "widgetSubtype": "Line Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "ChartType": "line",
+                    "Config": "{\"yAxis\":{\"title\":{\"text\":\"\"}}}",
+                    "Id Regex": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+                    "Legend Format": "{symbol}{.field}"
+                  },
+                  "customCss": "",
+                  "label": "On Balance Volume"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 0,
+                    "column": 4,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 4,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 4,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 9,
+                  "widgetSubtype": "Line Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "ChartType": "line",
+                    "Config": "{\"yAxis\":{\"title\":{\"text\":\"\"}}}",
+                    "Id Regex": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+                    "Legend Format": "{symbol}{.field}"
+                  },
+                  "customCss": "",
+                  "label": "Force Index"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 8,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 8,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 8,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 8,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 11,
+                  "widgetSubtype": "Line Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "ChartType": "line",
+                    "Config": "{\"yAxis\":{\"title\":{\"text\":\"\"}}}",
+                    "Id Regex": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+                    "Legend Format": "{symbol}{.field}"
+                  },
+                  "customCss": "",
+                  "label": "Volume Price Trend"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 12,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 12,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 4,
+                    "column": 4,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 12,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "title": "Analysis of Volatility",
+            "description": "",
+            "collapsible": true,
+            "inputPanel": {
+              "inputWidgets": [],
+              "mergeInputsWithParent": false
+            },
+            "visualizationWidgets": [
+              {
+                "widget": {
+                  "id": 13,
+                  "widgetSubtype": "Line Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "ChartType": "line",
+                    "Config": "{\"yAxis\":{\"title\":{\"text\":\"\"}}}",
+                    "Id Regex": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+                    "Legend Format": "{symbol}{.field}"
+                  },
+                  "customCss": "",
+                  "label": "Average True Range"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 5,
+                    "height": 5,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 19,
+                  "widgetSubtype": "Line Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "ChartType": "line",
+                    "Config": "{\"yAxis\":{\"title\":{\"text\":\"\"}}}",
+                    "Id Regex": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+                    "Legend Format": "{symbol}{.field}"
+                  },
+                  "customCss": "",
+                  "label": "Ulcer Index"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 11,
+                    "width": 5,
+                    "height": 5,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 39,
+                  "widgetSubtype": "Stock Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "Additional Lines": ["BB High", "BB Low"],
+                    "CSS": "",
+                    "Close Field": "close",
+                    "Config": "{\"yAxis\":{\"title\":{\"text\":\"\"}}}",
+                    "High Field": "high",
+                    "ID Column Regexp": "^(?<symbol>.*)\\.(?<field>.*)$",
+                    "Low Field": "low",
+                    "Open Field": "open",
+                    "Specific Series": ["0"]
+                  },
+                  "customCss": "",
+                  "label": "Bollinger Bands"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 8,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 5,
+                    "width": 6,
+                    "height": 5,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "title": "Analysis of Trend",
+            "description": "",
+            "collapsible": true,
+            "inputPanel": {
+              "inputWidgets": [],
+              "mergeInputsWithParent": false
+            },
+            "visualizationWidgets": [
+              {
+                "widget": {
+                  "id": 27,
+                  "widgetSubtype": "Line Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "ChartType": "line",
+                    "Config": "{\"yAxis\":{\"title\":{\"text\":\"\"}}}",
+                    "Id Regex": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+                    "Legend Format": "{symbol}{.field}"
+                  },
+                  "customCss": "",
+                  "label": "ADX"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 12,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 41,
+                  "widgetSubtype": "Stock Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "Additional Lines": ["EMA"],
+                    "CSS": "",
+                    "Close Field": "close",
+                    "Config": "{\"yAxis\":{\"title\":{\"text\":\"\"}}}",
+                    "High Field": "high",
+                    "ID Column Regexp": "^(?<symbol>.*)\\.(?<field>.*)$",
+                    "Low Field": "low",
+                    "Open Field": "open",
+                    "Specific Series": ["0"]
+                  },
+                  "customCss": "",
+                  "label": "Exponential Moving Avg"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 0,
+                    "column": 4,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 4,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 8,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 42,
+                  "widgetSubtype": "Stock Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "Additional Lines": ["SMA"],
+                    "CSS": "",
+                    "Close Field": "close",
+                    "Config": "{\"yAxis\":{\"title\":{\"text\":\"\"}}}",
+                    "High Field": "high",
+                    "ID Column Regexp": "^(?<symbol>.*)\\.(?<field>.*)$",
+                    "Low Field": "low",
+                    "Open Field": "open",
+                    "Specific Series": ["0"]
+                  },
+                  "customCss": "",
+                  "label": "Simple Moving Avg"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 8,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 8,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 8,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 4,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 43,
+                  "widgetSubtype": "Stock Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "Additional Lines": ["MACD"],
+                    "CSS": "",
+                    "Close Field": "close",
+                    "Config": "{\"xAxis\":{\"crosshair\":{\"snap\":\"true\"}}, \"tooltip\": {\"shared\":\"true\"}, \"yAxis\":[{\"offset\":\"0\",\"height\": \"74%\", \"title\":{\"text\":\"Price Data\"}},{\"offset\":\"0\",\"top\": \"80%\", \"height\":\"20%\", \"title\":{\"text\":\"MACD\"}}] }",
+                    "High Field": "high",
+                    "ID Column Regexp": "^(?<symbol>.*)\\.(?<field>.*)$",
+                    "Low Field": "low",
+                    "Open Field": "open",
+                    "Specific Series": ["0"]
+                  },
+                  "customCss": "",
+                  "label": "MACD"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 12,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 12,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 4,
+                    "column": 4,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "title": "Analysis of Momentum",
+            "description": "",
+            "collapsible": true,
+            "inputPanel": {
+              "inputWidgets": [],
+              "mergeInputsWithParent": false
+            },
+            "visualizationWidgets": [
+              {
+                "widget": {
+                  "id": 32,
+                  "widgetSubtype": "Line Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "ChartType": "line",
+                    "Config": "{\"yAxis\":{\"title\":{\"text\":\"\"}}}",
+                    "Id Regex": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+                    "Legend Format": "{symbol}{.field}"
+                  },
+                  "customCss": "",
+                  "label": "RSI"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 5,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 33,
+                  "widgetSubtype": "Line Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "ChartType": "line",
+                    "Config": "{\"yAxis\":{\"title\":{\"text\":\"\"}}}",
+                    "Id Regex": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+                    "Legend Format": "{symbol}{.field}"
+                  },
+                  "customCss": "",
+                  "label": "True Strength Index"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 0,
+                    "column": 4,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 4,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 5,
+                    "width": 5,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 34,
+                  "widgetSubtype": "Line Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "ChartType": "line",
+                    "Config": "{\"yAxis\":{\"title\":{\"text\":\"\"}}}",
+                    "Id Regex": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+                    "Legend Format": "{symbol}{.field}"
+                  },
+                  "customCss": "",
+                  "label": "Stochiastic RSI"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 8,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 8,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 8,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 10,
+                    "width": 5,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 35,
+                  "widgetSubtype": "Line Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "ChartType": "line",
+                    "Config": "{\"yAxis\":{\"title\":{\"text\":\"\"}}}",
+                    "Id Regex": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+                    "Legend Format": "{symbol}{.field}"
+                  },
+                  "customCss": "",
+                  "label": "Rate of Change"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 12,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 12,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 4,
+                    "column": 4,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 4,
+                    "column": 7,
+                    "width": 8,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 37,
+                  "widgetSubtype": "Line Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "ChartType": "line",
+                    "Config": "{\"yAxis\":{\"title\":{\"text\":\"\"}}}",
+                    "Id Regex": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+                    "Legend Format": "{symbol}{.field}"
+                  },
+                  "customCss": "",
+                  "label": "DeM"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 16,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 16,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 8,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 4,
+                    "column": 4,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 7,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "layoutModes": null,
+      "customCss": "",
+      "refreshOnInputChange": true,
+      "automaticRefreshTimeout": 0
+    },
+    "defaultValues": {
+      "1": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "scalar": {
+                "string": "ETH-USD"
+              }
+            }
+          }
+        ]
+      },
+      "44": {
+        "items": [
+          {
+            "name": "from_date",
+            "value": {
+              "scalar": {
+                "timestamp": "2023-10-01T17:35:09.124Z"
+              }
+            }
+          },
+          {
+            "name": "to_date",
+            "value": {
+              "scalar": {
+                "timestamp": "2024-10-01T17:35:09.124Z"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "tags": []
+}

@@ -1,0 +1,11 @@
+{
+  "function_code": {
+    "code": { "source": "88.req.echo.py" },
+    "function_id": "_private/org.test.exception",
+    "runtime_env_id": {
+      "org": "test",
+      "bucket": "shared",
+      "name": "examples"
+    }
+  }
+}

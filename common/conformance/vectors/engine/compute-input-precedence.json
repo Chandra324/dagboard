@@ -1,0 +1,276 @@
+{
+  "about": "Fixture, then arc, then default",
+  "method": "mq.dag.DagService/Compute",
+  "bricks": {
+    "f/prec": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "a",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              },
+              "defaultValue": {
+                "scalar": {
+                  "float": 1
+                }
+              }
+            }
+          },
+          {
+            "name": "b",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              },
+              "defaultValue": {
+                "scalar": {
+                  "float": 2
+                }
+              }
+            }
+          },
+          {
+            "name": "c",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              },
+              "defaultValue": {
+                "scalar": {
+                  "float": 3
+                }
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "a",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          }
+        ]
+      },
+      "result": {
+        "echo": true
+      }
+    }
+  },
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "a",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              },
+              {
+                "name": "b",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "functionId": "f/prec",
+            "inputs": [
+              {
+                "name": "a",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  },
+                  "fixture": {
+                    "scalar": {
+                      "float": 10
+                    }
+                  }
+                }
+              },
+              {
+                "name": "b",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              },
+              {
+                "name": "c",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "a",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "a"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "a"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "b"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "b"
+          }
+        }
+      ]
+    },
+    "outputFixtures": {
+      "1": {
+        "items": [
+          {
+            "name": "a",
+            "value": {
+              "scalar": {
+                "float": 20
+              }
+            }
+          },
+          {
+            "name": "b",
+            "value": {
+              "scalar": {
+                "float": 30
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "a",
+                  "value": {
+                    "scalar": {
+                      "float": 20
+                    }
+                  }
+                },
+                {
+                  "name": "b",
+                  "value": {
+                    "scalar": {
+                      "float": 30
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "id": 2,
+            "inputs": {
+              "items": [
+                {
+                  "name": "a",
+                  "value": {
+                    "scalar": {
+                      "float": 10
+                    }
+                  }
+                },
+                {
+                  "name": "b",
+                  "value": {
+                    "scalar": {
+                      "float": 30
+                    }
+                  }
+                },
+                {
+                  "name": "c",
+                  "value": {
+                    "scalar": {
+                      "float": 3
+                    }
+                  }
+                }
+              ]
+            },
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "a",
+                  "value": {
+                    "scalar": {
+                      "float": 10
+                    }
+                  }
+                },
+                {
+                  "name": "b",
+                  "value": {
+                    "scalar": {
+                      "float": 30
+                    }
+                  }
+                },
+                {
+                  "name": "c",
+                  "value": {
+                    "scalar": {
+                      "float": 3
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@microquant/workspace",
+  "private": true,
+  "type": "module",
+  "description": "Shared TypeScript, ESLint and Vitest config for the workspace packages, and the checks that keep enterprise code out of common/ and singleuser/.",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "node typecheck.mjs"
+  }
+}

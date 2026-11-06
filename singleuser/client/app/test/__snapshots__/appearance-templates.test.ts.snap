@@ -1,0 +1,208 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`blackColor: theme.black 1`] = `"#10212A"`;
+
+exports[`candleColors: dashboard-theme.plotOptions.candlestick.color 1`] = `"#D9822B"`;
+
+exports[`candleColors: dashboard-theme.plotOptions.candlestick.lineColor 1`] = `"#D9822B"`;
+
+exports[`candleColors: dashboard-theme.plotOptions.candlestick.upColor 1`] = `"#1F7A7F"`;
+
+exports[`candleColors: dashboard-theme.plotOptions.candlestick.upLineColor 1`] = `"#1F7A7F"`;
+
+exports[`darkBgColor: theme.colors.dark 1`] = `
+[
+  "#bacad2",
+  "#a5bac5",
+  "#64889a",
+  "#506d7c",
+  "#32434d",
+  "#2c3c44",
+  "#222e34",
+  "#1a2328",
+  "#161e22",
+  "#0d1215",
+]
+`;
+
+exports[`darkBorderColor: resolver.dark.--mantine-color-default-border 1`] = `"#2E3E46"`;
+
+exports[`darkButtonColor: resolver.dark.--mantine-color-ink-filled 1`] = `"#1F7A7F"`;
+
+exports[`darkButtonColor: resolver.dark.--mantine-color-ink-filled-hover 1`] = `"color-mix(in srgb, #1F7A7F, black 15%)"`;
+
+exports[`darkHeaderBackgroundColor: resolver.dark.--mantine-color-header-background 1`] = `"#1A2328"`;
+
+exports[`darkModeTextColor: resolver.dark.--mantine-color-text 1`] = `"#DCE4E6"`;
+
+exports[`darkSecondaryTextColor: resolver.dark.--mantine-color-dimmed 1`] = `"#93A4AA"`;
+
+exports[`dashboardTags: homepage.dashboardTags 1`] = `"chips"`;
+
+exports[`fontFamily: theme.fontFamily 1`] = `"Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji"`;
+
+exports[`fontScale: theme.fontSizes.lg 1`] = `"1.125rem"`;
+
+exports[`fontScale: theme.fontSizes.md 1`] = `"1rem"`;
+
+exports[`fontScale: theme.fontSizes.sm 1`] = `"0.875rem"`;
+
+exports[`fontScale: theme.fontSizes.xl 1`] = `"1.25rem"`;
+
+exports[`fontScale: theme.fontSizes.xs 1`] = `"0.75rem"`;
+
+exports[`graphColors: dashboard-theme.colors 1`] = `
+[
+  "#2F8F94",
+  "#D9822B",
+  "#5D7CC4",
+  "#B85C82",
+  "#5FB3B7",
+  "#E5A04A",
+  "#98AEDE",
+  "#155E62",
+  "#9A5B0C",
+  "#3D5A9E",
+]
+`;
+
+exports[`graphHighMidLowColors: dashboard-theme.colorAxis.maxColor 1`] = `"#8B0000"`;
+
+exports[`graphHighMidLowColors: dashboard-theme.colorAxis.minColor 1`] = `"#228BE6"`;
+
+exports[`graphHighMidLowColors: dashboard-theme.colorAxis.stops 1`] = `
+[
+  [
+    0,
+    "#228BE6",
+  ],
+  [
+    0.5,
+    "#FFFFFF",
+  ],
+  [
+    1,
+    "#8B0000",
+  ],
+]
+`;
+
+exports[`headingFontFamily: theme.headings.fontFamily 1`] = `"Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji"`;
+
+exports[`headingFontScale: theme.headings.sizes.h1.fontSize 1`] = `"2.125rem"`;
+
+exports[`headingFontScale: theme.headings.sizes.h1.lineHeight 1`] = `1.3`;
+
+exports[`headingFontScale: theme.headings.sizes.h2.fontSize 1`] = `"1.625rem"`;
+
+exports[`headingFontScale: theme.headings.sizes.h2.lineHeight 1`] = `1.35`;
+
+exports[`headingFontScale: theme.headings.sizes.h3.fontSize 1`] = `"1.375rem"`;
+
+exports[`headingFontScale: theme.headings.sizes.h3.lineHeight 1`] = `1.4`;
+
+exports[`headingFontScale: theme.headings.sizes.h4.fontSize 1`] = `"1.125rem"`;
+
+exports[`headingFontScale: theme.headings.sizes.h4.lineHeight 1`] = `1.45`;
+
+exports[`headingFontScale: theme.headings.sizes.h5.fontSize 1`] = `"1rem"`;
+
+exports[`headingFontScale: theme.headings.sizes.h5.lineHeight 1`] = `1.5`;
+
+exports[`headingFontScale: theme.headings.sizes.h6.fontSize 1`] = `"0.875rem"`;
+
+exports[`headingFontScale: theme.headings.sizes.h6.lineHeight 1`] = `1.5`;
+
+exports[`lightBorderColor: resolver.light.--mantine-color-default-border 1`] = `"#DCE4E6"`;
+
+exports[`lightButtonColor: resolver.light.--mantine-color-ink-filled 1`] = `"#10212A"`;
+
+exports[`lightButtonColor: resolver.light.--mantine-color-ink-filled-hover 1`] = `"color-mix(in srgb, #10212A, white 15%)"`;
+
+exports[`lightButtonColor: theme.colors.ink 1`] = `
+[
+  "#eaf3f8",
+  "#e1eef5",
+  "#d7e8f1",
+  "#c8dfec",
+  "#b4d4e4",
+  "#88b8d2",
+  "#5495b8",
+  "#295167",
+  "#1c3948",
+  "#10212a",
+]
+`;
+
+exports[`lightButtonColor: theme.components.Button.defaultProps.color 1`] = `"ink"`;
+
+exports[`lightHeaderBackgroundColor: resolver.light.--mantine-color-header-background 1`] = `"#ffffff"`;
+
+exports[`lightSecondaryTextColor: resolver.light.--mantine-color-dimmed 1`] = `"#55676E"`;
+
+exports[`monoFontFamily: theme.fontFamilyMonospace 1`] = `"Geist Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace"`;
+
+exports[`primaryColor: theme.colors.customPrimary 1`] = `
+[
+  "#e6fdfd",
+  "#daf2f4",
+  "#b7e0e5",
+  "#92cfd3",
+  "#72c0c6",
+  "#5eb7bd",
+  "#51b3b9",
+  "#3f9ea3",
+  "#338c92",
+  "#1f7a7f",
+]
+`;
+
+exports[`primaryShadeDark: theme.primaryShade.dark 1`] = `9`;
+
+exports[`primaryShadeLight: theme.primaryShade.light 1`] = `9`;
+
+exports[`radiusScale: theme.components.Card.defaultProps.radius 1`] = `"lg"`;
+
+exports[`radiusScale: theme.components.Checkbox.defaultProps.radius 1`] = `"sm"`;
+
+exports[`radiusScale: theme.components.Modal.defaultProps.radius 1`] = `"xl"`;
+
+exports[`radiusScale: theme.defaultRadius 1`] = `"md"`;
+
+exports[`radiusScale: theme.radius.lg 1`] = `"0.9000000000000001rem"`;
+
+exports[`radiusScale: theme.radius.md 1`] = `"0.6000000000000001rem"`;
+
+exports[`radiusScale: theme.radius.sm 1`] = `"0.30000000000000004rem"`;
+
+exports[`radiusScale: theme.radius.xl 1`] = `"1.2000000000000002rem"`;
+
+exports[`radiusScale: theme.radius.xs 1`] = `"0.15000000000000002rem"`;
+
+exports[`shadowScale: theme.shadows.lg 1`] = `"0 0.0625rem 0.1875rem rgba(16, 33, 42, 0.05), rgba(16, 33, 42, 0.05) 0 1.75rem 1.4375rem -0.4375rem, rgba(16, 33, 42, 0.04) 0 0.75rem 0.75rem -0.4375rem"`;
+
+exports[`shadowScale: theme.shadows.md 1`] = `"0 0.0625rem 0.1875rem rgba(16, 33, 42, 0.05), rgba(16, 33, 42, 0.05) 0 1.25rem 1.5625rem -0.3125rem, rgba(16, 33, 42, 0.04) 0 0.625rem 0.625rem -0.3125rem"`;
+
+exports[`shadowScale: theme.shadows.sm 1`] = `"0 0.0625rem 0.1875rem rgba(16, 33, 42, 0.05), rgba(16, 33, 42, 0.05) 0 0.625rem 0.9375rem -0.3125rem, rgba(16, 33, 42, 0.04) 0 0.4375rem 0.4375rem -0.3125rem"`;
+
+exports[`shadowScale: theme.shadows.xl 1`] = `"0 0.0625rem 0.1875rem rgba(16, 33, 42, 0.05), rgba(16, 33, 42, 0.05) 0 2.25rem 1.75rem -0.4375rem, rgba(16, 33, 42, 0.04) 0 1.0625rem 1.0625rem -0.4375rem"`;
+
+exports[`shadowScale: theme.shadows.xs 1`] = `"0 0.0625rem 0.1875rem rgba(16, 33, 42, 0.05), 0 0.0625rem 0.125rem rgba(16, 33, 42, 0.1)"`;
+
+exports[`showBorders: theme.other.showBorders 1`] = `true`;
+
+exports[`showDashboardCardDescriptions: homepage.showDashboardCardDescriptions 1`] = `true`;
+
+exports[`showShadows: theme.other.showShadows 1`] = `true`;
+
+exports[`spacingScale: theme.spacing.lg 1`] = `"1.1rem"`;
+
+exports[`spacingScale: theme.spacing.md 1`] = `"0.9rem"`;
+
+exports[`spacingScale: theme.spacing.sm 1`] = `"0.75rem"`;
+
+exports[`spacingScale: theme.spacing.xl 1`] = `"1.25rem"`;
+
+exports[`spacingScale: theme.spacing.xs 1`] = `"0.625rem"`;
+
+exports[`whiteColor: theme.white 1`] = `"#ffffff"`;

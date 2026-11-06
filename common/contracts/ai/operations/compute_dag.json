@@ -1,0 +1,107 @@
+{
+  "$comment": "AI operation: see common/contracts/ai/README.md for the format.",
+  "name": "compute_dag",
+  "title": "Compute a dagboard",
+  "description": "Compute a dagboard's DAG with its default values, and return every node's results or error. Use this after validate_dagboard to prove that a dagboard works: every node should have results, and each visualization widget's inputs should hold data. Pass the complete dagboard JSON; to try other input values, change its defaultValues. It runs every brick in the DAG, which may call outside services, but saves nothing.",
+  "writes": false,
+  "gatewayMethods": [
+    "mq.dag.DagService/Compute"
+  ],
+  "implementation": "Parse dagboard_json as an mq.dagboard.Dagboard, ignoring unknown fields, and request {dag: <its dag>, outputFixtures: <its defaultValues>}. Read the function nodes' ids as functions' refs (Refs in README.md).",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "dagboard_json": {
+        "type": "string",
+        "description": "The complete mq.dagboard.Dagboard as protobuf JSON, as the Dagboards instructions describe."
+      }
+    },
+    "required": [
+      "dagboard_json"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "description": "mq.dag.DagResults. Results arrive in completion order.",
+    "properties": {
+      "results": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "description": "mq.dag.NodeResults: results, or error when the node failed.",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "description": "The node ID."
+            },
+            "inputs": {
+              "type": "object",
+              "description": "mq.wire_types.ValueMap.",
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "object",
+                        "description": "mq.wire_types.Value: exactly one of scalar, series, multimap, dataframe, error or none."
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "results": {
+              "type": "object",
+              "description": "mq.wire_types.ValueMap.",
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "object",
+                        "description": "mq.wire_types.Value: exactly one of scalar, series, multimap, dataframe, error or none."
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "error": {
+              "type": "object",
+              "description": "mq.wire_types.Error.",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "details": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "For a brick that raised, stacktrace holds the trace."
+                }
+              }
+            }
+          }
+        }
+      },
+      "computationUuid": {
+        "type": "string"
+      }
+    }
+  }
+}

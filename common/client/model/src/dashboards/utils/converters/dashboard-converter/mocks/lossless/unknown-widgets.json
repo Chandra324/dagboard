@@ -1,0 +1,329 @@
+{
+  "dag": {
+    "nodes": {
+      "1": {
+        "widget": {
+          "outputs": [
+            {
+              "name": "color",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "2": {
+        "function": {
+          "functionId": "test.shared/examples/concat",
+          "inputs": [
+            {
+              "name": "text",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            },
+            {
+              "name": "suffix",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "name": "",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "3": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "flows",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "name": "selected",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "4": {
+        "widget": {
+          "outputs": [
+            {
+              "name": "",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "5": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "arcs": [
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": "color"
+        },
+        "target": {
+          "nodeId": 2,
+          "slotKey": "text"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 4,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 2,
+          "slotKey": "suffix"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 2,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 3,
+          "slotKey": "flows"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 3,
+          "slotKey": "selected"
+        },
+        "target": {
+          "nodeId": 5,
+          "slotKey": ""
+        }
+      }
+    ]
+  },
+  "inputPanel": {
+    "inputWidgets": [
+      {
+        "widget": {
+          "id": 1,
+          "label": "Colour",
+          "widgetSubtype": "Color Picker",
+          "jsonSettings": {
+            "Palette": "pastel",
+            "Alpha": true
+          },
+          "templateId": "color-picker-template",
+          "customCss": ".color-picker { width: 8rem; }"
+        }
+      }
+    ]
+  },
+  "tabs": [
+    {
+      "name": "Flows",
+      "outputPanels": [
+        {
+          "title": "Flows",
+          "inputPanel": {
+            "inputWidgets": [
+              {
+                "widget": {
+                  "id": 4,
+                  "label": "Suffix",
+                  "widgetSubtype": "Emoji Picker",
+                  "jsonSettings": {
+                    "Set": "animals"
+                  }
+                }
+              }
+            ]
+          },
+          "visualizationWidgets": [
+            {
+              "widget": {
+                "id": 3,
+                "label": "Where it goes",
+                "widgetSubtype": "Sankey Chart",
+                "jsonSettings": {
+                  "Orientation": "vertical",
+                  "Links": {
+                    "opacity": 0.5
+                  }
+                },
+                "templateId": "sankey-template",
+                "customCss": ".sankey { color: teal; }"
+              },
+              "layoutByLayoutmode": {
+                "1": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 8,
+                  "height": 3
+                },
+                "2": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 8,
+                  "height": 3
+                },
+                "3": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 8,
+                  "height": 3
+                },
+                "4": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 8,
+                  "height": 3
+                },
+                "5": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 8,
+                  "height": 3
+                },
+                "6": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 8,
+                  "height": 3
+                }
+              }
+            },
+            {
+              "widget": {
+                "id": 5,
+                "label": "Selected",
+                "widgetSubtype": "Text Output",
+                "jsonSettings": {
+                  "CSS": ""
+                }
+              },
+              "layoutByLayoutmode": {
+                "1": {
+                  "column": 8,
+                  "row": 0,
+                  "width": 4,
+                  "height": 3
+                },
+                "2": {
+                  "column": 8,
+                  "row": 0,
+                  "width": 4,
+                  "height": 3
+                },
+                "3": {
+                  "column": 8,
+                  "row": 0,
+                  "width": 4,
+                  "height": 3
+                },
+                "4": {
+                  "column": 8,
+                  "row": 0,
+                  "width": 4,
+                  "height": 3
+                },
+                "5": {
+                  "column": 8,
+                  "row": 0,
+                  "width": 4,
+                  "height": 3
+                },
+                "6": {
+                  "column": 8,
+                  "row": 0,
+                  "width": 4,
+                  "height": 3
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "defaultValues": {
+    "1": {
+      "items": [
+        {
+          "name": "color",
+          "value": {
+            "scalar": {
+              "string": "red"
+            }
+          }
+        }
+      ]
+    },
+    "3": {
+      "items": [
+        {
+          "name": "selected",
+          "value": {
+            "scalar": {
+              "string": "north"
+            }
+          }
+        }
+      ]
+    },
+    "4": {
+      "items": [
+        {
+          "name": "",
+          "value": {
+            "scalar": {
+              "string": "!"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>dagboard.ai</title>
+    <meta
+      name="description"
+      content="dagboard.ai: dagboards and Python Logic Bricks that run in your browser, with no account and no server."
+    />
+    <link rel="icon" href="/favicon-dark.ico" />
+    <style>
+      /* The page's background from the first paint: the system's scheme's, then the scheme's that
+         Mantine shows once it has set it, so a dark page never flashes white */
+      .init {
+        background-color: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        .init {
+          background-color: #1a2328;
+        }
+      }
+      :root[data-mantine-color-scheme] .init {
+        background-color: var(--mantine-color-body);
+      }
+    </style>
+    <script type="module" src="/src/init.ts"></script>
+  </head>
+  <body style="overflow: hidden" class="init">
+    <!-- the first visit's home (vite/prerender-home.ts) -->
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

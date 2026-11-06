@@ -1,0 +1,290 @@
+{
+  "about": "A node with fixtures both by id and by alias. dagger's answer varies from run to run (Q-alias): in some runs it loses the alias values, and the child gets MISSING_PARENT_OUTPUT. Pins a likely dagger bug",
+  "tags": [
+    "Q-alias"
+  ],
+  "method": "mq.dag.DagService/Compute",
+  "bricks": {
+    "f/two": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "a",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              }
+            }
+          },
+          {
+            "name": "b",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "a",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          },
+          {
+            "name": "b",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          }
+        ]
+      },
+      "result": {
+        "echo": true
+      }
+    }
+  },
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "a",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              },
+              {
+                "name": "b",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "functionId": "f/two",
+            "inputs": [
+              {
+                "name": "a",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              },
+              {
+                "name": "b",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "a",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              },
+              {
+                "name": "b",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "a"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "a"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "b"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "b"
+          }
+        }
+      ],
+      "outputSlotAliases": {
+        "bee": {
+          "nodeId": 1,
+          "slotKey": "b"
+        }
+      }
+    },
+    "outputFixtures": {
+      "1": {
+        "items": [
+          {
+            "name": "a",
+            "value": {
+              "scalar": {
+                "float": 1
+              }
+            }
+          }
+        ]
+      },
+      "-1": {
+        "items": [
+          {
+            "name": "bee",
+            "value": {
+              "scalar": {
+                "float": 2
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "a",
+                  "value": {
+                    "scalar": {
+                      "float": 1
+                    }
+                  }
+                },
+                {
+                  "name": "b",
+                  "value": {
+                    "scalar": {
+                      "float": 2
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "id": 2,
+            "inputs": {
+              "items": [
+                {
+                  "name": "a",
+                  "value": {
+                    "scalar": {
+                      "float": 1
+                    }
+                  }
+                },
+                {
+                  "name": "b",
+                  "value": {
+                    "scalar": {
+                      "float": 2
+                    }
+                  }
+                }
+              ]
+            },
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "a",
+                  "value": {
+                    "scalar": {
+                      "float": 1
+                    }
+                  }
+                },
+                {
+                  "name": "b",
+                  "value": {
+                    "scalar": {
+                      "float": 2
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          }
+        ]
+      }
+    },
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "a",
+                  "value": {
+                    "scalar": {
+                      "float": 1
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "error": {
+              "code": "MISSING_PARENT_OUTPUT",
+              "details": {
+                "input_key": "b",
+                "source": "1",
+                "source_key": "b"
+              },
+              "message": ""
+            },
+            "id": 2,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

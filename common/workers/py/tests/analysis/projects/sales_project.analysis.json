@@ -1,0 +1,223 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "name": "sales_project.zip",
+    "size": 6329,
+    "sha256": "395081849185739f9b1fee389d3fdbee6ffe93076f9a05b54606c15dfdd0f250",
+    "files": 9,
+    "unpacked": 4019
+  },
+  "root": "sales_project/",
+  "files": [
+    {
+      "path": "sales_project/README.md",
+      "kind": "text",
+      "size": 160,
+      "title": "Weekly sales",
+      "entry": false,
+      "test": false,
+      "imports": [],
+      "importedBy": [],
+      "packages": [],
+      "reads": [],
+      "dataFile": null,
+      "issue": null
+    },
+    {
+      "path": "sales_project/data/orders.csv",
+      "kind": "data",
+      "size": 263,
+      "title": null,
+      "entry": false,
+      "test": false,
+      "imports": [],
+      "importedBy": [],
+      "packages": [],
+      "reads": [],
+      "dataFile": "sales_project/data/orders.csv",
+      "issue": null
+    },
+    {
+      "path": "sales_project/report.ipynb",
+      "kind": "notebook",
+      "size": 1669,
+      "title": "Weekly sales report",
+      "entry": true,
+      "test": false,
+      "imports": [
+        "sales_project/sales/metrics.py"
+      ],
+      "importedBy": [],
+      "packages": [
+        "matplotlib",
+        "pandas"
+      ],
+      "reads": [
+        "sales_project/data/orders.csv"
+      ],
+      "dataFile": null,
+      "issue": null
+    },
+    {
+      "path": "sales_project/requirements.txt",
+      "kind": "text",
+      "size": 64,
+      "title": null,
+      "entry": false,
+      "test": false,
+      "imports": [],
+      "importedBy": [],
+      "packages": [],
+      "reads": [],
+      "dataFile": null,
+      "issue": null
+    },
+    {
+      "path": "sales_project/run_report.py",
+      "kind": "module",
+      "size": 594,
+      "title": "Prints a region's weekly revenue and its growth.",
+      "entry": true,
+      "test": false,
+      "imports": [
+        "sales_project/sales/metrics.py"
+      ],
+      "importedBy": [],
+      "packages": [
+        "pandas"
+      ],
+      "reads": [
+        "sales_project/data/orders.csv"
+      ],
+      "dataFile": null,
+      "issue": null
+    },
+    {
+      "path": "sales_project/sales/__init__.py",
+      "kind": "module",
+      "size": 59,
+      "title": "Sales: cleaning the orders, and their weekly totals.",
+      "entry": false,
+      "test": false,
+      "imports": [],
+      "importedBy": [],
+      "packages": [],
+      "reads": [],
+      "dataFile": null,
+      "issue": null
+    },
+    {
+      "path": "sales_project/sales/clean.py",
+      "kind": "module",
+      "size": 353,
+      "title": "Cleaning the orders.",
+      "entry": false,
+      "test": false,
+      "imports": [],
+      "importedBy": [
+        "sales_project/sales/metrics.py"
+      ],
+      "packages": [
+        "pandas"
+      ],
+      "reads": [],
+      "dataFile": null,
+      "issue": null
+    },
+    {
+      "path": "sales_project/sales/metrics.py",
+      "kind": "module",
+      "size": 559,
+      "title": "Weekly totals of the orders, and their growth.",
+      "entry": false,
+      "test": false,
+      "imports": [
+        "sales_project/sales/clean.py"
+      ],
+      "importedBy": [
+        "sales_project/report.ipynb",
+        "sales_project/run_report.py",
+        "sales_project/tests/check_metrics.py"
+      ],
+      "packages": [
+        "numpy",
+        "pandas"
+      ],
+      "reads": [],
+      "dataFile": null,
+      "issue": null
+    },
+    {
+      "path": "sales_project/tests/check_metrics.py",
+      "kind": "module",
+      "size": 298,
+      "title": null,
+      "entry": false,
+      "test": true,
+      "imports": [
+        "sales_project/sales/metrics.py"
+      ],
+      "importedBy": [],
+      "packages": [
+        "pandas"
+      ],
+      "reads": [],
+      "dataFile": null,
+      "issue": null
+    }
+  ],
+  "packages": [
+    "matplotlib",
+    "numpy",
+    "pandas"
+  ],
+  "requirements": [
+    {
+      "file": "sales_project/requirements.txt",
+      "name": "pandas",
+      "spec": "pandas>=2.0"
+    },
+    {
+      "file": "sales_project/requirements.txt",
+      "name": "numpy",
+      "spec": "numpy"
+    },
+    {
+      "file": "sales_project/requirements.txt",
+      "name": "matplotlib",
+      "spec": "matplotlib==3.9.2"
+    }
+  ],
+  "skipped": [
+    {
+      "path": "__MACOSX/",
+      "reason": "generated",
+      "files": 1
+    },
+    {
+      "path": "sales_project/.env",
+      "reason": "hidden",
+      "files": 1
+    },
+    {
+      "path": "sales_project/.git/",
+      "reason": "hidden",
+      "files": 2
+    },
+    {
+      "path": "sales_project/.ipynb_checkpoints/",
+      "reason": "hidden",
+      "files": 1
+    },
+    {
+      "path": "sales_project/.venv/",
+      "reason": "hidden",
+      "files": 1
+    },
+    {
+      "path": "sales_project/sales/__pycache__/",
+      "reason": "generated",
+      "files": 1
+    }
+  ]
+}

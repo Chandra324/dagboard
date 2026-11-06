@@ -1,0 +1,23 @@
+{
+  "name": "@microquant/site",
+  "private": true,
+  "type": "module",
+  "description": "The dagboard.ai website's pages, which the app's release holds: the docs, the sample gallery, and the legal pages, which show microQuant's Termly documents, as static HTML whose only script, in a build that counts page views, is its own analytics file, built with Vite.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "node ../../common/workspace/typecheck.mjs"
+  },
+  "devDependencies": {
+    "@microquant/app": "*",
+    "@microquant/contracts": "*",
+    "@microquant/samples": "*",
+    "@microquant/workspace": "*",
+    "@plausible-analytics/tracker": "0.4.7",
+    "jsdom": "26.1.0",
+    "vite": "8.3.5"
+  }
+}

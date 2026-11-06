@@ -1,0 +1,21 @@
+{
+  "bucket": {
+    "name": "_private",
+    "objectType": "mq.settings.UserSettings",
+    "org": "_root"
+  },
+  "object": {
+    "@type": "mq.settings.UserSettings",
+    "favourites": [],
+    "siteAppearance": {
+      "colorScheme": "dark",
+      "displayKeyboardShortcuts": false,
+      "styles": {
+        "dagboardSection": { "grouping": "bucket" },
+        "spotlightResults": "global",
+        "functionPage": { "runOnSave": true }
+      }
+    }
+  },
+  "objectId": "studio.settings"
+}

@@ -1,0 +1,135 @@
+[
+  {
+    "name": "floats",
+    "about": "A brick's floats travel with every digit: an array holding a value that float32 can't, such as 0.1, goes as doubles.",
+    "dataType": {"series": {"container": "LIST"}},
+    "wire": {"series": {"values": {"doubles": {"items": [0.1, 1.5]}}}},
+    "native": {"kind": "list", "dtype": "float", "values": [0.1, 1.5]}
+  },
+  {
+    "name": "floats-float32",
+    "about": "An array whose values float32 holds exactly goes as floats, so float32 data keeps the field that older readers know. floats from an older writer still arrive as float32, so its 0.1 is 0.10000000149011612.",
+    "dataType": {"series": {"container": "LIST"}},
+    "wire": {"series": {"values": {"floats": {"items": [0.1, 1.5]}}}},
+    "native": {"kind": "list", "dtype": "float", "values": [0.10000000149011612, 1.5]}
+  },
+  {
+    "name": "floats-special",
+    "about": "NaN, the infinities and -0 in a float array. They fit float32, so it goes as floats, and NaN is a value, not a null.",
+    "dataType": {"series": {"container": "LIST"}},
+    "wire": {"series": {"values": {"floats": {"items": ["NaN", "Infinity", "-Infinity", -0]}}}},
+    "native": {"kind": "list", "dtype": "float", "values": ["NaN", "Infinity", "-Infinity", "-0"]}
+  },
+  {
+    "name": "floats-float32-rounding",
+    "about": "2**24+1 has no float32, so a brick returning it sends doubles, which keep it. It went as floats, rounded to 2**24, before C5b.",
+    "only": "encode",
+    "dataType": {"series": {"container": "LIST"}},
+    "wire": {"series": {"values": {"doubles": {"items": [16777217]}}}},
+    "native": {"kind": "list", "dtype": "float", "values": [16777217]}
+  },
+  {
+    "name": "ints",
+    "about": "Ints in arrays are int64, at its limits too.",
+    "dataType": {"series": {"container": "LIST"}},
+    "wire": {"series": {"values": {"ints": {"items": ["1", "9223372036854775807", "-9223372036854775808"]}}}},
+    "native": {"kind": "list", "dtype": "int", "values": ["1", "9223372036854775807", "-9223372036854775808"]}
+  },
+  {
+    "name": "ints-over-max",
+    "about": "2**63 in an array doesn't fit int64 either, so encoding it fails.",
+    "dataType": {"series": {"container": "LIST"}},
+    "native": {"kind": "list", "dtype": "int", "values": ["1", "9223372036854775808"]}
+  },
+  {
+    "name": "strings",
+    "about": "Strings.",
+    "dataType": {"series": {"container": "LIST"}},
+    "wire": {"series": {"values": {"strings": {"items": ["a", "", "héllo"]}}}},
+    "native": {"kind": "list", "dtype": "string", "values": ["a", "", "héllo"]}
+  },
+  {
+    "name": "bools",
+    "about": "Bools.",
+    "dataType": {"series": {"container": "LIST"}},
+    "wire": {"series": {"values": {"bools": {"items": [true, false]}}}},
+    "native": {"kind": "list", "dtype": "bool", "values": [true, false]}
+  },
+  {
+    "name": "timestamps",
+    "about": "An untyped list of timestamps gives TIMESTAMP's native type.",
+    "dataType": {"series": {"container": "LIST"}},
+    "wire": {"series": {"values": {"timestamps": {"items": ["2024-01-02T03:04:05Z", "1969-12-31T23:59:59Z"]}}}},
+    "native": {"kind": "list", "dtype": "timestamp", "values": ["2024-01-02T03:04:05Z", "1969-12-31T23:59:59Z"]}
+  },
+  {
+    "name": "dates",
+    "about": "A list declared as dates gives dates.",
+    "dataType": {"series": {"values": "DATE", "container": "LIST"}},
+    "wire": {"series": {"values": {"timestamps": {"items": ["2024-01-02T00:00:00Z", "1969-12-31T00:00:00Z"]}}}},
+    "native": {"kind": "list", "dtype": "date", "values": ["2024-01-02", "1969-12-31"]}
+  },
+  {
+    "name": "bytes",
+    "about": "Bytes in an array keep their type_ref each.",
+    "dataType": {"series": {"container": "LIST"}},
+    "wire": {"series": {"values": {"bytes": {"items": [{"typeRef": "text/plain", "value": "aGk="}, {"typeRef": "application/json", "value": "e30="}]}}}},
+    "native": {"kind": "list", "dtype": "bytes", "values": [{"typeRef": "text/plain", "value": "aGk="}, {"typeRef": "application/json", "value": "e30="}]}
+  },
+  {
+    "name": "typed",
+    "about": "A list declared as floats decodes as the untyped one does.",
+    "dataType": {"series": {"values": "FLOAT", "container": "LIST"}},
+    "wire": {"series": {"values": {"floats": {"items": [1.5, -2]}}}},
+    "native": {"kind": "list", "dtype": "float", "values": [1.5, -2]}
+  },
+  {
+    "name": "empty",
+    "about": "An empty list has no element type.",
+    "dataType": {"series": {"container": "LIST"}},
+    "wire": {"series": {}},
+    "native": {"kind": "list", "dtype": "object", "values": []}
+  },
+  {
+    "name": "none-in-strings",
+    "about": "A None among strings travels in the array's null mask, with \"\" in its slot.",
+    "dataType": {"series": {"container": "LIST"}},
+    "wire": {"series": {"values": {"strings": {"items": ["a", ""]}, "masked": {"1": "NULL"}}}},
+    "native": {"kind": "list", "dtype": "string", "values": ["a", null]}
+  },
+  {
+    "name": "none-in-floats",
+    "about": "A None among floats travels in the null mask, with NaN in its slot, so it comes back as None. An unmasked NaN is a value (floats-special).",
+    "dataType": {"series": {"container": "LIST"}},
+    "wire": {"series": {"values": {"floats": {"items": [1.5, "NaN"]}, "masked": {"1": "NULL"}}}},
+    "native": {"kind": "list", "dtype": "float", "values": [1.5, null]}
+  },
+  {
+    "name": "masked-missing",
+    "about": "Readers treat a MISSING mask as NULL, which leaves MISSING free for a second kind of missing element. Writers write NULL.",
+    "only": "decode",
+    "dataType": {"series": {"container": "LIST"}},
+    "wire": {"series": {"values": {"ints": {"items": ["0", "2"]}, "masked": {"0": "MISSING"}}}},
+    "native": {"kind": "list", "dtype": "int", "values": [null, "2"]}
+  },
+  {
+    "name": "mixed",
+    "about": "An array has one element type, so a list of an int and a string can't be encoded and must fail, not encode as an empty series.",
+    "dataType": {"series": {"container": "LIST"}},
+    "native": {"kind": "list", "dtype": "object", "values": [{"kind": "int", "value": "1"}, {"kind": "string", "value": "a"}]}
+  },
+  {
+    "name": "ndarray",
+    "about": "NDARRAY gives an n-dimensional array: the dimensions' sizes are its shape, and the values are in row-major order.",
+    "dataType": {"series": {"container": "NDARRAY"}},
+    "wire": {"series": {"index": {"dimensions": [{"size": 2}, {"size": 3}]}, "values": {"floats": {"items": [1, 2, 3, 4, 5, 6.5]}}}},
+    "native": {"kind": "ndarray", "shape": [2, 3], "dtype": "float", "values": [1, 2, 3, 4, 5, 6.5]}
+  },
+  {
+    "name": "ndarray-ints",
+    "about": "A one-dimensional array of ints.",
+    "dataType": {"series": {"container": "NDARRAY"}},
+    "wire": {"series": {"index": {"dimensions": [{"size": 3}]}, "values": {"ints": {"items": ["1", "2", "-3"]}}}},
+    "native": {"kind": "ndarray", "shape": [3], "dtype": "int", "values": ["1", "2", "-3"]}
+  }
+]

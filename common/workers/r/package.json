@@ -1,0 +1,28 @@
+{
+  "name": "@microquant/r-bridge",
+  "private": true,
+  "type": "module",
+  "description": "The R bridge: R code that webR loads to describe, check and run an R brick, and the host side that answers faasd-worker's methods with it, with webR in Node for its tests.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./description": "./src/description.ts",
+    "./library": "./src/library.ts",
+    "./node": "./src/node.ts",
+    "./packages": "./src/packages.ts",
+    "./read-library": "./src/read-library.ts"
+  },
+  "scripts": {
+    "fetch": "node --experimental-strip-types --disable-warning=ExperimentalWarning src/fetch.ts",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:slow": "npm run fetch && VITEST_SLOW=1 vitest run",
+    "typecheck": "node ../../workspace/typecheck.mjs"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "2.16.0",
+    "@microquant/contracts": "*"
+  },
+  "devDependencies": {
+    "@microquant/workspace": "*"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "@microquant/conformance",
+  "private": true,
+  "type": "module",
+  "description": "Replays the mq-init fixtures that both editions share, from its fixtures folder, against a target, such as the single-user monoserver, and compares the answers with the recorded ones. Also runs the engine vectors, and the encoder vectors against its Python bridge and the R bridge.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./test/fake-target.ts": "./test/fake-target.ts"
+  },
+  "scripts": {
+    "conformance": "node --experimental-strip-types --disable-warning=ExperimentalWarning src/cli.ts",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:slow": "npm run fetch --workspace @microquant/r-bridge && VITEST_SLOW=1 vitest run",
+    "typecheck": "node ../workspace/typecheck.mjs"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "2.16.0",
+    "@microquant/bridge-core-pyodide": "*",
+    "@microquant/contracts": "*",
+    "@microquant/r-bridge": "*"
+  },
+  "devDependencies": {
+    "@microquant/workspace": "*"
+  }
+}

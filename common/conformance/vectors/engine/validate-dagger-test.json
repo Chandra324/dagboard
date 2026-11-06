@@ -1,0 +1,115 @@
+{
+  "about": "dagger's TestValidate: first error per node wins",
+  "method": "mq.dag.DagService/Validate",
+  "request": {
+    "nodes": {
+      "1": {},
+      "2": {},
+      "3": {},
+      "4": {}
+    },
+    "arcs": [
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 2,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 2,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 3,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 3,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 4,
+          "slotKey": "a"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 3,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 1,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 4,
+          "slotKey": "a"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 5,
+          "slotKey": ""
+        }
+      }
+    ]
+  },
+  "answers": [
+    {
+      "response": {
+        "items": {
+          "1": {
+            "code": "CYCLE",
+            "details": {
+              "nodes": "[1,2,3]"
+            },
+            "message": ""
+          },
+          "2": {
+            "code": "CYCLE",
+            "details": {
+              "nodes": "[1,2,3]"
+            },
+            "message": ""
+          },
+          "3": {
+            "code": "CYCLE",
+            "details": {
+              "nodes": "[1,2,3]"
+            },
+            "message": ""
+          },
+          "4": {
+            "code": "INCOMPATIBLE_INPUT",
+            "details": {
+              "slot": "\"a\""
+            },
+            "message": "Multiple incoming arcs"
+          },
+          "5": {
+            "code": "MISSING_NODE",
+            "details": {},
+            "message": "Arc with non-existing node"
+          }
+        }
+      }
+    }
+  ]
+}

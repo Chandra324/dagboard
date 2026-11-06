@@ -1,0 +1,80 @@
+/* The conversation: the user's questions in bubbles of the
+   primary button's colour on the right, with their files under them, the answers in light
+   ones on the left, what an answer made as checked steps, and a pulsing amber dot while the
+   assistant works. */
+.question {
+  align-self: flex-end;
+  max-width: 92%;
+  padding: 11px 13px;
+  border-radius: 14px 14px 4px 14px;
+  color: var(--mantine-color-white);
+  font-size: 14.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.file {
+  display: inline-flex;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background-color: rgba(255, 255, 255, 0.12);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 11.5px;
+}
+
+.answer {
+  align-self: flex-start;
+  max-width: 92%;
+  padding: 11px 13px;
+  border-radius: 14px 14px 14px 4px;
+  border: 1px solid var(--mantine-color-default-border);
+  background-color: var(--mantine-color-body);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check {
+  flex: none;
+  margin-top: 1px;
+  color: var(--mantine-primary-color-filled);
+}
+
+.failed {
+  flex: none;
+  margin-top: 1px;
+  color: var(--mantine-color-red-filled);
+}
+
+.working {
+  font-size: 14px;
+  color: light-dark(#7a4a0e, #e8ae6a);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px;
+  border-radius: 50%;
+  background-color: #d9822b;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none;
+  }
+}

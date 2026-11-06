@@ -1,0 +1,32 @@
+{
+  "documents": [
+    {
+      "path": "terms",
+      "title": "Terms of Service",
+      "document": "https://app.termly.io/document/terms-of-service/c0bd65e2-668f-436f-888f-61b9d29427e1",
+      "version": 1,
+      "editions": ["mu", "su"]
+    },
+    {
+      "path": "privacy",
+      "title": "Privacy Policy",
+      "document": "https://app.termly.io/document/privacy-policy/fd0b4daa-45bc-44dc-b7e8-c7d810a4ae37",
+      "version": 1,
+      "editions": ["mu", "su"]
+    },
+    {
+      "path": "cookies",
+      "title": "Cookie Policy",
+      "document": "https://app.termly.io/document/cookie-policy/805b47ff-f1c8-4662-8805-aa4fe8c26763",
+      "version": 1,
+      "editions": ["mu", "su"]
+    },
+    {
+      "path": "disclaimer",
+      "title": "Disclaimer",
+      "document": "https://app.termly.io/document/disclaimer/300cfb2f-1b40-4354-b68f-3016a5a60593",
+      "version": 1,
+      "editions": ["mu", "su"]
+    }
+  ]
+}

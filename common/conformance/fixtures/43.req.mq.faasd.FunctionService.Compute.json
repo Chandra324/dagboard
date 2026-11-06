@@ -1,0 +1,15 @@
+{
+  "function_id": "test.shared/examples/math.square",
+  "inputs": {
+    "items": [
+      {
+        "name": "x",
+        "value": {
+          "scalar": {
+            "float": 3
+          }
+        }
+      }
+    ]
+  }
+}

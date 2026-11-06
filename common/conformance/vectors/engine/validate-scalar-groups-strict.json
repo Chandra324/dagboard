@@ -1,0 +1,429 @@
+{
+  "about": "The same pairs with optimistic off",
+  "method": "mq.dag.DagService/Validate",
+  "optimistic": false,
+  "request": {
+    "nodes": {
+      "10": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "o",
+              "spec": {
+                "dataType": {
+                  "scalar": "INT"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "11": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "o",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "12": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "o",
+              "spec": {
+                "dataType": {
+                  "scalar": "URL"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "13": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "o",
+              "spec": {
+                "dataType": {
+                  "scalar": "DATE"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "14": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "o",
+              "spec": {
+                "dataType": {
+                  "scalar": "BOOL"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "15": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "o",
+              "spec": {
+                "dataType": {
+                  "scalar": "BYTES"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "16": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "o",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "17": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "o",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "18": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "o",
+              "spec": {
+                "dataType": {
+                  "series": {
+                    "index": [],
+                    "values": "FLOAT",
+                    "container": "SERIES"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "20": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ],
+          "outputs": []
+        }
+      },
+      "21": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ],
+          "outputs": []
+        }
+      },
+      "22": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ],
+          "outputs": []
+        }
+      },
+      "23": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {
+                  "scalar": "TIMESTAMP"
+                }
+              }
+            }
+          ],
+          "outputs": []
+        }
+      },
+      "24": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {
+                  "scalar": "INT"
+                }
+              }
+            }
+          ],
+          "outputs": []
+        }
+      },
+      "25": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ],
+          "outputs": []
+        }
+      },
+      "26": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {
+                  "scalar": "MARKDOWN"
+                }
+              }
+            }
+          ],
+          "outputs": []
+        }
+      },
+      "27": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {
+                  "scalar": "BOOL"
+                }
+              }
+            }
+          ],
+          "outputs": []
+        }
+      },
+      "28": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {
+                  "series": {
+                    "index": [],
+                    "values": "STRING",
+                    "container": "SERIES"
+                  }
+                }
+              }
+            }
+          ],
+          "outputs": []
+        }
+      }
+    },
+    "arcs": [
+      {
+        "source": {
+          "nodeId": 10,
+          "slotKey": "o"
+        },
+        "target": {
+          "nodeId": 20,
+          "slotKey": "i"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 11,
+          "slotKey": "o"
+        },
+        "target": {
+          "nodeId": 21,
+          "slotKey": "i"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 12,
+          "slotKey": "o"
+        },
+        "target": {
+          "nodeId": 22,
+          "slotKey": "i"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 13,
+          "slotKey": "o"
+        },
+        "target": {
+          "nodeId": 23,
+          "slotKey": "i"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 14,
+          "slotKey": "o"
+        },
+        "target": {
+          "nodeId": 24,
+          "slotKey": "i"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 15,
+          "slotKey": "o"
+        },
+        "target": {
+          "nodeId": 25,
+          "slotKey": "i"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 16,
+          "slotKey": "o"
+        },
+        "target": {
+          "nodeId": 26,
+          "slotKey": "i"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 17,
+          "slotKey": "o"
+        },
+        "target": {
+          "nodeId": 27,
+          "slotKey": "i"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 18,
+          "slotKey": "o"
+        },
+        "target": {
+          "nodeId": 28,
+          "slotKey": "i"
+        }
+      }
+    ]
+  },
+  "answers": [
+    {
+      "response": {
+        "items": {
+          "21": {
+            "code": "INCOMPATIBLE_INPUT",
+            "details": {
+              "slot": "\"i\""
+            },
+            "message": "Arc with incompatible slots"
+          },
+          "24": {
+            "code": "INCOMPATIBLE_INPUT",
+            "details": {
+              "slot": "\"i\""
+            },
+            "message": "Arc with incompatible slots"
+          },
+          "25": {
+            "code": "INCOMPATIBLE_INPUT",
+            "details": {
+              "slot": "\"i\""
+            },
+            "message": "Arc with incompatible slots"
+          },
+          "26": {
+            "code": "INCOMPATIBLE_INPUT",
+            "details": {
+              "slot": "\"i\""
+            },
+            "message": "Arc with incompatible slots"
+          },
+          "27": {
+            "code": "INCOMPATIBLE_INPUT",
+            "details": {
+              "slot": "\"i\""
+            },
+            "message": "Arc with incompatible slots"
+          },
+          "28": {
+            "code": "INCOMPATIBLE_INPUT",
+            "details": {
+              "slot": "\"i\""
+            },
+            "message": "Arc with incompatible slots"
+          }
+        }
+      }
+    }
+  ]
+}

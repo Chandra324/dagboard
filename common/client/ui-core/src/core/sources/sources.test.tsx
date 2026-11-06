@@ -1,0 +1,2546 @@
+// @vitest-environment jsdom
+// The sources side by side: Settings' Sources, for a backend with
+// them, which lists the browser workspace and the sources added, with a clone's branch and files to commit, and a git
+// source's commit, and the app's built-in libraries, turns one read-only, allows a folder again and
+// removes one, once Remove names the dagboards it would break, and the versions they keep or lose;
+// Add a source, whose
+// folder tab picks a folder, then adds it with its title, name and access, or read-only once the
+// backend says the app may not write there, whose cloud tab adds a folder in a drive, from the
+// app's folder there or the drive's picker, and whose git tab adds a repo at a ref, read-only;
+// Check for updates, which reviews what a git source's newer commit changes before the app reads
+// it; the fixes for a save refused because a dagboard uses another source's bricks; a read-only
+// source's dagboard's Save a copy to…; Use, from that banner or a source's Dagboards in Settings;
+// and a pinned brick's banner. jsdom provides the browser globals that React,
+// Mantine and the router read.
+import { act, forwardRef, type ReactNode } from 'react';
+import { MantineProvider } from '@mantine/core';
+import { emotionTransform, MantineEmotionProvider } from '@mantine/emotion';
+import { Code, errorResponse, type WorkspaceSources } from '@microquant/api-core';
+import {
+  addLanguage,
+  chooseLocale,
+  ENGLISH,
+  PSEUDO_LOCALE,
+} from '@microquant/model/core/i18n/locale';
+import { pseudoLocalize } from '@microquant/model/core/i18n/pseudo';
+import {
+  BROWSER_BUCKET,
+  CROSS_SOURCE,
+  NOT_A_WORKSPACE,
+  READ_ONLY_SOURCE,
+  SOURCES_ERROR_DOMAIN,
+  type BuiltInSource,
+  type EnvironmentStatus,
+  type ListSourcesResponse,
+  type Source,
+  type SourcePreview,
+  type SourceUpdateReview,
+  type SourceUsage,
+} from '@microquant/contracts/sources';
+import {
+  BROWSER_STORAGE_ERROR_DOMAIN,
+  STORAGE_FULL,
+  type StorageFolderHandle,
+} from '@microquant/contracts/storage';
+import { QueryClientProvider } from '@tanstack/react-query';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from '@tanstack/react-router';
+import { createRoot, type Root } from 'react-dom/client';
+import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+} from 'vitest';
+
+import type { DefaultAppearance } from '../appearance/Appearance.types.ts';
+import { AppearanceProvider } from '../appearance/AppearanceProvider.tsx';
+import { BackendProvider } from '../backend/BackendProvider.tsx';
+import { fakeBackend, type FakePorts } from '../backend/fake-backend.ts';
+import useOverlayStore from '../hooks/useOverlayStore.ts';
+import { ShellSlotsProvider } from '../layouts/main-layout/ShellSlots.tsx';
+import { CombinedOverlays } from '../overlays/CombinedOverlays.tsx';
+import type { Scope } from '../tenant/scope.ts';
+import { TenantProvider } from '../tenant/TenantProvider.tsx';
+import { queryClient } from '../utils/queryClient.tsx';
+import {
+  CrossSourceFix,
+  crossSourceOf,
+  moveTarget,
+} from './CrossSourceFix.tsx';
+import { PinnedBrickBanner } from './PinnedBrickBanner.tsx';
+import { ReadOnlySourceBanner } from './ReadOnlySourceBanner.tsx';
+import { fileKind, OtherFiles } from './SourceUpdateDialog.tsx';
+import {
+  cloneText,
+  groupBySource,
+  sourceOfBucket,
+  versionText,
+  whereText,
+} from './workspace-sources.ts';
+
+vi.mock('@iconify/react', () => ({
+  Icon: forwardRef(function Icon({ icon }: { icon: string }, _ref) {
+    return <svg data-iconify={icon} />;
+  }),
+}));
+vi.mock('./../overlays/spotlight/AppSpotlight.tsx', () => ({
+  AppSpotlight: () => null,
+}));
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+const WORKSPACE: Source = {
+  namespace: 'workspace',
+  kind: 'browser',
+  title: 'Workspace',
+  access: 'read-write',
+  library: 'workspace',
+  published: false,
+  status: { writable: true },
+};
+const HANDLE: StorageFolderHandle = { kind: 'directory', name: 'Rates' };
+const RATES: Source = {
+  namespace: 'rates',
+  kind: 'folder',
+  title: 'Rates',
+  access: 'read-write',
+  library: 'rates',
+  published: false,
+  location: 'Rates',
+  added: '2026-10-21T16:00:00.000Z',
+  handle: HANDLE,
+  status: {
+    writable: true,
+    lastRead: '2026-10-21T16:01:00.000Z',
+    branch: 'main',
+    uncommitted: ['rates/fx.py', 'dagboards/FX.dgb'],
+  },
+};
+const FIRST = 'a'.repeat(40);
+const SECOND = 'b'.repeat(40);
+const REPO: Source = {
+  namespace: 'github.com/acme/rates',
+  kind: 'git',
+  title: 'acme/rates',
+  access: 'read-only',
+  library: 'rates',
+  published: true,
+  location: 'https://github.com/acme/rates at main',
+  added: '2026-10-21T16:00:00.000Z',
+  untrusted: true,
+  status: { writable: false, lastRead: '2026-10-21T16:01:00.000Z', version: FIRST },
+};
+/** What REPO's main has since FIRST. */
+const REVIEW: SourceUpdateReview = {
+  namespace: REPO.namespace,
+  from: FIRST,
+  to: SECOND,
+  commits: ['Invert rates\n\nAnd read them from a file', 'Faster FX'],
+  files: [
+    { path: 'dagboards/FX.dgb', change: 'changed', diff: '-old FX\n+new FX\n', text: 'new FX\n' },
+    { path: 'data/fx.csv', change: 'changed' },
+    { path: 'pyproject.toml', change: 'changed', diff: '-1\n+2\n', text: '2\n' },
+    {
+      path: 'rates/fx/convert.py',
+      change: 'changed',
+      diff: '-    return x\n+    return x * rate()\n',
+      text: 'def handle(x):\n    return x * rate()\n',
+    },
+    { path: 'rates/fx/invert.py', change: 'added', diff: '+    return 1 / x\n', text: 'def handle(x):\n    return 1 / x\n' },
+  ],
+  skipped: ['data/big.csv'],
+};
+
+describe("a bucket's source", () => {
+  const FX: Source = {
+    ...RATES,
+    namespace: 'github.com/acme/fx',
+    kind: 'git',
+    title: 'acme/fx',
+    published: true,
+  };
+  const SOURCES = [WORKSPACE, RATES, FX];
+
+  it("is the workspace for the private bucket, and any other's by its namespace", () => {
+    expect(sourceOfBucket(BROWSER_BUCKET, SOURCES)).toBe(WORKSPACE);
+    expect(sourceOfBucket('rates', SOURCES)).toBe(RATES);
+    expect(sourceOfBucket('github.com/acme/fx', SOURCES)).toBe(FX);
+    expect(sourceOfBucket('other', SOURCES)).toBeUndefined();
+    expect(sourceOfBucket(BROWSER_BUCKET, undefined)).toBeUndefined();
+  });
+
+  it("groups dagboards in the sources' order, under their titles, then the buckets no source has", () => {
+    const dagboards = [
+      { bucket: 'github.com/acme/fx', id: 'FX' },
+      { bucket: 'other', id: 'Old' },
+      { bucket: BROWSER_BUCKET, id: 'Prices' },
+      { bucket: 'rates', id: 'FX' },
+      { bucket: BROWSER_BUCKET, id: 'PnL' },
+    ];
+    expect(
+      groupBySource(dagboards, ({ bucket }) => bucket, SOURCES).map(
+        ({ title, items }) => [title, items.map(({ id }) => id)]
+      )
+    ).toEqual([
+      ['Workspace', ['Prices', 'PnL']],
+      ['Rates', ['FX']],
+      ['acme/fx', ['FX']],
+      ['other', ['Old']],
+    ]);
+  });
+});
+
+describe("a source's lines", () => {
+  it('say where it is and its access, and a clone its branch and files to commit', () => {
+    expect(whereText(WORKSPACE)).toBe('This browser · read-write');
+    expect(whereText({ ...RATES, title: 'FX', access: 'read-only' })).toBe(
+      'Folder · Rates · read-only'
+    );
+    expect(cloneText(RATES)).toBe(
+      'On branch main: 2 files to commit with your git.'
+    );
+    expect(
+      cloneText({ ...RATES, status: { writable: true, uncommitted: [] } })
+    ).toBe('A git clone, with HEAD detached: every file is committed.');
+    expect(cloneText(WORKSPACE)).toBeUndefined();
+  });
+
+  it("say a git source's commit, and no version that isn't one", () => {
+    expect(whereText(REPO)).toBe(
+      'Git repo · https://github.com/acme/rates at main · read-only'
+    );
+    expect(versionText(FIRST)).toBe('commit aaaaaaa');
+    expect(versionText('sha256-abc')).toBeUndefined();
+  });
+});
+
+describe("an update's files", () => {
+  it('are Logic Bricks, dagboards and widgets, and the files that say what the source holds are none', () => {
+    expect(fileKind('rates/fx/convert.py')).toEqual({ kind: 'brick', id: 'rates/fx/convert.py' });
+    expect(fileKind('dagboards/FX rates.dgb')).toEqual({ kind: 'dagboard', id: 'FX rates' });
+    expect(fileKind('widgets/gauge/gauge.js')).toEqual({ kind: 'widget', id: 'gauge' });
+    for (const path of ['data/fx.py', 'pyproject.toml', '.dagboard/lock.json', 'dagboards/FX.results.json']) {
+      expect(fileKind(path)).toBeUndefined();
+    }
+  });
+
+  it('that say what the source holds are named, with "says" for one', () => {
+    const others = (paths: string[]) => {
+      const page = document.createElement('div');
+      page.innerHTML = renderToStaticMarkup(
+        <MantineProvider>
+          <OtherFiles
+            review={{
+              files: paths.map((path) => ({ path, change: 'changed' as const })),
+              skipped: [],
+            }}
+          />
+        </MantineProvider>
+      );
+      return page.querySelector('[data-testid="update-other-files"]')
+        ?.textContent;
+    };
+    expect(others(['pyproject.toml'])).toBe(
+      'It also changes pyproject.toml, which says what the source holds.'
+    );
+    expect(others(['pyproject.toml', '.dagboard/bricks/prices.json'])).toBe(
+      'It also changes pyproject.toml, .dagboard/bricks/prices.json, which say what the source holds.'
+    );
+  });
+});
+
+// ** The app ** //
+
+const SCOPE: Scope = {
+  org: 'local',
+  rootOrg: 'local',
+  privateBucket: 'mine',
+  links: {
+    home: () => '/',
+    dashboards: () => '/dashboards',
+    dashboard: (_org, bucket, id) => `/dashboards/${bucket}/${id}`,
+    storedDashboard: (_org, bucket, id) => `/dashboards/${bucket}/${id}`,
+    function: (fnInfo) => `/functions/${fnInfo.bucket}/${fnInfo.name}`,
+    pagePath: (pathname) => pathname,
+  },
+};
+
+const APPEARANCE: DefaultAppearance = {
+  fields: [],
+  branding: {
+    name: 'Edition',
+    title: 'Edition',
+    logo: { light: '/light.svg', dark: '/dark.svg' },
+  },
+};
+
+type FakeSources = {
+  [M in Exclude<keyof WorkspaceSources, 'gitServers'>]-?: Mock<
+    NonNullable<WorkspaceSources[M]>
+  >;
+} & Pick<WorkspaceSources, 'gitServers'>;
+
+/**
+ * Sources whose list is `listed`, as the calls leave it, with `builtIn`, if any, and a picker that
+ * gives the Rates folder. Nothing uses a source.
+ */
+function fakeSources(
+  listed: Source[] = [WORKSPACE],
+  kinds: ListSourcesResponse['kinds'] = ['folder'],
+  builtIn?: BuiltInSource[]
+): FakeSources {
+  let sources = listed;
+  return {
+    list: vi.fn(async () => ({ sources, kinds, ...(builtIn && { builtIn }) })),
+    add: vi.fn(async (request) => {
+      const added: Source = {
+        ...RATES,
+        title: request.title ?? 'Rates',
+        namespace: request.name ?? 'rates',
+        access: request.access ?? 'read-write',
+      };
+      sources = [...sources, added];
+      return added;
+    }),
+    preview: vi.fn(
+      async (request): Promise<SourcePreview> => ({
+        title: request.title ?? 'Rates',
+        library: 'rates',
+        access: request.access ?? 'read-write',
+        workspace: 'py-2026.10',
+        differences: [],
+        blocked: false,
+      })
+    ),
+    update: vi.fn(async ({ namespace, access }) => {
+      sources = sources.map((s) =>
+        s.namespace === namespace && access ? { ...s, access } : s
+      );
+      return sources.find((s) => s.namespace === namespace)!;
+    }),
+    remove: vi.fn(async (namespace) => {
+      sources = sources.filter((s) => s.namespace !== namespace);
+    }),
+    usage: vi.fn(async (namespace): Promise<SourceUsage> => ({
+      namespace,
+      using: [],
+      own: [],
+    })),
+    copyDagboard: vi.fn(),
+    commitGitBrick: vi.fn(),
+    publishGitBranch: vi.fn(),
+    pinnedCommit: vi.fn(),
+    pickFolder: vi.fn(async () => HANDLE),
+    allowFolder: vi.fn(async () => true),
+    reviewUpdate: vi.fn(async () => REVIEW),
+    libraryNote: vi.fn(async () => null),
+    neededLibraries: vi.fn(async () => ({ libraries: [] })),
+    applyUpdate: vi.fn(async ({ namespace, version }) => {
+      sources = sources.map((s) =>
+        s.namespace === namespace
+          ? { ...s, status: { ...s.status, version } }
+          : s
+      );
+      return sources.find((s) => s.namespace === namespace)!;
+    }),
+    gitVersions: vi.fn(async (repo) => ({
+      repo,
+      tags: [],
+      head: { branch: 'main', commit: 'a'.repeat(40) },
+    })),
+    reviewGitVersion: vi.fn(async () => {
+      throw new Error('no review');
+    }),
+    trustGitVersion: vi.fn(async () => {}),
+    environment: vi.fn(async () => ({
+      pinned: 'py-2026.10',
+      running: 'py-2026.10',
+      current: 'py-2026.10',
+      needs: [],
+    })),
+    checkEnvironment: vi.fn(async (release) => ({ release, dagboards: [] })),
+    applyEnvironment: vi.fn(async (release) => ({
+      pinned: release,
+      running: release,
+      current: release,
+      needs: [],
+    })),
+  };
+}
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  globalThis.ResizeObserver = vi.fn(
+    class {
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+    }
+  ) as unknown as typeof ResizeObserver;
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
+  Element.prototype.scrollIntoView = vi.fn();
+  queryClient.clear();
+  useOverlayStore.setState({ activeOverlay: null });
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  document.body.innerHTML = '';
+  vi.restoreAllMocks();
+});
+
+/** Renders the home, or `page` in its place, and the overlays, over a backend with these sources, if any, and these other ports. */
+async function render(
+  workspaceSources?: Partial<WorkspaceSources>,
+  page?: ReactNode,
+  ports: FakePorts = {}
+) {
+  const backend = fakeBackend({
+    dagboardRepository: { listSummaries: async () => [] },
+    ...ports,
+    ...(workspaceSources && { workspaceSources }),
+    settingsRepository: {
+      getUserSettings: async () => ({}),
+      saveUserSettings: async () => {},
+      getAppearance: async () => {
+        throw new Response('{"code":5}', { status: 404 });
+      },
+    },
+  });
+  const rootRoute = createRootRoute({
+    component: () => (
+      <>
+        <Outlet />
+        <CombinedOverlays />
+      </>
+    ),
+  });
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([
+      createRoute({
+        path: '/',
+        getParentRoute: () => rootRoute,
+        component: () => page ?? <p>home</p>,
+      }),
+    ]),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  });
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={queryClient}>
+        <MantineProvider stylesTransform={emotionTransform}>
+          <MantineEmotionProvider>
+            <TenantProvider scope={SCOPE}>
+              <BackendProvider backend={backend}>
+                <ShellSlotsProvider slots={{}}>
+                  <AppearanceProvider defaults={APPEARANCE}>
+                    <RouterProvider router={router} />
+                  </AppearanceProvider>
+                </ShellSlotsProvider>
+              </BackendProvider>
+            </TenantProvider>
+          </MantineEmotionProvider>
+        </MantineProvider>
+      </QueryClientProvider>
+    );
+    await router.load();
+  });
+  await settle();
+}
+
+async function settle() {
+  for (let i = 0; i < 5; i++) {
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+  }
+}
+
+async function click(element: Element | null | undefined) {
+  expect(element).toBeTruthy();
+  await act(async () => (element as HTMLElement).click());
+  await settle();
+}
+
+const byTestId = <T extends HTMLElement = HTMLElement>(id: string) =>
+  document.querySelector<T>(`[data-testid="${id}"]`);
+
+const button = (text: string) =>
+  [...document.querySelectorAll<HTMLElement>('button, [role="tab"]')].find(
+    (b) => b.textContent?.trim() === text
+  );
+
+const rows = () => [
+  ...document.querySelectorAll<HTMLElement>('[data-testid="workspace-source"]'),
+];
+
+const row = (namespace: string) =>
+  document.querySelector<HTMLElement>(
+    `[data-testid="workspace-source"][data-source="${namespace}"]`
+  )!;
+
+/** Types into an input, as React reads it. */
+async function type(input: HTMLInputElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(
+    HTMLInputElement.prototype,
+    'value'
+  )!.set!;
+  await act(async () => {
+    setter.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+async function openSources() {
+  await act(async () =>
+    useOverlayStore.setState({
+      activeOverlay: { type: 'settings', section: 'sources' },
+    })
+  );
+  // The dialog's chunk loads first
+  for (let i = 0; i < 50 && !document.querySelector('[data-section]'); i++) {
+    await settle();
+  }
+  await settle();
+}
+
+/** Opens Add a source from Settings' Trusted sources, which takes the dialog's place. */
+async function addSource() {
+  await openSources();
+  await click(byTestId('add-workspace-source'));
+  for (let i = 0; i < 20 && document.querySelector('[data-section]'); i++) {
+    await settle();
+  }
+}
+
+/** Picks where the source is in Add a source's dropdown, as the user does. */
+async function pickPlace(label: string) {
+  await click(byTestId('source-place'));
+  await click(
+    [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (option) => option.textContent === label
+    )
+  );
+}
+
+/** The places Add a source's dropdown offers, by their labels. */
+async function places(): Promise<string[]> {
+  await click(byTestId('source-place'));
+  const labels = [
+    ...document.querySelectorAll<HTMLElement>('[role="option"]'),
+  ].map((option) => option.textContent ?? '');
+  await click(byTestId('source-place'));
+  return labels;
+}
+
+/** Opens a source's row, whose line a click shows the rest of. */
+async function openRow(namespace: string) {
+  const toggle = row(namespace).querySelector('[data-testid="source-toggle"]');
+  expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+  await click(toggle);
+}
+
+/** Opens Settings at Environments. */
+async function openEnvironments() {
+  await act(async () =>
+    useOverlayStore.setState({
+      activeOverlay: { type: 'settings', section: 'environments' },
+    })
+  );
+  for (let i = 0; i < 50 && !document.querySelector('[data-section]'); i++) {
+    await settle();
+  }
+  await settle();
+}
+
+/** A source's access, as its icon says it. */
+const access = (namespace: string) =>
+  row(namespace)
+    .querySelector('[data-testid="source-access"]')
+    ?.getAttribute('aria-label');
+
+/** What a source's access icon says as the pointer rests on it. */
+async function accessLabel(namespace: string): Promise<string | undefined> {
+  const icon = row(namespace).querySelector('[data-testid="source-access"]')!;
+  await act(async () => {
+    icon.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    icon.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }));
+  });
+  await settle();
+  return document.querySelector('[role="tooltip"]')?.textContent ?? undefined;
+}
+
+const readOnlyRefusal = () =>
+  new Response(
+    JSON.stringify({
+      code: Code.FAILED_PRECONDITION,
+      message:
+        'The app may not write to Rates, so it can be added read-only only',
+      details: [
+        {
+          '@type': 'type.googleapis.com/google.rpc.ErrorInfo',
+          reason: READ_ONLY_SOURCE,
+          domain: SOURCES_ERROR_DOMAIN,
+          metadata: { source: 'rates' },
+        },
+      ],
+    }),
+    { status: 400 }
+  );
+
+describe("Settings' Trusted sources", () => {
+  it("isn't there without sources side by side, as the multi-user edition has none", async () => {
+    await render();
+    await openSources();
+    expect(
+      document.querySelector('[aria-label="Trusted sources"]')
+    ).toBeNull();
+    expect(byTestId('add-workspace-source')).toBeNull();
+  });
+
+  it('lists the workspace, then the sources added, one line each, whose click shows where each is, and a clone its branch and files to commit', async () => {
+    await render(fakeSources([WORKSPACE, RATES]));
+    await openSources();
+
+    expect(rows().map((r) => r.dataset.source)).toEqual(['workspace', 'rates']);
+    expect(
+      rows().map(
+        (r) => r.querySelector('[data-testid="source-line"]')?.textContent
+      )
+    ).toEqual(['Workspace · This browser', 'Rates · Folder']);
+    // The rest shows once the line is clicked
+    const details = row('rates').querySelector<HTMLElement>(
+      '[data-testid="source-details"]'
+    )!;
+    expect(details.style.display).toBe('none');
+    await openRow('rates');
+    expect(details.style.display).toBe('');
+    expect(
+      row('rates')
+        .querySelector('[data-testid="source-toggle"]')
+        ?.getAttribute('aria-expanded')
+    ).toBe('true');
+    expect(row('workspace').textContent).toContain('This browser · read-write');
+    expect(
+      row('workspace').querySelector('[data-testid="source-remove"]')
+    ).toBeNull();
+    expect(row('rates').textContent).toContain('Folder · read-write');
+    expect(
+      row('rates').querySelector('[data-testid="source-clone"]')?.textContent
+    ).toBe('On branch main: 2 files to commit with your git.');
+  });
+
+  it("has Add source above the list, which scrolls in a box of its own height, so many sources don't stretch the dialog, and no intro", async () => {
+    const many: Source[] = Array.from({ length: 20 }, (_, i) => ({
+      ...RATES,
+      namespace: `rates${i}`,
+      title: `Rates ${i}`,
+    }));
+    await render(fakeSources([WORKSPACE, ...many]));
+    await openSources();
+
+    expect(rows()).toHaveLength(21);
+    const list = byTestId('workspace-sources-list')!;
+    expect(list.contains(byTestId('add-workspace-source'))).toBe(false);
+    expect(list.contains(rows()[20]!)).toBe(true);
+    // Mantine's ScrollArea.Autosize caps its height, past which it scrolls
+    expect(list.style.maxHeight).toBe('calc(20rem * var(--mantine-scale))');
+    expect(
+      byTestId('add-workspace-source')!.compareDocumentPosition(list) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    const section = document.querySelector('[data-testid="settings-section"]')!;
+    expect(section.textContent).not.toContain(
+      'Other places whose Logic Bricks and dagboards the workspace uses.'
+    );
+    expect(section.textContent).not.toContain(
+      'Added from a repo, a folder or a cloud drive.'
+    );
+    // A ruled group, as the other sections have, not a card
+    expect(section.querySelector('[data-settings-card]')).toBeNull();
+    // Python's environment is Environments'
+    expect(byTestId('workspace-environment')).toBeNull();
+  });
+
+  it('names the browser workspace in the language chosen, which the monoserver names in English', async () => {
+    addLanguage(PSEUDO_LOCALE, async () => ({ pseudo: pseudoLocalize }));
+    await chooseLocale({ ...ENGLISH, language: PSEUDO_LOCALE });
+    try {
+      await render(fakeSources([WORKSPACE, RATES]));
+      await openSources();
+      const title = row('workspace').querySelector('[data-testid="source-name"]')!.textContent!;
+      expect(title).toContain(pseudoLocalize('Workspace'));
+      expect(title).not.toMatch(/[A-Za-z]/);
+      expect(row('rates').textContent).toContain('Rates');
+    } finally {
+      await chooseLocale(ENGLISH);
+    }
+  });
+
+  it("shows each source's access as an icon, which the user doesn't change, and removes one, leaving its files as they are", async () => {
+    const sources = fakeSources([WORKSPACE, RATES, REPO]);
+    await render(sources);
+    await openSources();
+
+    expect(access('workspace')).toBe('Read-write');
+    expect(access('rates')).toBe('Read-write');
+    expect(access(REPO.namespace)).toBe('Read-only');
+    expect(byTestId('source-read-write')).toBeNull();
+    expect(document.querySelector('[role="switch"]')).toBeNull();
+
+    // Nothing uses it, so it's a plain confirmation
+    await openRow('rates');
+    await click(row('rates').querySelector('[data-testid="source-remove"]'));
+    const dialog = byTestId('remove-source-dialog')!;
+    expect(sources.usage).toHaveBeenCalledWith('rates');
+    expect(dialog.textContent).toContain('Remove Rates?');
+    expect(dialog.textContent).toContain(
+      'The app forgets it, and leaves its files as they are.'
+    );
+    expect(byTestId('remove-source-using')).toBeNull();
+    expect(byTestId('remove-source-own')).toBeNull();
+    await click(byTestId('remove-source-confirm'));
+    expect(sources.remove).toHaveBeenCalledWith('rates', {});
+    await openSources();
+    expect(rows().map((r) => r.dataset.source)).toEqual([
+      'workspace',
+      REPO.namespace,
+    ]);
+  });
+
+  it('asks the browser to let the app write to a folder again, as after a reload', async () => {
+    const prompting: Source = { ...RATES, status: { writable: false } };
+    const sources = fakeSources([WORKSPACE, prompting]);
+    await render(sources);
+    await openSources();
+
+    // Its line warns, and its click says why and offers Allow writing
+    expect(
+      row('rates')
+        .querySelector('[data-testid="source-attention"]')
+        ?.getAttribute('aria-label')
+    ).toBe('The browser asks for access again before it can be written to.');
+    await openRow('rates');
+    expect(row('rates').textContent).toContain(
+      'The browser asks for access again before it can be written to.'
+    );
+    // Still read-write, once the user allows it again
+    expect(access('rates')).toBe('Read-write');
+    expect(await accessLabel('rates')).toBe(
+      'Read-write, once you allow writing again.'
+    );
+    sources.list.mockResolvedValue({
+      sources: [WORKSPACE, RATES],
+      kinds: ['folder'],
+    });
+    await click(row('rates').querySelector('[data-testid="source-allow"]'));
+    expect(sources.allowFolder).toHaveBeenCalledWith(prompting);
+    expect(
+      row('rates').querySelector('[data-testid="source-allow"]')
+    ).toBeNull();
+  });
+
+  it("shows a git source's commit, that its code came from outside, and that it's read-only", async () => {
+    await render(fakeSources([WORKSPACE, RATES, REPO]));
+    await openSources();
+
+    const repo = row(REPO.namespace);
+    expect(repo.textContent).toContain(
+      'Git repo · https://github.com/acme/rates at main · read-only'
+    );
+    expect(
+      repo.querySelector('[data-testid="source-line"]')?.textContent
+    ).toBe('acme/rates · Git repo · commit aaaaaaa');
+    expect(
+      repo.querySelector('[data-testid="source-version"]')?.textContent
+    ).toBe('commit aaaaaaa');
+    expect(
+      repo.querySelector('[data-testid="source-untrusted"]')
+    ).toBeTruthy();
+    expect(access(REPO.namespace)).toBe('Read-only');
+    expect(
+      repo.querySelector('[data-testid="source-check-updates"]')
+    ).toBeTruthy();
+    // A folder has no version to check, and its code is the user's
+    expect(
+      row('rates').querySelector('[data-testid="source-check-updates"]')
+    ).toBeNull();
+    expect(
+      row('rates').querySelector('[data-testid="source-untrusted"]')
+    ).toBeNull();
+    expect(repo.querySelector('[data-testid="source-private"]')).toBeNull();
+  });
+
+  it('shows a git source the user may push to as read-write, whose saves are pushed to its branch', async () => {
+    const pushing: Source = {
+      ...REPO,
+      access: 'read-write',
+      status: { ...REPO.status, writable: true, pushesTo: 'main' },
+    };
+    await render(fakeSources([WORKSPACE, RATES, pushing]));
+    await openSources();
+
+    expect(row(REPO.namespace).textContent).toContain(
+      'Git repo · https://github.com/acme/rates at main · read-write'
+    );
+    expect(access(REPO.namespace)).toBe('Read-write');
+    expect(await accessLabel(REPO.namespace)).toBe(
+      'Read-write: saves are committed and pushed to main.'
+    );
+  });
+
+  it("lists the app's own libraries after the sources, one line each, built in, at their release's tag, with no Remove", async () => {
+    await render(
+      fakeSources(
+        [WORKSPACE, RATES],
+        ['folder'],
+        [
+          { library: 'brickutils', version: '1.0.0', tag: 'library/v1.0.0' },
+          { library: 'examples', version: '1.0.0', tag: 'library/v1.0.0' },
+          { library: 'rexamples', version: '0.1.0' },
+        ]
+      )
+    );
+    await openSources();
+
+    const builtIn = [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-testid="built-in-source"]'
+      ),
+    ];
+    expect(builtIn.map((r) => r.dataset.source)).toEqual([
+      'brickutils',
+      'examples',
+      'rexamples',
+    ]);
+    expect(rows().map((r) => r.dataset.source)).toEqual(['workspace', 'rates']);
+    expect(
+      builtIn.map(
+        (r) => r.querySelector('[data-testid="source-line"]')?.textContent
+      )
+    ).toEqual([
+      'brickutils · Built in · library/v1.0.0',
+      'examples · Built in · library/v1.0.0',
+      'rexamples · Built in',
+    ]);
+    // What each holds, once its line is clicked
+    await click(builtIn[0]!.querySelector('[data-testid="source-toggle"]'));
+    expect(
+      builtIn[0]!.querySelector<HTMLElement>('[data-testid="source-details"]')
+        ?.style.display
+    ).toBe('');
+    expect(builtIn[0]!.textContent).toContain('The core Logic Bricks.');
+    expect(builtIn[1]!.textContent).toContain(
+      'Example Logic Bricks, and the sample dagboards.'
+    );
+    expect(
+      builtIn[1]!.querySelector('[data-testid="source-version"]')?.textContent
+    ).toBe('library/v1.0.0');
+    expect(builtIn[2]!.textContent).toContain(
+      'Example Logic Bricks in R, for the R samples.'
+    );
+    expect(
+      builtIn[2]!.querySelector('[data-testid="source-version"]')
+    ).toBeNull();
+    for (const r of builtIn) {
+      expect(r.textContent).not.toContain('Built into the app and trusted.');
+      expect(
+        r
+          .querySelector('[data-testid="source-access"]')
+          ?.getAttribute('aria-label')
+      ).toBe('Read-only');
+      expect(r.querySelector('[data-testid="source-remove"]')).toBeNull();
+    }
+  });
+
+  it('names the dagboards that removing a source would break, keeps their versions by default, or removes those too, saying how many break', async () => {
+    const sources = fakeSources([WORKSPACE, RATES, REPO]);
+    sources.usage.mockResolvedValue({
+      namespace: REPO.namespace,
+      using: [
+        { source: 'workspace', id: 'Pricing' },
+        { source: 'rates', id: 'Hedging' },
+      ],
+      own: ['FX'],
+    });
+    await render(sources);
+    await openSources();
+
+    await openRow(REPO.namespace);
+    await click(
+      row(REPO.namespace).querySelector('[data-testid="source-remove"]')
+    );
+    const dialog = byTestId('remove-source-dialog')!;
+    expect(dialog.textContent).toContain('Remove acme/rates?');
+    const using = byTestId('remove-source-using')!;
+    expect(using.textContent).toContain(
+      '2 dagboards of yours use its Logic Bricks:'
+    );
+    expect(
+      [...using.querySelectorAll('li')].map((item) => item.textContent)
+    ).toEqual(['Pricing', 'Hedging in Rates']);
+    const keep = byTestId<HTMLInputElement>('remove-source-keep')!;
+    expect(keep.checked).toBe(true);
+    expect(using.textContent).toContain(
+      'They keep working at the versions they pin, with no more updates.'
+    );
+    expect(using.textContent).toContain(
+      '2 dagboards will break: their Logic Bricks will be missing.'
+    );
+    expect(byTestId('remove-source-own')!.textContent).toBe(
+      'Its dagboards go from the app with it:FX'
+    );
+
+    // Cancel removes nothing, and goes back to Settings' Sources
+    await click(button('Cancel'));
+    expect(sources.remove).not.toHaveBeenCalled();
+    expect(byTestId('remove-source-dialog')).toBeNull();
+    expect(row(REPO.namespace)).toBeTruthy();
+
+    // Removing those too
+    await click(
+      row(REPO.namespace).querySelector('[data-testid="source-remove"]')
+    );
+    await click(byTestId('remove-source-pinned'));
+    expect(byTestId<HTMLInputElement>('remove-source-pinned')!.checked).toBe(
+      true
+    );
+    await click(byTestId('remove-source-confirm'));
+    expect(sources.remove).toHaveBeenCalledWith(REPO.namespace, {
+      removePinned: true,
+    });
+    expect(byTestId('remove-source-dialog')).toBeNull();
+    expect(rows().map((r) => r.dataset.source)).toEqual(['workspace', 'rates']);
+
+    // One dagboard says so
+    sources.usage.mockResolvedValue({
+      namespace: 'rates',
+      using: [{ source: 'workspace', id: 'Pricing' }],
+      own: [],
+    });
+    await openRow('rates');
+    await click(row('rates').querySelector('[data-testid="source-remove"]'));
+    expect(byTestId('remove-source-using')!.textContent).toContain(
+      '1 dagboard of yours uses its Logic Bricks:'
+    );
+    expect(byTestId('remove-source-using')!.textContent).toContain(
+      '1 dagboard will break: its Logic Bricks will be missing.'
+    );
+  });
+
+  it("removes a source after saying it couldn't read what uses it", async () => {
+    const sources = fakeSources([WORKSPACE, RATES]);
+    sources.usage.mockRejectedValue(
+      new Response('{"code":14,"message":"The app can\'t read Rates now"}', {
+        status: 503,
+      })
+    );
+    await render(sources);
+    await openSources();
+
+    await openRow('rates');
+    await click(row('rates').querySelector('[data-testid="source-remove"]'));
+    expect(byTestId('remove-source-dialog')!.textContent).toContain(
+      "Couldn't read what uses it"
+    );
+    await click(byTestId('remove-source-confirm'));
+    expect(sources.remove).toHaveBeenCalledWith('rates', {});
+  });
+
+  it("forgets the token the window kept for a git source's repo as the source is removed, and none for a folder's", async () => {
+    const sources = fakeSources([WORKSPACE, RATES, { ...REPO, private: true }]);
+    sources.usage.mockResolvedValue({ namespace: REPO.namespace, using: [], own: [] });
+    const setSource = vi.fn(async () => {});
+    await render(sources, undefined, {
+      hostTokens: {
+        status: async () => ({ set: false, remember: true }),
+        set: async () => ({ set: true, remember: true }),
+        clear: async () => {},
+        setSource,
+      },
+    });
+    await openSources();
+
+    await openRow(REPO.namespace);
+    await click(
+      row(REPO.namespace).querySelector('[data-testid="source-remove"]')
+    );
+    await click(byTestId('remove-source-confirm'));
+    expect(sources.remove).toHaveBeenCalledWith(REPO.namespace, {});
+    expect(setSource.mock.calls).toEqual([
+      [{ host: 'github.com', path: 'acme/rates' }, undefined],
+    ]);
+
+    await openRow('rates');
+    await click(row('rates').querySelector('[data-testid="source-remove"]'));
+    await click(byTestId('remove-source-confirm'));
+    expect(sources.remove).toHaveBeenCalledWith('rates', {});
+    expect(setSource).toHaveBeenCalledTimes(1);
+  });
+
+  it("says a private repo's source is read with the user's token, and that a shared dagboard carries its bricks' code", async () => {
+    await render(fakeSources([WORKSPACE, { ...REPO, private: true }]));
+    await openSources();
+
+    expect(
+      row(REPO.namespace).querySelector('[data-testid="source-private"]')
+        ?.textContent
+    ).toBe(
+      'A private repo, read with your token. A dagboard you share that uses its Logic Bricks carries their code.'
+    );
+  });
+});
+
+describe("Settings' Trusted sources' dagboards", () => {
+  /** A dagboard's stored metadata, as the dagboard list reads it. */
+  const summary = (bucket: string, name: string, description = '') => ({
+    org: 'local',
+    bucket,
+    name,
+    value: {
+      mtimeUtc: '2026-10-29T12:00:00Z',
+      searchMetadata: { singleValue: { description } },
+    },
+  });
+  const listed = () => ({
+    dagboardRepository: {
+      listSummaries: async () => [
+        summary('mine', 'Mine'),
+        summary('github.com/acme/fx', 'FX', 'Rates from the ECB'),
+        summary('github.com/acme/fx', 'Crosses'),
+      ],
+    },
+  });
+  const dagboards = () =>
+    [...document.querySelectorAll<HTMLElement>('[data-testid="source-dagboard"]')].map(
+      (d) => d.dataset.dagboard
+    );
+
+  it("lists an added source's dagboards by name, and none for the workspace, whose are on the home", async () => {
+    await render(fakeSources([WORKSPACE, RATES, FX]), undefined, listed());
+    await openSources();
+
+    expect(
+      row('workspace').querySelector('[data-testid="source-dagboards-toggle"]')
+    ).toBeNull();
+    expect(byTestId('source-dagboards')).toBeNull();
+    await openRow('github.com/acme/fx');
+    await click(
+      row('github.com/acme/fx').querySelector('[data-testid="source-dagboards-toggle"]')
+    );
+    expect(dagboards()).toEqual(['Crosses', 'FX']);
+    expect(row('github.com/acme/fx').textContent).toContain('Rates from the ECB');
+
+    await openRow('rates');
+    await click(
+      row('rates').querySelector('[data-testid="source-dagboards-toggle"]')
+    );
+    expect(row('rates').querySelector('[data-testid="source-dagboards"]')?.textContent).toBe(
+      'It has no dagboards.'
+    );
+  });
+
+  it('opens one in its source, closing Settings', async () => {
+    await render(fakeSources([WORKSPACE, RATES, FX]), undefined, listed());
+    await openSources();
+    await openRow('github.com/acme/fx');
+    await click(
+      row('github.com/acme/fx').querySelector('[data-testid="source-dagboards-toggle"]')
+    );
+
+    await click(
+      document.querySelector('[data-dagboard="FX"] [data-testid="source-dagboard-open"]')
+    );
+    expect(useOverlayStore.getState().activeOverlay).toBeNull();
+  });
+
+  it('uses one, a copy in the workspace, trusting what came from outside, and Cancel goes back to Sources', async () => {
+    const sources = fakeSources([WORKSPACE, RATES, FX]);
+    sources.copyDagboard.mockResolvedValue({ id: 'FX', pinned: [], data: [] });
+    await render(sources, undefined, listed());
+    await openSources();
+    await openRow('github.com/acme/fx');
+    await click(
+      row('github.com/acme/fx').querySelector('[data-testid="source-dagboards-toggle"]')
+    );
+
+    await click(
+      document.querySelector('[data-dagboard="FX"] [data-testid="source-dagboard-use"]')
+    );
+    expect(useOverlayStore.getState().activeOverlay).toEqual({
+      type: 'useSourceDagboard',
+      namespace: 'github.com/acme/fx',
+      id: 'FX',
+      back: 'sources',
+    });
+    expect(sources.copyDagboard).toHaveBeenCalledWith({
+      from: 'github.com/acme/fx',
+      id: 'FX',
+      to: 'workspace',
+      dryRun: true,
+    });
+    await click(button('Cancel'));
+    expect(useOverlayStore.getState().activeOverlay).toEqual({
+      type: 'settings',
+      section: 'sources',
+    });
+    expect(sources.copyDagboard).toHaveBeenCalledTimes(1);
+
+    await act(async () =>
+      useOverlayStore.setState({
+        activeOverlay: { type: 'useSourceDagboard', namespace: 'github.com/acme/fx', id: 'FX', back: 'sources' },
+      })
+    );
+    await settle();
+    await click(byTestId('save-copy-confirm'));
+    expect(sources.copyDagboard).toHaveBeenLastCalledWith({
+      from: 'github.com/acme/fx',
+      id: 'FX',
+      to: 'workspace',
+      trust: true,
+    });
+    expect(useOverlayStore.getState().activeOverlay).toBeNull();
+  });
+
+  it("lists a default source after the others, at its release, with no Remove, and its samples to open or Use, trusted", async () => {
+    const sources = fakeSources([WORKSPACE, RATES, SAMPLES_SOURCE]);
+    sources.copyDagboard.mockResolvedValue({ id: 'Roots', pinned: [], data: [] });
+    await render(sources, undefined, listed());
+    await openSources();
+
+    expect(rows().map((r) => r.dataset.source)).toEqual(['workspace', 'rates', 'examples']);
+    const line = row('examples').querySelector('[data-testid="source-line"]')?.textContent;
+    expect(line).toBe('Samples · Default · library/v1.4.3');
+    await openRow('examples');
+    expect(row('examples').querySelector('[data-testid="source-default"]')?.textContent).toBe(
+      "One of the app's default sources, at the release the app pins: the app's releases update it, and it can't be removed."
+    );
+    expect(row('examples').querySelector('[data-testid="source-where"]')?.textContent).toBe(
+      'Default · https://github.com/micro-quant/samples at library/v1.4.3 · read-only'
+    );
+    for (const action of ['source-remove', 'source-check-updates', 'source-untrusted']) {
+      expect(row('examples').querySelector(`[data-testid="${action}"]`), action).toBeNull();
+    }
+    // Its samples, from its index, rather than the dagboards the workspace lists
+    await click(row('examples').querySelector('[data-testid="source-dagboards-toggle"]'));
+    expect(dagboards()).toEqual(['Roots', 'Means']);
+    expect(row('examples').textContent).toContain('Square roots.');
+
+    await click(document.querySelector('[data-dagboard="Roots"] [data-testid="source-dagboard-use"]'));
+    expect(useOverlayStore.getState().activeOverlay).toEqual({ type: 'useSourceDagboard', namespace: 'examples', id: 'Roots', back: 'sources' });
+    await click(byTestId('save-copy-confirm'));
+    expect(sources.copyDagboard).toHaveBeenLastCalledWith({ from: 'examples', id: 'Roots', to: 'workspace' });
+
+    // Open opens it in its source, closing Settings
+    await act(async () => useOverlayStore.setState({ activeOverlay: { type: 'settings', section: 'sources' } }));
+    await settle();
+    if (document.querySelector('[data-dagboard="Roots"]') === null) {
+      await click(row('examples').querySelector('[data-testid="source-dagboards-toggle"]'));
+    }
+    await click(document.querySelector('[data-dagboard="Roots"] [data-testid="source-dagboard-open"]'));
+    expect(useOverlayStore.getState().activeOverlay).toBeNull();
+  });
+});
+
+describe("Settings' Sources, for a cloud folder someone else made", () => {
+  it("says its code came from outside, checks it for updates, and that it's read-only", async () => {
+    const shared: Source = {
+      ...RATES,
+      namespace: 'ada',
+      kind: 'cloud',
+      title: 'ada',
+      access: 'read-only',
+      location: 'ada in Google Drive',
+      untrusted: true,
+      handle: undefined,
+      status: {
+        writable: false,
+        lastRead: '2026-10-21T16:01:00.000Z',
+        version: `sha256:${'c'.repeat(64)}`,
+      },
+    };
+    await render(fakeSources([WORKSPACE, shared]));
+    await openSources();
+
+    const ada = row('ada');
+    expect(ada.textContent).toContain(
+      'Cloud folder · ada in Google Drive · read-only'
+    );
+    expect(ada.querySelector('[data-testid="source-untrusted"]')).toBeTruthy();
+    expect(access('ada')).toBe('Read-only');
+    expect(
+      ada.querySelector('[data-testid="source-check-updates"]')
+    ).toBeTruthy();
+    expect(ada.querySelector('[data-testid="source-version"]')).toBeNull();
+  });
+});
+
+describe('Add a source', () => {
+  it('picks a folder, and adds it with the title and name given, leaving the access to the backend', async () => {
+    const sources = fakeSources();
+    await render(sources);
+    await addSource();
+
+    expect(document.querySelector('.mantine-Modal-title')?.textContent).toBe(
+      'Add a source'
+    );
+    // No choice of access, which the backend finds
+    expect(byTestId('source-access')).toBeNull();
+    expect(document.querySelector('[role="radiogroup"]')).toBeNull();
+    expect(byTestId<HTMLButtonElement>('source-add')!.disabled).toBe(true);
+    await click(byTestId('source-choose-folder'));
+    expect(sources.pickFolder).toHaveBeenCalled();
+    expect(byTestId('source-folder')!.textContent).toBe('Rates');
+    expect(byTestId<HTMLInputElement>('source-title')!.placeholder).toBe(
+      'Rates'
+    );
+
+    await type(byTestId<HTMLInputElement>('source-name')!, 'FX');
+    expect(document.body.textContent).toContain(
+      'Use lower-case letters'
+    );
+    expect(byTestId<HTMLButtonElement>('source-add')!.disabled).toBe(true);
+    await type(byTestId<HTMLInputElement>('source-name')!, 'fx');
+    await type(byTestId<HTMLInputElement>('source-title')!, 'FX rates');
+    await click(byTestId('source-add'));
+
+    expect(sources.add.mock.calls).toEqual([
+      [
+        {
+          kind: 'folder',
+          folder: HANDLE,
+          name: 'fx',
+          title: 'FX rates',
+        },
+      ],
+    ]);
+    expect(useOverlayStore.getState().activeOverlay).toEqual({
+      type: 'settings',
+      section: 'sources',
+    });
+  });
+
+  it("shows the access the backend found, read-only where the app may not write there", async () => {
+    const sources = fakeSources();
+    sources.add.mockImplementationOnce(async () => {
+      const added: Source = { ...RATES, access: 'read-only' };
+      sources.list.mockResolvedValue({
+        sources: [WORKSPACE, added],
+        kinds: ['folder'],
+      });
+      return added;
+    });
+    await render(sources);
+    await addSource();
+
+    expect(byTestId('source-access-text')!.textContent).toBe(
+      'It opens read-write where you can change it, and read-only otherwise. A repo is read-write at a branch your token may push to.'
+    );
+    await click(byTestId('source-choose-folder'));
+    await click(byTestId('source-add'));
+
+    expect(sources.add.mock.calls).toEqual([
+      [{ kind: 'folder', folder: HANDLE }],
+    ]);
+    expect(access('rates')).toBe('Read-only');
+  });
+
+  it("refuses a folder that isn't a dagboard workspace, saying so in the app's language", async () => {
+    const sources = fakeSources();
+    sources.preview.mockRejectedValueOnce(
+      new Response(
+        JSON.stringify({
+          code: Code.FAILED_PRECONDITION,
+          message: "This folder isn't a dagboard workspace: Rates is empty",
+          details: [
+            {
+              '@type': 'type.googleapis.com/google.rpc.ErrorInfo',
+              reason: NOT_A_WORKSPACE,
+              domain: SOURCES_ERROR_DOMAIN,
+              metadata: { source: 'Rates' },
+            },
+          ],
+        }),
+        { status: 400 }
+      )
+    );
+    await render(sources);
+    await addSource();
+    await click(byTestId('source-choose-folder'));
+    await click(byTestId('source-add'));
+
+    expect(byTestId('source-failed')!.textContent).toBe(
+      "Couldn't add the sourceThis folder isn't a dagboard workspace.A source holds a workspace already: a .dagboard/lock.json, a pyproject.toml with [tool.bricks], or dagboards in dagboards/. Convert plain Python code into a dagboard instead."
+    );
+    expect(sources.add).not.toHaveBeenCalled();
+  });
+
+  it("shows where the source's environment differs from the workspace's, and adds it with the update the backend proposes", async () => {
+    const sources = fakeSources();
+    sources.preview.mockResolvedValue({
+      title: 'Rates',
+      library: 'rates',
+      access: 'read-write',
+      workspace: 'py-2026.10',
+      update: 'py-2026.11',
+      blocked: false,
+      differences: [
+        { kind: 'newer-release', release: 'py-2026.11', workspace: 'py-2026.10' },
+        { kind: 'version', runtime: 'python', package: 'pandas', version: '3.1.0', workspace: '3.0.2' },
+        { kind: 'version', runtime: 'python', package: 'numpy', version: '2.5.0', workspace: '2.4.6' },
+        { kind: 'missing', runtime: 'r', package: 'dplyr', version: '1.1.4' },
+      ],
+    });
+    await render(sources);
+    await addSource();
+    await click(byTestId('source-choose-folder'));
+    await click(byTestId('source-add'));
+
+    expect(sources.add).not.toHaveBeenCalled();
+    expect(
+      [...document.querySelectorAll('[data-testid="source-difference"]')].map(
+        (line) => line.textContent
+      )
+    ).toEqual([
+      "It was made on Python environment py-2026.11, newer than the workspace's py-2026.10.",
+      'R packages the workspace lacks: dplyr 1.1.4.',
+      'Python packages at other versions: pandas 3.1.0 (here 3.0.2) and numpy 2.5.0 (here 2.4.6).',
+    ]);
+    expect(byTestId('source-update-text')!.textContent).toContain(
+      'Updating the workspace to py-2026.11 checks each of your dagboards on it first'
+    );
+    expect(byTestId('source-add-update')!.textContent).toBe(
+      'Add and update to py-2026.11'
+    );
+    await click(byTestId('source-add-update'));
+
+    expect(sources.add.mock.calls).toEqual([[{ kind: 'folder', folder: HANDLE }]]);
+    expect(useOverlayStore.getState().activeOverlay).toEqual({
+      type: 'environmentUpdate',
+      release: 'py-2026.11',
+    });
+  });
+
+  it("adds a source whose bricks can't run here only once the user accepts it, and goes back to the form", async () => {
+    const sources = fakeSources();
+    sources.preview.mockResolvedValue({
+      title: 'Rates',
+      library: 'rates',
+      access: 'read-write',
+      workspace: 'py-2026.10',
+      blocked: true,
+      differences: [
+        { kind: 'newer-release', release: 'py-2026.12', workspace: 'py-2026.10', required: true },
+        { kind: 'not-allowed', package: 'seaborn' },
+      ],
+    });
+    await render(sources);
+    await addSource();
+    await click(byTestId('source-choose-folder'));
+    await click(byTestId('source-add'));
+
+    expect(
+      [...document.querySelectorAll('[data-testid="source-difference"]')].map(
+        (line) => line.textContent
+      )
+    ).toEqual([
+      'Its library needs Python environment py-2026.12, and the workspace is on py-2026.10.',
+      "Its library declares seaborn, which dagboard.ai's Python environment doesn't hold.",
+    ]);
+    expect(byTestId('source-add-update')).toBeNull();
+    await click(byTestId('source-preview-back'));
+    expect(byTestId('source-preview')).toBeNull();
+    await click(byTestId('source-add'));
+    await click(byTestId('source-add-anyway'));
+
+    expect(sources.add.mock.calls).toEqual([
+      [{ kind: 'folder', folder: HANDLE, acceptDifferences: true }],
+    ]);
+    expect(useOverlayStore.getState().activeOverlay).toEqual({
+      type: 'settings',
+      section: 'sources',
+    });
+  });
+
+  it("shows what the source's R libraries require that the app's R lacks, library by library", async () => {
+    const sources = fakeSources();
+    sources.preview.mockResolvedValue({
+      title: 'Plots',
+      library: 'plots',
+      access: 'read-write',
+      blocked: true,
+      differences: [
+        { kind: 'not-allowed', runtime: 'r', library: 'rplots', package: 'dplyr' },
+        { kind: 'not-allowed', runtime: 'r', library: 'rplots', package: 'ggplot2' },
+        { kind: 'not-allowed', runtime: 'r', library: 'rfits', package: 'lme4' },
+        { kind: 'version', runtime: 'r', package: 'R', version: '>= 4.7', workspace: '4.6.0' },
+        { kind: 'version', runtime: 'r', package: 'nlme', version: '>= 9.0', workspace: '3.1-171' },
+      ],
+    });
+    await render(sources);
+    await addSource();
+    await click(byTestId('source-choose-folder'));
+    await click(byTestId('source-add'));
+
+    expect(byTestId('source-preview')!.textContent).toContain(
+      "Its environment differs from the workspace's"
+    );
+    expect(
+      [...document.querySelectorAll('[data-testid="source-difference"]')].map(
+        (line) => line.textContent
+      )
+    ).toEqual([
+      "Its R library rplots declares dplyr and ggplot2, which dagboard.ai's R environment doesn't hold.",
+      "Its R library rfits declares lme4, which dagboard.ai's R environment doesn't hold.",
+      'R packages at other versions: R >= 4.7 (here 4.6.0) and nlme >= 9.0 (here 3.1-171).',
+    ]);
+    await click(byTestId('source-add-anyway'));
+    expect(sources.add.mock.calls).toEqual([
+      [{ kind: 'folder', folder: HANDLE, acceptDifferences: true }],
+    ]);
+  });
+
+  it("says a browser without a folder picker can't add a source", async () => {
+    const { pickFolder: _, allowFolder: __, ...sources } = fakeSources();
+    await render(sources);
+    await addSource();
+    expect(byTestId('no-source-kinds')!.textContent).toBe(
+      "This browser can't pick folders. Use Chrome or Edge on a computer to add a source."
+    );
+  });
+
+  it("offers only the kinds the backend can add, and says so when it can't add any", async () => {
+    await render(fakeSources([WORKSPACE], []));
+    await addSource();
+    expect(byTestId('no-source-kinds')!.textContent).toBe(
+      "Sources can't be added here yet."
+    );
+    expect(byTestId('source-choose-folder')).toBeNull();
+  });
+
+  it('offers the git hosts, then a folder, as Storage does', async () => {
+    await render(fakeSources([WORKSPACE], ['folder', 'git']));
+    await addSource();
+
+    expect(await places()).toEqual([
+      'GitHub',
+      'GitLab',
+      'Folder on this device',
+    ]);
+    expect(byTestId<HTMLInputElement>('source-place')!.value).toBe('GitHub');
+    expect(byTestId('source-place-text')!.textContent).toContain(
+      'A public repo on GitHub, or a private one with your token.'
+    );
+  });
+
+  it('adds a repo at a ref, named by its URI, on the host picked', async () => {
+    const sources = fakeSources([WORKSPACE], ['folder', 'git']);
+    await render(sources);
+    await addSource();
+
+    expect(byTestId('source-name')).toBeNull();
+    expect(byTestId<HTMLButtonElement>('source-add')!.disabled).toBe(true);
+
+    await type(byTestId<HTMLInputElement>('source-repo')!, 'not a repo');
+    expect(document.body.textContent).toContain(
+      "That's not a GitHub repo URL. Paste one such as https://github.com/you/dagboards."
+    );
+    // A repo on another host than the one picked
+    await type(
+      byTestId<HTMLInputElement>('source-repo')!,
+      'https://gitlab.com/acme/rates'
+    );
+    expect(document.body.textContent).toContain(
+      "That's not a GitHub repo URL"
+    );
+    expect(byTestId<HTMLButtonElement>('source-add')!.disabled).toBe(true);
+    await type(
+      byTestId<HTMLInputElement>('source-repo')!,
+      'https://github.com/acme/rates/tree/v1'
+    );
+    expect(document.body.textContent).toContain('The URL names v1.');
+    expect(byTestId<HTMLInputElement>('source-title')!.placeholder).toBe(
+      'acme/rates'
+    );
+    await type(byTestId<HTMLInputElement>('source-ref')!, 'a..b');
+    expect(document.body.textContent).toContain(
+      "That's not a branch, tag or commit name."
+    );
+    expect(byTestId<HTMLButtonElement>('source-add')!.disabled).toBe(true);
+    await type(byTestId<HTMLInputElement>('source-ref')!, 'main');
+    await click(byTestId('source-add'));
+
+    expect(sources.add.mock.calls).toEqual([
+      [
+        {
+          kind: 'git',
+          repo: 'https://github.com/acme/rates',
+          ref: 'main',
+        },
+      ],
+    ]);
+    expect(useOverlayStore.getState().activeOverlay).toEqual({
+      type: 'settings',
+      section: 'sources',
+    });
+  });
+
+  it("adds a private repo, keeping the token pasted for that repo alone before the source, which the request never holds", async () => {
+    const sources = fakeSources([WORKSPACE], ['git']);
+    const order: string[] = [];
+    sources.add.mockImplementation(async (request) => {
+      order.push('add');
+      return { ...REPO, ...request } as Source;
+    });
+    const hostTokens = {
+      status: vi.fn(async () => ({ set: false, remember: true })),
+      set: vi.fn(async () => ({ set: true, remember: true })),
+      clear: vi.fn(async () => {}),
+      setSource: vi.fn(async () => {
+        order.push('setSource');
+      }),
+    };
+    await render(sources, undefined, { hostTokens });
+    await addSource();
+
+    await pickPlace('GitLab');
+    expect(byTestId<HTMLInputElement>('source-repo')!.placeholder).toBe(
+      'https://gitlab.com/you/dagboards'
+    );
+    await type(
+      byTestId<HTMLInputElement>('source-repo')!,
+      'https://gitlab.com/team/research/rates'
+    );
+    expect(byTestId('host-token')).toBeNull();
+    await click(byTestId('source-private'));
+    expect(document.body.textContent).toContain(
+      'A token with the read_api scope that can read this project'
+    );
+    expect(document.body.textContent).toContain(
+      'goes only to gitlab.com, with each read of the repo'
+    );
+    await click(byTestId('host-token-how'));
+    expect(
+      [...byTestId('host-token-guide')!.querySelectorAll('li')]
+        .map((item) => item.textContent)
+        .slice(1, 3)
+    ).toEqual([
+      'Role: Reporter or higher.',
+      "Scopes: read_api, since the app reads the project through GitLab's API.",
+    ]);
+    expect(byTestId('host-token-guide')!.textContent).toContain(
+      "the app only reads the repo through GitLab's API."
+    );
+    await type(byTestId<HTMLInputElement>('host-token')!, 'gitlab-token');
+    await click(byTestId('source-add'));
+
+    // The host's token, which the workspace's syncs and pushes send, stays as it was
+    expect(hostTokens.set).not.toHaveBeenCalled();
+    expect(hostTokens.setSource).toHaveBeenCalledWith(
+      { host: 'gitlab.com', path: 'team/research/rates' },
+      'gitlab-token'
+    );
+    expect(order).toEqual(['setSource', 'add']);
+    expect(sources.add.mock.calls).toEqual([
+      [
+        {
+          kind: 'git',
+          repo: 'https://gitlab.com/team/research/rates',
+        },
+      ],
+    ]);
+  });
+
+  it("says a private repo is read with the host's token when none is pasted, which the field doesn't offer to replace or remove", async () => {
+    const sources = fakeSources([WORKSPACE], ['git']);
+    sources.add.mockImplementation(
+      async (request) => ({ ...REPO, ...request }) as Source
+    );
+    const hostTokens = {
+      status: vi.fn(async () => ({ set: true, remember: true })),
+      set: vi.fn(async () => ({ set: true, remember: true })),
+      clear: vi.fn(async () => {}),
+      setSource: vi.fn(async () => {}),
+    };
+    await render(sources, undefined, { hostTokens });
+    await addSource();
+
+    await pickPlace('GitHub');
+    await type(
+      byTestId<HTMLInputElement>('source-repo')!,
+      'https://github.com/acme/secret'
+    );
+    await click(byTestId('source-private'));
+    expect(byTestId('source-host-token')!.textContent).toBe(
+      'Leave it empty to read the repo with the GitHub token the app keeps for syncs and pushes.'
+    );
+    expect(byTestId<HTMLInputElement>('host-token')!.placeholder).toBe(
+      'Paste your GitHub token'
+    );
+    expect(document.body.textContent).not.toContain('Remove token');
+    await click(byTestId('source-add'));
+
+    expect(hostTokens.setSource).not.toHaveBeenCalled();
+    expect(hostTokens.set).not.toHaveBeenCalled();
+    expect(hostTokens.clear).not.toHaveBeenCalled();
+    expect(sources.add.mock.calls).toEqual([
+      [{ kind: 'git', repo: 'https://github.com/acme/secret' }],
+    ]);
+  });
+
+  it('offers git servers, by URL and on this device, where the backend reads them', async () => {
+    await render(
+      { ...fakeSources([WORKSPACE], ['folder', 'git']), gitServers: true }
+    );
+    await addSource();
+
+    expect(await places()).toEqual([
+      'GitHub',
+      'GitLab',
+      'Git server by URL',
+      'Git server on this device',
+      'Folder on this device',
+    ]);
+    await pickPlace('Git server by URL');
+    expect(byTestId('source-place-text')!.textContent).toContain(
+      'A repo on a git server that speaks git over HTTP'
+    );
+    await type(
+      byTestId<HTMLInputElement>('source-repo')!,
+      'http://git.example.com/acme/rates.git'
+    );
+    expect(document.body.textContent).toContain(
+      "That's not a repo's https URL."
+    );
+    expect(byTestId<HTMLButtonElement>('source-add')!.disabled).toBe(true);
+  });
+
+  it('adds a repo on a git server on this device under a name, keeping its token before the source', async () => {
+    const sources = {
+      ...fakeSources([WORKSPACE], ['git']),
+      gitServers: true,
+    };
+    const order: string[] = [];
+    sources.add.mockImplementation(async (request) => {
+      order.push('add');
+      return { ...REPO, ...request } as Source;
+    });
+    const hostTokens = {
+      status: vi.fn(async () => ({ set: false, remember: true })),
+      set: vi.fn(async () => {
+        order.push('set');
+        return { set: true, remember: true };
+      }),
+      clear: vi.fn(async () => {}),
+    };
+    await render(sources, undefined, { hostTokens });
+    await addSource();
+
+    await pickPlace('Git server on this device');
+    await type(
+      byTestId<HTMLInputElement>('source-repo')!,
+      'http://192.168.1.20:3000/ada/rates.git'
+    );
+    expect(document.body.textContent).toContain(
+      "That's not a repo URL on this device."
+    );
+    await type(
+      byTestId<HTMLInputElement>('source-repo')!,
+      'http://localhost:3000/ada/rates.git'
+    );
+    // The field says whether the window keeps the server's token already
+    await settle();
+    expect(byTestId<HTMLInputElement>('source-title')!.placeholder).toBe(
+      'ada/rates'
+    );
+    expect(document.body.textContent).toContain(
+      'An access token that can read this repo, or user:password.'
+    );
+    await type(byTestId<HTMLInputElement>('source-ref')!, 'v1.0.0');
+    await type(byTestId<HTMLInputElement>('host-token')!, 'server-token');
+    await type(byTestId<HTMLInputElement>('source-name')!, 'rates');
+    await click(byTestId('source-add'));
+
+    expect(hostTokens.set).toHaveBeenCalledWith('http://localhost:3000', {
+      token: 'server-token',
+    });
+    expect(order).toEqual(['set', 'add']);
+    expect(sources.add.mock.calls).toEqual([
+      [
+        {
+          kind: 'git',
+          repo: 'http://localhost:3000/ada/rates.git',
+          ref: 'v1.0.0',
+          name: 'rates',
+        },
+      ],
+    ]);
+  });
+
+  it('connects GitLab with one click to read a private repo, asking to read only, in place of a token pasted', async () => {
+    const sources = fakeSources([WORKSPACE], ['git']);
+    sources.add.mockImplementation(
+      async (request) => ({ ...REPO, ...request }) as Source
+    );
+    const hostTokens = {
+      status: vi.fn(async () => ({ set: false, remember: true })),
+      set: vi.fn(async () => ({ set: true, remember: true })),
+      clear: vi.fn(async () => {}),
+      signIns: [{ host: 'gitlab.com' as const }],
+      signIn: vi.fn(async () => ({
+        set: true,
+        remember: true,
+        connected: 'read' as const,
+      })),
+    };
+    await render(sources, undefined, { hostTokens });
+    await addSource();
+    await pickPlace('GitLab');
+    await type(
+      byTestId<HTMLInputElement>('source-repo')!,
+      'https://gitlab.com/team/research/rates'
+    );
+    await click(byTestId('source-private'));
+    expect(byTestId('host-connect')?.textContent).toContain(
+      'or paste a token below.'
+    );
+    await type(byTestId<HTMLInputElement>('host-token')!, 'gitlab-token');
+    await click(button('Connect GitLab'));
+
+    expect(hostTokens.signIn).toHaveBeenCalledWith('gitlab.com', 'read');
+    expect(byTestId('host-connected')?.textContent).toContain(
+      'Connected to GitLab.'
+    );
+    expect(byTestId('host-token')).toBeNull();
+    await click(byTestId('source-add'));
+    // The sign-in's token is the window's already, so the pasted one is dropped
+    expect(hostTokens.set).not.toHaveBeenCalled();
+    expect(sources.add).toHaveBeenCalledWith({
+      kind: 'git',
+      repo: 'https://gitlab.com/team/research/rates',
+    });
+  });
+
+  it('offers a repo in a browser without a folder picker', async () => {
+    const { pickFolder: _, allowFolder: __, ...sources } = fakeSources(
+      [WORKSPACE],
+      ['folder', 'git']
+    );
+    await render(sources);
+    await addSource();
+    expect(byTestId('no-source-kinds')).toBeNull();
+    expect(byTestId('source-repo')).toBeTruthy();
+  });
+});
+
+describe("Add a source's cloud drives", () => {
+  const DRIVES = [
+    { id: 'google-drive' as const, name: 'Google Drive', picker: true },
+    { id: 'dropbox' as const, name: 'Dropbox', picker: false },
+  ];
+  const signedOut = () =>
+    new Response(
+      JSON.stringify({ code: Code.UNAUTHENTICATED, message: 'Sign in' }),
+      { status: 401 }
+    );
+
+  /** A backend with the two drives, whose folder list wants a sign-in first, and whose picker gives a folder shared with the user, at the drive picked. */
+  async function renderDrives(sources: FakeSources, drive: string) {
+    const ports = {
+      sources: {
+        drives: DRIVES,
+        pickDrive: vi.fn(async () => ({ id: 'f2', name: 'Shared rates' })),
+      },
+      storage: {
+        signInDrive: vi.fn(async () => true),
+        driveFolders: vi
+          .fn()
+          .mockRejectedValueOnce(signedOut())
+          .mockResolvedValue([{ id: 'f1', name: 'rates' }]),
+      },
+    };
+    await render(sources, undefined, ports);
+    await addSource();
+    await pickPlace(drive);
+    return ports;
+  }
+
+  it("adds a folder from the app's folder in a drive, once the user signs in there", async () => {
+    const sources = fakeSources([WORKSPACE], ['folder', 'cloud', 'git']);
+    const ports = await renderDrives(sources, 'Dropbox');
+
+    expect(await places()).toEqual([
+      'GitHub',
+      'GitLab',
+      'Google Drive',
+      'Dropbox',
+      'Folder on this device',
+    ]);
+    expect(byTestId<HTMLButtonElement>('source-add')!.disabled).toBe(true);
+    expect(document.body.textContent).toContain(
+      'Sign in to Dropbox to add a folder from it.'
+    );
+    await click(byTestId('drive-signIn'));
+    expect(ports.storage.signInDrive).toHaveBeenCalledWith('dropbox');
+    // Dropbox has no picker of its own
+    expect(byTestId('drive-pick')).toBeNull();
+    await click(byTestId('drive-folder'));
+    expect(byTestId('source-drive-folder')!.textContent).toBe(
+      'rates in Dropbox'
+    );
+    expect(byTestId<HTMLInputElement>('source-title')!.placeholder).toBe(
+      'rates'
+    );
+    await click(byTestId('source-add'));
+
+    expect(sources.add.mock.calls).toEqual([
+      [
+        {
+          kind: 'cloud',
+          drive: { drive: 'dropbox', id: 'f1', name: 'rates' },
+        },
+      ],
+    ]);
+  });
+
+  it("adds a folder picked in the drive's picker, which the backend finds read-only, since it may be someone else's", async () => {
+    const sources = fakeSources([WORKSPACE], ['cloud']);
+    sources.add.mockImplementationOnce(async (request) => {
+      const added: Source = {
+        ...RATES,
+        namespace: 'shared',
+        kind: 'cloud',
+        access: 'read-only',
+        untrusted: true,
+        status: { writable: false },
+      };
+      sources.list.mockResolvedValue({
+        sources: [WORKSPACE, added],
+        kinds: ['cloud'],
+      });
+      expect(request).not.toHaveProperty('access');
+      return added;
+    });
+    const ports = await renderDrives(sources, 'Google Drive');
+
+    await click(byTestId('drive-signIn'));
+    await click(byTestId('drive-pick'));
+    expect(ports.sources.pickDrive).toHaveBeenCalledWith(
+      'google-drive',
+      undefined
+    );
+    expect(byTestId('source-drive-folder')!.textContent).toBe(
+      'Shared rates in Google Drive'
+    );
+    await click(byTestId('source-add'));
+
+    expect(sources.add.mock.calls).toEqual([
+      [
+        {
+          kind: 'cloud',
+          drive: { drive: 'google-drive', id: 'f2', name: 'Shared rates' },
+        },
+      ],
+    ]);
+    expect(access('shared')).toBe('Read-only');
+  });
+
+  it('chooses another folder, and another drive', async () => {
+    // Google Drive comes first, and its folder list asked for the sign-in
+    await renderDrives(fakeSources([WORKSPACE], ['cloud']), 'Dropbox');
+    await click(byTestId('drive-folder'));
+
+    await click(byTestId('source-choose-drive-folder'));
+    expect(byTestId<HTMLButtonElement>('source-add')!.disabled).toBe(true);
+    expect(byTestId('drive-folders-dropbox')).toBeTruthy();
+    await pickPlace('Google Drive');
+    expect(byTestId('drive-folders-google-drive')).toBeTruthy();
+    expect(byTestId('drive-folders-dropbox')).toBeNull();
+  });
+});
+
+describe('Check for updates', () => {
+  async function checkRepo(sources: FakeSources) {
+    await render(sources);
+    await openSources();
+    await openRow(REPO.namespace);
+    await click(
+      row(REPO.namespace).querySelector('[data-testid="source-check-updates"]')
+    );
+    for (let i = 0; i < 20 && document.querySelector('[data-section]'); i++) {
+      await settle();
+    }
+  }
+
+  it("reviews a git source's newer commit, file by file, and reads it once the user trusts it", async () => {
+    const sources = fakeSources([WORKSPACE, REPO]);
+    await checkRepo(sources);
+
+    expect(sources.reviewUpdate).toHaveBeenCalledWith(REPO.namespace);
+    expect(document.querySelector('.mantine-Modal-title')?.textContent).toBe(
+      'Review and trust acme/rates'
+    );
+    expect(document.body.textContent).toContain(
+      'What changed in acme/rates from commit aaaaaaa, the version in use, to commit bbbbbbb.'
+    );
+    expect(
+      [...document.querySelectorAll('[data-testid="trust-file"]')].map(
+        (f) => f.textContent
+      )
+    ).toEqual([
+      'rates/fx/convert.pychanged',
+      'rates/fx/invert.pynew',
+      'dagboards/FX.dgbchanged',
+    ]);
+    // The changed brick first, as its diff
+    expect(byTestId('trust-code')!.textContent).toBe(
+      '-    return x\n+    return x * rate()\n'
+    );
+    expect(byTestId('update-commits')!.textContent).toBe(
+      'Its 2 commits, oldest firstInvert ratesFaster FX'
+    );
+    expect(byTestId('update-other-files')!.textContent).toBe(
+      'It also changes the data files data/fx.csv.' +
+        'It also changes pyproject.toml, which says what the source holds.' +
+        'It leaves out the data files data/big.csv, which are over the size limit for a source.'
+    );
+
+    await click(button('Trust and update'));
+    expect(sources.applyUpdate).toHaveBeenCalledWith({
+      namespace: REPO.namespace,
+      version: SECOND,
+    });
+    expect(useOverlayStore.getState().activeOverlay).toEqual({
+      type: 'settings',
+      section: 'sources',
+    });
+    for (let i = 0; i < 50 && !document.querySelector('[data-section]'); i++) {
+      await settle();
+    }
+    expect(
+      row(REPO.namespace).querySelector('[data-testid="source-version"]')
+        ?.textContent
+    ).toBe('commit bbbbbbb');
+  });
+
+  it('lists the dagboards it would put out of sync with their Logic Bricks, and none when it puts none', async () => {
+    const sources = fakeSources([WORKSPACE, REPO]);
+    sources.reviewUpdate.mockResolvedValueOnce({
+      ...REVIEW,
+      outOfSync: [
+        { id: 'FX', bricks: ['_private/fx.convert', '_private/fx.old'] },
+        { id: 'Rates', bricks: ['_private/fx.convert'] },
+      ],
+    });
+    await checkRepo(sources);
+    expect(byTestId('update-out-of-sync')!.textContent).toBe(
+      'It would put 2 dagboards out of sync' +
+        'It removes Logic Bricks they use, or changes their inputs or outputs. After the update, their nodes say what to fix.' +
+        'FX: fx.convert, fx.old' +
+        'Rates: fx.convert'
+    );
+
+    // REVIEW has none
+    await click(button('Cancel'));
+    await checkRepo(sources);
+    expect(byTestId('update-out-of-sync')).toBeNull();
+  });
+
+  it("marks the files the user's saves not pushed yet change too as kept, with the diff from the user's version, and says the workspace keeps them", async () => {
+    const sources = fakeSources([WORKSPACE, REPO]);
+    sources.reviewUpdate.mockResolvedValueOnce({
+      ...REVIEW,
+      files: REVIEW.files.map((file) =>
+        file.path === 'dagboards/FX.dgb'
+          ? { ...file, diff: '-my FX\n+new FX\n', kept: true }
+          : file
+      ),
+    });
+    await checkRepo(sources);
+
+    expect(document.body.textContent).toContain(
+      'What changed in acme/rates from commit aaaaaaa, the version in use, to commit bbbbbbb. Your workspace keeps your version of each file you changed too.'
+    );
+    const files = [
+      ...document.querySelectorAll<HTMLElement>('[data-testid="trust-file"]'),
+    ];
+    expect(files.map((f) => f.textContent)).toEqual([
+      'rates/fx/convert.pychanged',
+      'rates/fx/invert.pynew',
+      'dagboards/FX.dgbkept yours',
+    ]);
+    await click(files[2]!);
+    expect(byTestId('trust-code')!.textContent).toBe('-my FX\n+new FX\n');
+    expect(byTestId('trust-note')!.textContent).toBe(
+      "You changed it too since you trusted the source, so your workspace keeps your version. This is how the source's differs from yours."
+    );
+  });
+
+  it('says when a source has nothing new', async () => {
+    const sources = fakeSources([WORKSPACE, REPO]);
+    sources.reviewUpdate.mockResolvedValueOnce({
+      ...REVIEW,
+      to: FIRST,
+      commits: [],
+      files: [],
+      skipped: [],
+    });
+    await checkRepo(sources);
+
+    expect(byTestId('source-current')!.textContent).toBe(
+      'Nothing new: acme/rates is at its newest, commit aaaaaaa.'
+    );
+    await click(button('OK'));
+    expect(sources.applyUpdate).not.toHaveBeenCalled();
+    expect(useOverlayStore.getState().activeOverlay).toEqual({
+      type: 'settings',
+      section: 'sources',
+    });
+  });
+
+  it("reads again once the source couldn't be read, and says why an update wasn't read", async () => {
+    const sources = fakeSources([WORKSPACE, REPO]);
+    sources.reviewUpdate.mockRejectedValueOnce(
+      new Error('GitHub answered 503')
+    );
+    sources.applyUpdate.mockRejectedValueOnce(
+      new Error("The app can't read acme/rates at bbbbbbb")
+    );
+    await checkRepo(sources);
+
+    expect(document.body.textContent).toContain("Couldn't read acme/rates");
+    expect(document.body.textContent).toContain('GitHub answered 503');
+    await click(byTestId('source-retry'));
+    expect(sources.reviewUpdate).toHaveBeenCalledTimes(2);
+
+    await click(button('Trust and update'));
+    expect(document.body.textContent).toContain("It wasn't trusted");
+    expect(document.body.textContent).toContain(
+      "The app can't read acme/rates at bbbbbbb"
+    );
+    expect(useOverlayStore.getState().activeOverlay).toEqual({
+      type: 'reviewSourceUpdate',
+      namespace: REPO.namespace,
+    });
+  });
+
+  it('reviews a version that is no commit, with no commits', async () => {
+    const sources = fakeSources([
+      WORKSPACE,
+      { ...REPO, status: { writable: false, version: 'sha256-one' } },
+    ]);
+    sources.reviewUpdate.mockResolvedValueOnce({
+      ...REVIEW,
+      from: 'sha256-one',
+      to: 'sha256-two',
+      commits: [],
+    });
+    await checkRepo(sources);
+
+    expect(document.body.textContent).toContain(
+      'What changed in acme/rates since the version in use.'
+    );
+    expect(byTestId('update-commits')).toBeNull();
+  });
+});
+
+const FX: Source = {
+  ...RATES,
+  namespace: 'github.com/acme/fx',
+  kind: 'git',
+  title: 'acme/fx',
+  access: 'read-only',
+  published: true,
+  untrusted: true,
+  status: { writable: false, version: 'a'.repeat(40) },
+};
+
+/** One of the app's default sources, which holds the samples. */
+const SAMPLES_SOURCE: Source = {
+  namespace: 'examples',
+  kind: 'default',
+  title: 'Samples',
+  access: 'read-only',
+  library: 'examples',
+  published: false,
+  location: 'https://github.com/micro-quant/samples at library/v1.4.3',
+  status: { writable: false, version: 'library/v1.4.3' },
+  samples: [{ id: 'Roots', line: 'Square roots.' }, { id: 'Means' }],
+};
+
+describe("Environments' Python environment", () => {
+  const OLDER: EnvironmentStatus = {
+    pinned: 'py-2026.10',
+    running: 'py-2026.10',
+    current: 'py-2026.11',
+    update: 'py-2026.11',
+    needs: [
+      { kind: 'library', name: 'rates', source: 'acme', release: 'py-2026.11' },
+      { kind: 'dagboard', name: 'FX', release: 'py-2026.12' },
+    ],
+  };
+
+  async function check() {
+    await click(byTestId('environment-check'));
+    for (let i = 0; i < 20 && !byTestId('environment-checked'); i++) {
+      await settle();
+    }
+  }
+
+  it('shows the release the workspace runs, in its own section after Sources, and offers no update when it runs the newest', async () => {
+    await render(fakeSources());
+    await openEnvironments();
+    expect(
+      [...document.querySelectorAll<HTMLElement>('[data-section]')].map(
+        (link) => link.dataset.section
+      )
+    ).toEqual(['sources', 'environments', 'appearance']);
+    expect(
+      document.querySelector('[data-section="environments"]')?.textContent
+    ).toBe('Environmentspy-2026.10');
+    expect(byTestId('environment-release')!.textContent).toBe('py-2026.10');
+    expect(byTestId('environment-update')).toBeNull();
+    expect(byTestId('environment-check')).toBeNull();
+  });
+
+  it('reads the release again each time Settings opens, as after a restore that changed the lock', async () => {
+    const sources = fakeSources();
+    await render(sources);
+    await openEnvironments();
+    expect(byTestId('environment-release')!.textContent).toBe('py-2026.10');
+
+    await act(async () => useOverlayStore.setState({ activeOverlay: null }));
+    for (let i = 0; i < 50 && document.querySelector('[data-section]'); i++) {
+      await settle();
+    }
+    sources.environment.mockResolvedValue({
+      pinned: 'py-2000.01',
+      running: 'py-2000.01',
+      current: 'py-2026.10',
+      update: 'py-2026.10',
+      needs: [],
+    });
+    await openEnvironments();
+    for (let i = 0; i < 20 && byTestId('environment-release')?.textContent !== 'py-2000.01'; i++) {
+      await settle();
+    }
+    expect(byTestId('environment-release')!.textContent).toBe('py-2000.01');
+    expect(byTestId('environment-check')).toBeTruthy();
+  });
+
+  it("isn't there for a backend whose workspace pins none", async () => {
+    const sources: Partial<FakeSources> = fakeSources();
+    delete sources.environment;
+    delete sources.checkEnvironment;
+    delete sources.applyEnvironment;
+    await render(sources);
+    await openEnvironments();
+    expect(byTestId('workspace-environment')).toBeNull();
+    expect(document.querySelector('[data-section="environments"]')).toBeNull();
+  });
+
+  it('says what needs a newer release, recomputes the dagboards on the update, and moves the lock only once the user confirms', async () => {
+    const sources = fakeSources();
+    sources.environment.mockResolvedValue(OLDER);
+    sources.checkEnvironment.mockResolvedValue({
+      release: 'py-2026.11',
+      from: 'py-2026.10',
+      dagboards: [
+        { id: 'FX', outcome: 'differs', bricks: ['fx.convert', 'fx.invert'] },
+        { id: 'Rates', outcome: 'same' },
+        { id: 'Broken', outcome: 'failed', message: 'No module named scipy' },
+        { id: 'New', outcome: 'unsaved' },
+      ],
+    });
+    await render(sources);
+    await openEnvironments();
+    expect(byTestId('environment-update')!.textContent).toBe(
+      'Environment update available: py-2026.11. Check recomputes your dagboards on it first.'
+    );
+    expect(
+      [...document.querySelectorAll('[data-testid="environment-need"]')].map(
+        (need) => need.textContent
+      )
+    ).toEqual([
+      'Library rates needs py-2026.11. Update the environment to run it as it was made.',
+      'Dagboard FX was made on py-2026.12. Reload when the app offers a newer release.',
+    ]);
+
+    await check();
+    expect(sources.checkEnvironment).toHaveBeenCalledWith('py-2026.11');
+    expect(
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          '[data-testid="environment-dagboard"]'
+        ),
+      ].map((dagboard) => [dagboard.dataset.outcome, dagboard.textContent])
+    ).toEqual([
+      ['differs', 'FXDifferent results from fx.convert and fx.invert.'],
+      ['same', 'RatesSame results.'],
+      ['failed', "BrokenCouldn't compute it: No module named scipy"],
+      ['unsaved', 'NewIt computed, with no saved results to compare.'],
+    ]);
+
+    // Cancel keeps the lock
+    await click(button('Cancel'));
+    expect(sources.applyEnvironment).not.toHaveBeenCalled();
+    expect(useOverlayStore.getState().activeOverlay).toEqual({
+      type: 'settings',
+      section: 'environments',
+    });
+    for (let i = 0; i < 50 && !byTestId('environment-check'); i++) {
+      await settle();
+    }
+
+    await check();
+    sources.environment.mockResolvedValue({
+      pinned: 'py-2026.11',
+      running: 'py-2026.11',
+      current: 'py-2026.11',
+      needs: [],
+    });
+    await click(byTestId('environment-apply'));
+    expect(sources.applyEnvironment).toHaveBeenCalledWith('py-2026.11');
+    expect(useOverlayStore.getState().activeOverlay).toEqual({
+      type: 'settings',
+      section: 'environments',
+    });
+    for (let i = 0; i < 50 && !byTestId('environment-release'); i++) {
+      await settle();
+    }
+    expect(byTestId('environment-release')!.textContent).toBe('py-2026.11');
+    expect(byTestId('environment-check')).toBeNull();
+  });
+
+  it('says why a check failed, and checks again', async () => {
+    const sources = fakeSources();
+    sources.environment.mockResolvedValue(OLDER);
+    sources.checkEnvironment.mockRejectedValueOnce(
+      new Error("This app doesn't have Python environment py-2026.11")
+    );
+    await render(sources);
+    await openEnvironments();
+    await click(byTestId('environment-check'));
+    expect(document.body.textContent).toContain(
+      "This app doesn't have Python environment py-2026.11"
+    );
+    await click(byTestId('environment-retry'));
+    for (let i = 0; i < 20 && !byTestId('environment-checked'); i++) {
+      await settle();
+    }
+    expect(sources.checkEnvironment).toHaveBeenCalledTimes(2);
+    expect(byTestId('environment-checked')!.textContent).toContain(
+      'The workspace has no dagboards.'
+    );
+  });
+
+  it("says the browser's storage is full when the update can't be written, and keeps the dialog open", async () => {
+    const sources = fakeSources();
+    sources.environment.mockResolvedValue(OLDER);
+    sources.checkEnvironment.mockResolvedValue({
+      release: 'py-2026.11',
+      from: 'py-2026.10',
+      dagboards: [],
+    });
+    sources.applyEnvironment.mockRejectedValueOnce(
+      errorResponse({
+        code: Code.RESOURCE_EXHAUSTED,
+        message: '',
+        details: [
+          {
+            '@type': 'type.googleapis.com/google.rpc.ErrorInfo',
+            reason: STORAGE_FULL,
+            domain: BROWSER_STORAGE_ERROR_DOMAIN,
+            metadata: {},
+          },
+        ],
+      })
+    );
+    await render(sources);
+    await openEnvironments();
+    await check();
+    await click(byTestId('environment-apply'));
+    for (
+      let i = 0;
+      i < 20 && !document.body.textContent?.includes('run out of storage');
+      i++
+    ) {
+      await settle();
+    }
+    expect(byTestId('environment-checked')!.textContent).toContain(
+      'The browser has run out of storage for this site. Free up space on the device, or use a normal window instead of a private one, then try again.'
+    );
+    expect(byTestId('environment-checked')!.textContent).not.toContain(
+      'IndexedDB'
+    );
+  });
+});
+
+describe("a save refused because the dagboard uses another source's bricks", () => {
+  const refusal = (bricks: string) =>
+    new Response(
+      JSON.stringify({
+        code: Code.FAILED_PRECONDITION,
+        message: '"FX" uses a brick from another source',
+        details: [
+          {
+            '@type': 'type.googleapis.com/google.rpc.ErrorInfo',
+            reason: CROSS_SOURCE,
+            domain: SOURCES_ERROR_DOMAIN,
+            metadata: { source: 'workspace', bricks },
+          },
+        ],
+      }),
+      { status: 400 }
+    );
+
+  it('names the source and the bricks, and nothing for any other refusal', async () => {
+    expect(
+      await crossSourceOf(refusal('rates/fx.convert,rates/fx.invert'))
+    ).toEqual({
+      source: 'workspace',
+      bricks: ['rates/fx.convert', 'rates/fx.invert'],
+    });
+    expect(await crossSourceOf(readOnlyRefusal())).toBeUndefined();
+  });
+
+  it("moves to the bricks' one source, where the app may write, while the dagboard uses none of its own", () => {
+    const sources = [WORKSPACE, RATES, FX];
+    expect(moveTarget(['rates/fx.convert'], false, sources)).toBe(RATES);
+    expect(moveTarget(['rates/fx.convert'], true, sources)).toBeUndefined();
+    expect(
+      moveTarget(['rates/fx.convert', 'github.com/acme/fx/fx.rate'], false, sources)
+    ).toBeUndefined();
+    // A read-only source takes no dagboard
+    expect(moveTarget(['github.com/acme/fx/fx.rate'], false, sources)).toBeUndefined();
+    // The workspace's bricks, which the refusal names by their stored ids
+    expect(moveTarget([`${BROWSER_BUCKET}/double`], false, sources)).toBe(WORKSPACE);
+  });
+
+  it("offers no copy of the bricks, since a copy can't carry what they import, but opens each one's code, and moves the dagboard", async () => {
+    const sources = fakeSources([WORKSPACE, RATES]);
+    const onMove = vi.fn();
+    await render(
+      sources,
+      <CrossSourceFix
+        name="FX"
+        refused={{ source: 'workspace', bricks: ['rates/fx.convert'] }}
+        usesOwn={false}
+        onMove={onMove}
+        onCancel={() => {}}
+      />
+    );
+
+    expect(byTestId('cross-source-bricks')?.textContent).toBe('rates/fx.convert · Open its code');
+    const open = byTestId('cross-source-bricks')?.querySelector('a');
+    expect([open?.getAttribute('href'), open?.getAttribute('target')]).toEqual(['/functions/rates/fx.convert', '_blank']);
+    expect(byTestId('cross-source-copy-by-hand')?.textContent).toBe(
+      "Logic Bricks can't be copied into Workspace, since a copy can't bring what its code imports. "
+        + 'Copy the code by hand with what it imports, or work in its source.'
+    );
+    expect(byTestId('cross-source-copy')).toBeNull();
+    expect(byTestId('cross-source-fix')?.textContent).not.toMatch(/Copy the bricks|Copy and save/);
+    expect(byTestId('cross-source-move')?.textContent).toBe('Move the dagboard to Rates');
+    await click(byTestId('cross-source-move'));
+    expect(onMove).toHaveBeenCalledWith('rates');
+  });
+
+  it("doesn't move a dagboard that uses its own source's bricks", async () => {
+    await render(
+      fakeSources([WORKSPACE, RATES]),
+      <CrossSourceFix
+        name="FX"
+        refused={{ source: 'workspace', bricks: ['rates/fx.convert'] }}
+        usesOwn
+        onMove={() => {}}
+        onCancel={() => {}}
+      />
+    );
+    expect(byTestId('cross-source-fix')).toBeTruthy();
+    expect(byTestId('cross-source-move')).toBeNull();
+  });
+});
+
+describe("a read-only source's dagboard", () => {
+  it("says a default source's opens read-only, as the app's default sources are never written to", async () => {
+    await render(
+      fakeSources([WORKSPACE, SAMPLES_SOURCE]),
+      <ReadOnlySourceBanner source={SAMPLES_SOURCE} org="local" copied={{ kind: 'dagboard', id: 'Roots' }} />
+    );
+    expect(byTestId('read-only-source-banner')?.textContent).toContain(
+      "Roots is in Samples, and the app's default sources are never written to, so it opens read-only."
+    );
+  });
+
+  it("saves a copy to a source the app may write to, once a dry run shows the bricks it pins rather than copies, trusting what came from outside", async () => {
+    const sources = fakeSources([WORKSPACE, RATES, FX]);
+    const plan = {
+      id: 'FX',
+      pinned: [{ from: 'github.com/acme/fx/fx.rate', to: `github.com/acme/fx@${'a'.repeat(40)}/fx.rate` }],
+      data: [{ path: 'fx.csv', state: 'copy' as const }],
+    };
+    sources.copyDagboard.mockResolvedValue(plan);
+    await render(
+      sources,
+      <ReadOnlySourceBanner
+        source={FX}
+        org="local"
+        copied={{ kind: 'dagboard', id: 'FX' }}
+      />
+    );
+
+    expect(byTestId('read-only-source-banner')?.textContent).toContain(
+      'FX is in acme/fx, and repos are never written to, so it opens read-only.'
+    );
+    await click(byTestId('save-copy-to'));
+    // The workspace first
+    expect(sources.copyDagboard).toHaveBeenCalledWith({
+      from: 'github.com/acme/fx',
+      id: 'FX',
+      to: 'workspace',
+      dryRun: true,
+    });
+    expect(byTestId('save-copy-plan')?.textContent).toBe(
+      'It uses these Logic Bricks of acme/fx, pinned to its current commit, without copying them:'
+        + `github.com/acme/fx@${'a'.repeat(40)}/fx.rate`
+        + 'Data files it reads: fx.csv (copied).'
+    );
+    expect(byTestId('save-copy-trust')).toBeTruthy();
+    expect(byTestId('save-copy-confirm')?.textContent).toBe('Trust and save a copy');
+    await click(byTestId('save-copy-confirm'));
+    expect(sources.copyDagboard).toHaveBeenLastCalledWith({
+      from: 'github.com/acme/fx',
+      id: 'FX',
+      to: 'workspace',
+      trust: true,
+    });
+    expect(byTestId('save-copy-dialog')).toBeNull();
+  });
+
+  it('uses it, a copy in the workspace, from its banner', async () => {
+    const sources = fakeSources([WORKSPACE, RATES, FX]);
+    sources.copyDagboard.mockResolvedValue({ id: 'FX', pinned: [], data: [] });
+    await render(
+      sources,
+      <ReadOnlySourceBanner
+        source={FX}
+        org="local"
+        copied={{ kind: 'dagboard', id: 'FX' }}
+      />
+    );
+
+    await click(byTestId('use-source-dagboard'));
+    expect(document.querySelector('.mantine-Modal-title')?.textContent).toBe('Use FX');
+    expect(byTestId('save-copy-target')).toBeNull();
+    expect(byTestId('save-copy-dialog')?.textContent).toContain(
+      'A copy of it goes in Workspace, where you can change it.'
+    );
+    expect(sources.copyDagboard).toHaveBeenCalledWith({
+      from: 'github.com/acme/fx',
+      id: 'FX',
+      to: 'workspace',
+      dryRun: true,
+    });
+    expect(byTestId('save-copy-confirm')?.textContent).toBe('Trust and use');
+    await click(byTestId('save-copy-confirm'));
+    expect(sources.copyDagboard).toHaveBeenLastCalledWith({
+      from: 'github.com/acme/fx',
+      id: 'FX',
+      to: 'workspace',
+      trust: true,
+    });
+    expect(byTestId('save-copy-dialog')).toBeNull();
+    expect(useOverlayStore.getState().activeOverlay).toBeNull();
+  });
+});
+
+describe("a read-only source's brick", () => {
+  it("opens read-only, and copies its code to paste by hand rather than copying the brick to another source", async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const sources = fakeSources([WORKSPACE, RATES, FX]);
+    const code = 'def handle(x):\n    return x\n';
+    await render(
+      sources,
+      <ReadOnlySourceBanner
+        source={FX}
+        org="local"
+        copied={{ kind: 'brick', name: 'fx.rate', code }}
+      />
+    );
+
+    expect(byTestId('read-only-source-banner')?.textContent).toContain(
+      "fx.rate is in acme/fx, and repos are never written to, so it opens read-only. Logic Bricks can't be copied to another "
+        + "source, since a copy can't bring what its code imports. Copy its code, with what it imports, to use it elsewhere."
+    );
+    expect(byTestId('save-copy-to')).toBeNull();
+    expect(byTestId('copy-brick-code')?.textContent).toBe('Copy code');
+    await click(byTestId('copy-brick-code'));
+    expect(writeText).toHaveBeenCalledWith(code);
+    expect(byTestId('copy-brick-code')?.textContent).toBe('Copied');
+    expect(sources.copyDagboard).not.toHaveBeenCalled();
+  });
+});
+
+describe("a pinned brick's code", () => {
+  const brick = `github.com/acme/fx@${'b'.repeat(40)}/fx.rate`;
+  const code = 'def handle(x):\n    return x\n';
+
+  it('opens read-only, with the commit, its tag and Copy the code, and offers no Edit this brick outside edit mode', async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const sources = fakeSources();
+    sources.pinnedCommit.mockResolvedValue({ repo: 'github.com/acme/fx', commit: 'b'.repeat(40), tag: 'v1.2.0' });
+    await render(sources, <PinnedBrickBanner brick={brick} code={code} />);
+
+    expect(sources.pinnedCommit).toHaveBeenCalledWith({ repo: 'github.com/acme/fx', commit: 'b'.repeat(40) });
+    expect(byTestId('pinned-brick-banner')?.textContent).toBe(
+      'fx.rate is pinned to a commit'
+        + "It's github.com/acme/fx's Logic Brick at commit bbbbbbb, tagged v1.2.0. Its code never changes, so it opens read-only. "
+        + "To change it, choose Edit this brick… on its node in a dagboard's edit mode, or copy its code to use elsewhere."
+        + 'Copy code'
+    );
+    expect(byTestId('pinned-brick-edit')).toBeNull();
+    await click(byTestId('copy-brick-code'));
+    expect(writeText).toHaveBeenCalledWith(code);
+  });
+
+  it("offers Edit this brick in edit mode, and names the user's own commit", async () => {
+    const sources = fakeSources();
+    sources.pinnedCommit.mockResolvedValue({ repo: 'github.com/acme/fx', commit: 'c'.repeat(40), local: true });
+    const onEdit = vi.fn();
+    await render(sources, <PinnedBrickBanner brick={`github.com/acme/fx@${'c'.repeat(40)}/fx.rate`} code={code} onEdit={onEdit} />);
+
+    expect(byTestId('pinned-brick-banner')?.textContent).toContain(
+      "at commit ccccccc, a commit of your own. Its code never changes, so it opens read-only. Edit it to make your own commit"
+    );
+    await click(byTestId('pinned-brick-edit'));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+});

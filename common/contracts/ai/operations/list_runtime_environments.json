@@ -1,0 +1,56 @@
+{
+  "$comment": "AI operation: see common/contracts/ai/README.md for the format.",
+  "name": "list_runtime_environments",
+  "title": "List runtime environments",
+  "description": "List the Python runtime environments the user can use, with their names and the packages installed in each. Use this before creating, validating or updating brick code whenever you need to choose a runtime or know which imports are available. Pass an environment's runtime, such as \"microquant/pyodide\", to create_function, validate_function_syntax and probe_url.",
+  "writes": false,
+  "gatewayMethods": [
+    "mq.cluster_interface.ClusterInterfaceService/ListRuntimeEnvironmentDetails"
+  ],
+  "implementation": "Request {org: <the user's org>, bucket: \"*\", name: \"*\"}. Return each environment's runtime, its id as a runtime's ref (Refs in README.md), language, languageVersion and dependencies only: never its variables or authTokens, which can hold secrets.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "description": "mq.cluster_interface.RuntimeEnvironmentDetailsList, without variables or auth tokens, and with runtime in place of id.",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "runtime": {
+              "type": "string",
+              "description": "The environment's name, such as microquant/pyodide, which create_function and probe_url take."
+            },
+            "language": {
+              "type": "string"
+            },
+            "languageVersion": {
+              "type": "string"
+            },
+            "dependencies": {
+              "type": "array",
+              "description": "The installed packages.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "extends": "@microquant/workspace/tsconfig.base.json",
+  "compilerOptions": {
+    // No DOM: the model runs anywhere
+    "lib": ["ES2022"],
+    // For the tests, which read the mq-init fixtures
+    "types": ["node"],
+    // As studio checks it, which imports the package
+    "noUncheckedIndexedAccess": true
+  },
+  "include": ["src"]
+}

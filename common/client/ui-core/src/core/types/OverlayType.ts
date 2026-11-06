@@ -1,0 +1,43 @@
+import type { BundleOrigin, CodeImportResult } from '@microquant/api-core';
+
+export type OverlayType =
+  // The Settings dialog, at the section with this id, or at its first
+  | { type: 'settings'; section?: string }
+  | { type: 'appearanceDrawer' }
+  // Only for a backend with bundles
+  | { type: 'importBundle' }
+  // Only for a backend with bundles: Share via git
+  | { type: 'shareRepo' }
+  // Only for a backend with sources: Import from a repo or folder
+  | { type: 'addSource' }
+  // Only for a backend with sources: Update, for the dagboards the user added from one source
+  | { type: 'updateSource'; origin: BundleOrigin; dagboards: string[] }
+  // Only for a backend with sources side by side: Add a source
+  | { type: 'addWorkspaceSource' }
+  // Only for a backend with sources side by side: Check for updates, for a source the app reads at a version, such as a git source's commit
+  | { type: 'reviewSourceUpdate'; namespace: string }
+  // Only for a backend with sources side by side: Use, which copies a source's dagboard into the
+  // workspace. `back` is the Settings section that Cancel returns to, when it opened from one
+  | { type: 'useSourceDagboard'; namespace: string; id: string; back?: string }
+  // Only for a backend with sources side by side: Remove, which first names the dagboards that use
+  // the source, a source the user added
+  | { type: 'removeWorkspaceSource'; namespace: string }
+  // Only for a backend whose workspace pins a Python environment release: the check of an update to
+  // `release`, and its confirmation
+  | { type: 'environmentUpdate'; release: string }
+  // Only for a backend with bundles and the conversion of code. `handedOff` is a file and a prompt
+  // the user gave elsewhere, such as on the dagboard.ai site's landing, to start from:
+  // `code` is null when the file didn't reach the app. With `converted`, the assistant's panel
+  // converted them, or the `repo` at that URL, with their `data` files, and the modal
+  // opens at the result
+  | {
+      type: 'convertCode';
+      handedOff?: {
+        code: File | null;
+        repo?: string;
+        data?: File[];
+        prompt: string;
+        converted?: CodeImportResult;
+      };
+    }
+  | { type: 'mobileMenu'; showInputs: boolean };

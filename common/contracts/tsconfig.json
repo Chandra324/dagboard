@@ -1,0 +1,9 @@
+{
+  "extends": "@microquant/workspace/tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    // As studio checks it, which imports the package
+    "noUncheckedIndexedAccess": true
+  },
+  "include": ["src", "test", "shared"]
+}

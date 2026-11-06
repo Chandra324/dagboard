@@ -1,0 +1,158 @@
+<h1>Sources and sharing</h1>
+<p>
+  Your dagboards and Logic Bricks are kept in your browser's workspace. Beside it, the app opens dagboards and
+  Logic Bricks from folders and from public git repos on GitHub or GitLab, and you share your own from a folder
+  or a repo. A dagboard isn't shared as a file: its link says where it's kept, and carries no code or data.
+</p>
+
+<h2>Open a dagboard from a link</h2>
+<ul>
+  <li>
+    A repo's link opens the dagboard at once, from the repo's files. A folder's link names a folder you have
+    too, such as one shared or synced with you, which the app asks you to choose in your browser's folder picker.
+  </li>
+  <li>
+    A dagboard from outside your workspace runs apart from it, in a sandbox: its Logic Bricks can reach the
+    internet, but not your workspace, your dagboards or your own Logic Bricks.
+  </li>
+  <li>
+    The banner above it has <strong>View code</strong>, <strong>Save a copy…</strong> and
+    <strong>Discard</strong>. Nothing of it is kept until you save a copy, which shows you its files first, with
+    what a check of its code finds, and asks whether you trust its author.
+  </li>
+</ul>
+
+<h2>Updates of a copy you saved</h2>
+<p>
+  <a href="app:settings/storage">Settings → Storage</a> lists the repos and folders you saved a copy of a
+  dagboard from, each with <strong>Update…</strong>. An update reads the repo or the folder again, and shows
+  what would change, file by file, with the commits since the one you trusted. Trusting it writes the update,
+  and a file you changed too keeps your version.
+</p>
+
+<h2>Sources side by side</h2>
+<p>
+  Trusted sources, in <a href="app:settings/sources">Settings → Sources</a>, lists your browser's workspace and the
+  sources you added, each with an icon for read-write or read-only. <strong>Add source</strong> adds one from the
+  places that Settings → Storage offers:
+</p>
+<ul>
+  <li>
+    <strong>a repo on GitHub or GitLab</strong>, by its URL, at a branch, tag or commit, or at its default
+    branch. The app reads it at that commit and stays there until you take a newer one:
+    <strong>Check for updates</strong> shows the commits since and each file that changed, for you to review
+    first;
+  </li>
+  <li>
+    <strong>a folder in a cloud drive</strong>, once you sign in to it, in the app's folder there or one shared
+    with you;
+  </li>
+  <li>
+    <strong>a folder on your device</strong>, where your browser can pick one.
+  </li>
+</ul>
+<p>
+  You don't choose the access: the app finds it from the place. A source is read-write where you may change it
+  there, and read-only otherwise. A repo on GitHub or GitLab is read-write at a branch your token for it may
+  push to: each save is a commit, pushed to that branch. Others' commits come as an update to review. A repo is
+  read-only otherwise, and so is a folder someone else shared with you. A read-only source's dagboard saves a
+  copy to change it.
+</p>
+<p>
+  A source's dagboards show with your own on the home, grouped by source, and its Logic Bricks show with its
+  name. Removing a source leaves its files as they are.
+</p>
+
+<h2>Share a dagboard</h2>
+<p>
+  <strong>Share</strong>, in the dagboard's toolbar, gives the link that opens the dagboard from where it's
+  kept:
+</p>
+<ul>
+  <li>
+    in a folder that git keeps, with a remote on GitHub or GitLab, the link names the commit that holds the
+    dagboard as you saved it, so everyone opens the same version. Changes you haven't committed or pushed are
+    named, with the commands that commit and push them;
+  </li>
+  <li>
+    in a folder without git, the link names the folder, once you say it's shared or synced with the people you
+    send it to;
+  </li>
+  <li>
+    in your browser alone, <strong>Make it shareable</strong> keeps your workspace in a folder, where your browser
+    can, or puts it in a git repo with Share via git.
+  </li>
+</ul>
+
+<h2>Share via git</h2>
+<p>
+  <strong>Share via git…</strong>, in a dagboard's Share, shares
+  your workspace as a git repo on GitHub or GitLab, whose README opens its dagboards in the app:
+</p>
+<ul>
+  <li>
+    The app commits your workspace's files and pushes them to the repo's default branch itself, in any browser,
+    with your own token for the host, which <a href="sources.html#git-host-tokens">a token for GitHub or
+    GitLab</a> says how to make. It keeps the token as it keeps your AI key, and sends it only to that host.
+  </li>
+  <li>
+    When the branch has moved since your last push, the app shows the commits since, and pushes on top of them
+    only once you say so.
+  </li>
+  <li>
+    Or commit and push with the git you already use: where your browser can keep your workspace in a folder, the
+    app keeps it there, and gives the commands to run in it.
+  </li>
+  <li>Each dagboard then has its link, which opens it from the repo.</li>
+</ul>
+
+<h2 id="git-host-tokens">A token for GitHub or GitLab</h2>
+<p>
+  Share via git, a workspace kept in a repo, and a private repo added as a source each take your own token for
+  the repo's host. The app reads the repo and commits to it through the host's API with the token, so the token
+  needs only the settings below.
+  <strong>How to make one</strong>, under the token field, lists them too, and <strong>Make one on GitHub</strong>
+  or <strong>Make one on GitLab</strong> opens the host's form.
+  When the host refuses a write, the app's message names the setting to change.
+</p>
+
+<h3 id="github-token">On GitHub</h3>
+<p>Make a fine-grained personal access token, with these settings:</p>
+<ol>
+  <li>
+    <strong>Resource owner</strong>: the account or organization that owns the repo. An organization may have to
+    approve the token before it works.
+  </li>
+  <li>
+    <strong>Repository access</strong>: <strong>Only select repositories</strong>, with this repo selected. A repo
+    you make later isn't in the token until you add it.
+  </li>
+  <li>
+    <strong>Repository permissions</strong>: <strong>Contents</strong> set to <strong>Read and write</strong>,
+    since Read-only can't push. GitHub adds Metadata, read-only, itself.
+  </li>
+  <li><strong>Expiration</strong>: once the token expires, make a new one and paste it in the field.</li>
+</ol>
+<p>
+  For a private repo you only read, as a source, set Contents to <strong>Read-only</strong> instead.
+  A classic token works too, with the repo scope, or public_repo for a public repo, but it reaches every repo your
+  account can.
+</p>
+<p>
+  Where the app offers <strong>Connect GitHub</strong>, it signs you in to GitHub with no token to make.
+  dagboard.ai's GitHub app then reaches only the repos you install it on: add yours with
+  <strong>Choose them on GitHub</strong>.
+  <strong>Connect GitLab</strong>, where the app offers it, signs in for a source the app only reads.
+</p>
+
+<h3 id="gitlab-token">On GitLab</h3>
+<ol>
+  <li>
+    Make a project access token, in the project's Settings under Access tokens, or a personal access token,
+    which has your own role in the project.
+  </li>
+  <li><strong>Role</strong>: Developer or higher, since Reporter can't push.</li>
+  <li><strong>Scopes</strong>: api, since the app commits through GitLab's API.</li>
+  <li><strong>Expiration date</strong>: once the token expires, make a new one and paste it in the field.</li>
+</ol>
+<p>For a private project you only read, as a source, give it the Reporter role and the read_api scope instead.</p>

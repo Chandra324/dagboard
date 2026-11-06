@@ -1,0 +1,16 @@
+{
+  "arrays/ints": {
+    "decode": "#2407",
+    "encode": "#2407"
+  },
+  "arrays/ints-over-max": {
+    "encode": "#2407"
+  },
+  "scalars/int64-under-min": {
+    "encode": "#2407"
+  },
+  "series/named-index": {
+    "decode": "#2407",
+    "encode": "#2407"
+  }
+}

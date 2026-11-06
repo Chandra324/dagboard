@@ -1,0 +1,109 @@
+{
+  "$comment": "AI operation of the import_code feature: see common/contracts/ai/README.md for the format.",
+  "name": "read_code",
+  "title": "Read code to import",
+  "description": "Read the source of steps of a file the user gave you to import, by the ids analyze_code gives them, without outputs. It also reads files analyze_code refuses: a notebook in another format or for another kernel by its cells, cell-1, cell-2 and so on, and any other text, such as a data file, whole as one step, file. In the import of a workbook or a CSV file it reads no file: analyze_sheet and read_sheet read those. One answer holds at most 100 KiB of source: the step that passes it is cut at a line end and marked truncated, and the steps after it are listed in omitted, to ask for again.",
+  "writes": false,
+  "gatewayMethods": [],
+  "implementation": "No gateway call: the engine holds the import's files, and reads the one named with bridge-core's bridge_core.analysis.read_code(filename, data, steps, member), which neither imports nor runs it, where member is the path in a zip that <zip>/<path> names, or None. The result is its answer, as compact JSON. Fail for every file in the import of a workbook or a CSV file, pointing to analyze_sheet and read_sheet, whose answers keep a table's first rows only; for a file the import doesn't hold, naming the files it does, for a step the file doesn't have, for a file that isn't text, and for one the project leaves out.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "file": {
+        "type": "string",
+        "description": "The file's name, exactly as the import names it, or a file of a project's zip as <zip>/<path>, with the path analyze_project gives."
+      },
+      "steps": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "description": "The ids of the steps to read, from analyze_code or an earlier read_code, or null for every step in order.",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "file",
+      "steps"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "file": {
+        "type": "string",
+        "description": "The file's name."
+      },
+      "steps": {
+        "type": "array",
+        "description": "The steps read, in the file's order.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "The step's id: the analysis's own, cell-<n> for a cell the analysis doesn't name, or file for a whole file."
+            },
+            "kind": {
+              "type": "string",
+              "description": "code, markdown or raw.",
+              "enum": [
+                "code",
+                "markdown",
+                "raw"
+              ]
+            },
+            "lines": {
+              "type": "object",
+              "description": "Its lines, from 1: in the cell's source for a notebook, and in the file for a module or a whole file.",
+              "properties": {
+                "start": {
+                  "type": "integer",
+                  "description": "The first line."
+                },
+                "end": {
+                  "type": "integer",
+                  "description": "The last line given."
+                }
+              },
+              "required": [
+                "start",
+                "end"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "description": "The step's source, with \\n line ends."
+            },
+            "truncated": {
+              "type": "boolean",
+              "description": "Whether the source was cut at a line end: lines.end is then the last line given."
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "lines",
+            "source",
+            "truncated"
+          ]
+        }
+      },
+      "omitted": {
+        "type": "array",
+        "description": "The steps asked for that didn't fit in this answer, in order.",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "file",
+      "steps",
+      "omitted"
+    ]
+  }
+}

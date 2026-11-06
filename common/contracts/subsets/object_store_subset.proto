@@ -1,0 +1,102 @@
+// The object store's methods that the single-user edition serves, and their messages: a subset of
+// the multi-user edition's object_store.proto, with its package, names and field numbers,
+// so the wire and the JSON are the same. The multi-user side checks that it stays a subset of it.
+// Objects are saved via content-addressable-storage: an object's id names its hash.
+
+syntax = "proto3";
+package mq.object_store;
+
+import "google/protobuf/any.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+import "wire_types.proto";
+
+message Bucket {
+  string object_type = 1;
+  string org = 2;
+  string name = 3;
+}
+
+// object_id is a symlink to the hash
+message Ref {
+  oneof union {
+    string object_id = 1;
+    bytes hash = 2;
+  }
+}
+
+message ObjectRef {
+  Bucket bucket = 1;
+  Ref ref = 2;
+}
+
+message ListObjectsRequest {
+  Bucket bucket = 1;
+  string regex_pattern = 2;
+  repeated string whitelisted_tags = 3;
+  bool include_private_buckets = 4;
+}
+
+message ObjectMetadata {
+  reserved 1;
+  reserved "object_id";
+  // SHA-256 of the object's type URL and binary value
+  bytes hash = 2;
+  // The binary value's size
+  int64 bytes = 3;
+  string schema_version = 4;
+  string author = 5;
+  google.protobuf.Timestamp mtime_utc = 6;
+  // The hash of the version this one replaced
+  bytes parent_hash = 7;
+  SearchMetadata search_metadata = 8;
+}
+
+message NamedObjectMetadata {
+  string name = 1;
+  ObjectMetadata value = 2;
+  string bucket = 3;
+  string org = 4;
+}
+
+message ObjectsMetadata {
+  repeated NamedObjectMetadata items = 1;
+}
+
+message ObjectRequest {
+  ObjectRef object_ref = 1;
+  // if object hash == previous_hash, not return back the object
+  bytes previous_hash = 2;
+  repeated string fallback_buckets = 3;
+}
+
+message ObjectResponse {
+  string bucket = 1;
+  ObjectMetadata metadata = 2;
+  google.protobuf.Any object = 3;
+  repeated string tags = 4;
+}
+
+// What a listing shows of an object, such as a dagboard's icon and tags
+message SearchMetadata {
+  map<string, string> single_value = 1;
+  map<string, mq.wire_types.StringArray> multi_value = 2;
+}
+
+message ObjectSaveRequest {
+  Bucket bucket = 1;
+  string object_id = 2;
+  google.protobuf.Any object = 3;
+  string schema_version = 4;
+  bytes parent_hash = 5;
+  SearchMetadata search_metadata = 6;
+  bool disallow_overwrite = 7; // if true, will not overwrite existing object, instead will return an error
+}
+
+service SimpleObjectStore {
+  rpc ListObjects(ListObjectsRequest) returns (ObjectsMetadata);
+  rpc GetMetadata(ObjectRef) returns (ObjectMetadata);
+  rpc GetObject(ObjectRequest) returns (ObjectResponse);
+  rpc PutObject(ObjectSaveRequest) returns (ObjectMetadata);
+  rpc DeleteObject(ObjectRef) returns (google.protobuf.Empty);
+}

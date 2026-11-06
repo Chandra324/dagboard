@@ -1,0 +1,30 @@
+{
+  "name": "@microquant/webr-host",
+  "private": true,
+  "type": "module",
+  "description": "The webR worker that runs R bricks in the browser, one at a time, on the R bridge (common/workers/r), serving the runtime worker methods the monoserver's pool calls, and the build of the assets it starts webR from, which the app loads only when the first R brick runs.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./environment": "./src/environment.ts",
+    "./runtime": "./src/runtime.ts",
+    "./worker": "./src/worker.ts",
+    "./plan": "./build/plan.ts",
+    "./packages": "./build/packages.ts"
+  },
+  "scripts": {
+    "build:assets": "node --experimental-strip-types --disable-warning=ExperimentalWarning build/assets.ts",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:slow": "npm run fetch --workspace @microquant/r-bridge && VITEST_SLOW=1 TZ=America/New_York vitest run",
+    "typecheck": "node ../../../common/workspace/typecheck.mjs"
+  },
+  "dependencies": {
+    "@microquant/contracts": "*",
+    "@microquant/pyodide-host": "*",
+    "@microquant/r-bridge": "*"
+  },
+  "devDependencies": {
+    "@bufbuild/protobuf": "2.16.0",
+    "@microquant/workspace": "*"
+  }
+}

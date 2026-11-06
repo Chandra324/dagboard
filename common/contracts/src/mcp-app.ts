@@ -1,0 +1,278 @@
+// dagboard.ai's MCP app: the single-user app in an AI client's frame. Its
+// server, which the user runs on their own machine (singleuser/mcp), holds no data, so it
+// answers each tool call at once, and the client renders the app's UI resource, where the app
+// runs the call's AI operation (contracts/ai) on the workspace in the user's browser. The window
+// runs it with the single-user Operations method over the postMessage RPC (rpc.ts), which
+// backend-worker calls and the monoserver serves, as Bundles' methods have no gateway method and no
+// proto. The server and the app share the resource's URI, its MIME type and what the server's
+// answer tells the app, so both ends are here.
+//
+// The app also imports code there: start_import hands it the import's files,
+// which it keeps for the import's other operations, and puts their data files in the workspace's,
+// where bricks read them, and the client's model coordinates the import. It makes the user's own
+// Input and Viz Bricks too, and the endpoint itself answers read_instructions, which gives
+// the model the sections it follows to write bricks and dagboards.
+import {
+  createWidgets, features, importCode, instructionSections, instructionsMarkdown, mcpOperations, operations, type Feature, type Operation,
+  type Specialist,
+} from './ai.ts';
+import { MAX_DATA_FILES, MAX_FILE_BYTES, TABLE_EXTENSIONS, WORKBOOK_EXTENSIONS } from './code-import.ts';
+
+export { RUN_OPERATION, type MadeByOperation, type RunOperationRequest, type RunOperationResult } from './operations.ts';
+
+/**
+ * The endpoint's tools that the app runs: the chat's operations, then those that an MCP app offers
+ * of each feature, in the order of ai/index.json: the import's, then create_widgets'.
+ */
+export const APP_OPERATIONS: readonly Operation<string>[] = [
+  ...operations,
+  ...Object.values<Feature>(features).flatMap((feature) => feature.mcp?.operations ?? []),
+];
+
+/** The endpoint's tools: read_instructions, which it answers itself, then APP_OPERATIONS, which the app runs. */
+export const ENDPOINT_OPERATIONS: readonly Operation<string>[] = [...mcpOperations, ...APP_OPERATIONS];
+
+/**
+ * The operation that the endpoint answers itself, from the build, with no app: the sections the
+ * client's model follows to write bricks and dagboards, which it reads once in a conversation.
+ */
+export const READ_INSTRUCTIONS = 'read_instructions';
+
+/**
+ * The sections read_instructions gives, by id, in order: every chat's after "Using the operations",
+ * which the server's instructions carry, then create_widgets' Input and Viz Bricks. These are the
+ * sections the app's own assistant gets.
+ */
+export const CLIENT_SECTIONS: readonly string[] = [...instructionSections.slice(1), ...createWidgets.instructions].map(({ id }) => id);
+
+/**
+ * read_instructions' answer: the Markdown of `sections`, in the order given, each under its title,
+ * or of every section of CLIENT_SECTIONS for null.
+ * @throws on no section, or one it doesn't give, naming those it does
+ */
+export function clientInstructions(sections: readonly string[] | null): string {
+  if (sections?.length === 0) {
+    throw new Error('sections names no section: pass null for every section');
+  }
+  const unknown = (sections ?? []).filter((id) => !CLIENT_SECTIONS.includes(id));
+  if (unknown.length > 0) {
+    throw new Error(`there is no section ${unknown.join(', ')}. The sections are ${CLIENT_SECTIONS.join(', ')}.`);
+  }
+  return instructionsMarkdown([...new Set(sections ?? CLIENT_SECTIONS)]);
+}
+
+/** The tool of APP_OPERATIONS with this name, or undefined. */
+export function appOperation(name: string): Operation<string> | undefined {
+  return APP_OPERATIONS.find((operation) => operation.name === name);
+}
+
+/**
+ * The operation that starts an import, which the app runs with the files the user picks there, or
+ * the model passes: the monoserver puts their data files in the workspace's and answers, and the
+ * app keeps the files for the import's other operations.
+ */
+export const START_IMPORT = 'start_import';
+
+/** The import's operations that read its files, to which the app sends the files it keeps. */
+export const IMPORT_FILE_OPERATIONS: readonly string[] = importCode.mcp.operations.map(({ name }) => name).filter((name) => name !== START_IMPORT);
+
+/** The operations whose results withhold a workbook's or a CSV file's rows from the model while its import is kept, as the app's own import does. */
+export const WITHHOLDING_OPERATIONS: readonly string[] = ['call_function', 'compute_dag'];
+
+/**
+ * The import's operations that put data files in the workspace's, each in place of any at its path:
+ * start_import the data files the user picks, or confirms, and analyze_sheet a workbook's tables,
+ * which the user's pick of the workbook covers.
+ */
+export const DATA_FILE_WRITES: readonly string[] = [START_IMPORT, 'analyze_sheet'];
+
+/** Whether `operation` leaves the workspace as it is, as MCP's readOnlyHint says: neither a write nor one of DATA_FILE_WRITES. */
+export function readOnlyInApp({ name, writes }: Pick<Operation<string>, 'name' | 'writes'>): boolean {
+  return !writes && !DATA_FILE_WRITES.includes(name);
+}
+
+/**
+ * Whether the user confirms `operation` in the app before it runs: a write, apart from
+ * import_bundle, which saves nothing there, since the user confirmed each of its bricks and its
+ * dagboard as they were saved.
+ */
+export function confirmedInApp({ name, writes }: Pick<Operation<string>, 'name' | 'writes'>): boolean {
+  return writes && name !== 'import_bundle';
+}
+
+/**
+ * The code files an import in the app takes: a notebook, a Python module, a project's zip, an
+ * Excel workbook, or a CSV file alone, which imports as a workbook with one table.
+ */
+export const APP_CODE_EXTENSIONS: readonly string[] = ['.ipynb', '.py', '.zip', ...WORKBOOK_EXTENSIONS, ...TABLE_EXTENSIONS];
+
+/** The code files the model may pass as text, which a zip or a workbook isn't, and a CSV file is. */
+export const TEXT_CODE_EXTENSIONS: readonly string[] = ['.ipynb', '.py', ...TABLE_EXTENSIONS];
+
+const endsIn = (name: string, extensions: readonly string[]) => extensions.some((extension) => name.toLowerCase().endsWith(extension));
+
+/** Whether the code file named is a workbook, which holds its data, so its import takes no data files. */
+export const isWorkbook = (name: string): boolean => endsIn(name, WORKBOOK_EXTENSIONS);
+
+/**
+ * Whether the code file named is a workbook, or a CSV file, which is its data: its import takes no
+ * data files, and withholds its rows from the model.
+ */
+export const isSheet = (name: string): boolean => isWorkbook(name) || endsIn(name, TABLE_EXTENSIONS);
+
+// Characters a data file's path keeps, as bridge-core names a workbook's tables (sheet.py's SAFE_NAME)
+const UNSAFE = /[^\p{L}\p{N}\p{M}_ .-]+/gu;
+const safe = (name: string, otherwise: string) => name.replace(UNSAFE, '_').replace(/^[ .]+|[ .]+$/g, '') || otherwise;
+
+/**
+ * The folder of the workspace's data files that an import's data files go in: the code file's
+ * name without its extension, as a workbook's tables go under its name, such as `sales_report`.
+ */
+export function importDataFolder(codeName: string): string {
+  const dot = codeName.lastIndexOf('.');
+  return safe(dot >= 0 ? codeName.slice(0, dot) : codeName, 'import');
+}
+
+/** Where a data file of the import of `codeName` goes in the workspace's data files, such as `sales_report/sales.csv`. */
+export const importDataPath = (codeName: string, dataName: string): string => `${importDataFolder(codeName)}/${safe(dataName, 'data')}`;
+
+/**
+ * Why `files` can't be an import's, or undefined when they can: the code file first, then at most
+ * MAX_DATA_FILES data files, none for a workbook or a CSV file, each named without a folder, every
+ * name unique, and each at most MAX_FILE_BYTES. `text` is whether the model passed them as text,
+ * which can't hold a zip or a workbook.
+ */
+export function importFilesProblem(files: readonly { name: string; size: number }[], { text }: { text: boolean }): string | undefined {
+  const [code, ...data] = files;
+  if (code === undefined) {
+    return 'An import takes the code file first, then the data files it reads.';
+  }
+  const kinds = text ? TEXT_CODE_EXTENSIONS : APP_CODE_EXTENSIONS;
+  if (!endsIn(code.name, kinds)) {
+    return text
+      ? `${code.name} isn't a notebook (.ipynb), a Python module (.py) or a CSV file (.csv), the files whose text can be passed. For a project's zip or a workbook, pass null, and the user picks it.`
+      : `${code.name} isn't a notebook (.ipynb), a Python module (.py), a project's zip (.zip), an Excel workbook (.xlsx or .xlsm) or a CSV file (.csv).`;
+  }
+  if (isSheet(code.name) && data.length > 0) {
+    return isWorkbook(code.name)
+      ? 'A workbook takes no data files: it holds its data.'
+      : 'A CSV file imports alone, one at a time: for code that reads CSV files, pass the code first, then the CSV files as its data files.';
+  }
+  if (data.length > MAX_DATA_FILES) {
+    return `An import takes at most ${MAX_DATA_FILES} data files, not ${data.length}.`;
+  }
+  const names = new Set<string>();
+  for (const { name, size } of files) {
+    if (name.trim() === '' || /[/\\]/.test(name)) {
+      return `A file's name can't be empty or hold a folder: ${JSON.stringify(name)}.`;
+    }
+    if (names.has(name)) {
+      return `Two files are named ${name}.`;
+    }
+    names.add(name);
+    if (size > MAX_FILE_BYTES) {
+      return `${name} is ${(size / 2 ** 20).toFixed(1)} MB, over the ${MAX_FILE_BYTES / 2 ** 20} MB a file can be.`;
+    }
+  }
+  return undefined;
+}
+
+/** The import's specialist for a code file of APP_CODE_EXTENSIONS, by its name's extension, or undefined. */
+export function importSpecialist(codeName: string): Specialist | undefined {
+  return endsIn(codeName, APP_CODE_EXTENSIONS) ? importCode.specialists.find(({ extensions }) => endsIn(codeName, extensions)) : undefined;
+}
+
+/**
+ * The instructions for importing a code file through the app, which start_import gives the model,
+ * since a client's model reads no resource by itself: the MCP sections, every chat's sections, as
+ * the app's own conversion gives them, then the specialist's section and those of the specialists
+ * it hands files on to, then the coordinator's.
+ */
+export function importInstructions(specialist: Specialist): string {
+  const handedOn = importCode.specialists.filter(({ id }) => specialist.specialists.includes(id));
+  return instructionsMarkdown([
+    ...importCode.mcp.instructions.map(({ id }) => id),
+    ...instructionSections.map(({ id }) => id),
+    specialist.section.id,
+    ...handedOn.map(({ section }) => section.id),
+    ...importCode.instructions.map(({ id }) => id),
+  ]);
+}
+
+/** The UI resource that renders the app, which every tool of the endpoint names in `_meta.ui.resourceUri`. */
+export const APP_RESOURCE_URI = 'ui://dagboard.ai/app';
+
+/** The MIME type of an MCP Apps UI resource. */
+export const APP_RESOURCE_MIME_TYPE = 'text/html;profile=mcp-app';
+
+/** The revision of the MCP Apps extension that the app and the endpoint speak. */
+export const MCP_APPS_PROTOCOL_VERSION = '2026-01-26';
+
+/** Where the app's build writes the frame's entry, under the app's base: fixed names, since a client may keep the page across releases. */
+export const APP_ENTRY = 'mcp-app/app.js';
+
+/** The entry's CSS, beside it. */
+export const APP_STYLES = 'mcp-app/app.css';
+
+/** The element the entry renders the app in. */
+export const APP_ROOT_ID = 'root';
+
+const escapeAttribute = (text: string): string => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+
+/**
+ * The UI resource's page: the entry and its CSS from the app's files at `appBase`, such as
+ * `https://dagboard.ai/`. The client's frame policy allows no `<base>` but its own, so the URLs
+ * are absolute, and the app finds the rest of its files from the entry's URL.
+ */
+export function appResourceHtml(appBase: string): string {
+  const url = (file: string) => escapeAttribute(new URL(file, appBase).href);
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>dagboard.ai</title>
+    <link rel="stylesheet" href="${url(APP_STYLES)}" />
+    <script type="module" src="${url(APP_ENTRY)}"></script>
+  </head>
+  <body>
+    <div id="${APP_ROOT_ID}"></div>
+  </body>
+</html>
+`;
+}
+
+/**
+ * The endpoint's answer to a tool call, as its structuredContent, which hosts give the app and keep
+ * out of the model's context: the operation the app is to run, for a host whose context doesn't
+ * say which tool it rendered the app for, and an id that's new for each answer. A client that shows
+ * the conversation again replays the call with the same answer, so the app runs a call only once.
+ */
+export interface EndpointAnswer {
+  operation: string;
+  call: string;
+  /**
+   * For a client that didn't say it shows apps: that nothing ran if no app shows, and where the
+   * app is. Some, such as Claude Code, give the model the structuredContent in place of the text.
+   */
+  note?: string;
+  /**
+   * Whether the call already ran in the user's own app tab, through the local server's relay
+   * (mcp-relay.ts): a frame the client shows for it runs nothing.
+   */
+  ranInTab?: boolean;
+  /** For a call that ran in the tab, what the model gets, as in the answer's text, for a client that gives the model this in place of the text. */
+  output?: string;
+}
+
+/** The answer's parts that `structured` has, or undefined when it has no operation. */
+export function readAnswer(structured: unknown): { operation: string; call?: string; ranInTab?: boolean } | undefined {
+  if (typeof structured !== 'object' || structured === null) {
+    return undefined;
+  }
+  const { operation, call, ranInTab } = structured as Partial<EndpointAnswer>;
+  if (typeof operation !== 'string' || operation === '') {
+    return undefined;
+  }
+  return { operation, ...(typeof call === 'string' && call !== '' && { call }), ...(ranInTab === true && { ranInTab }) };
+}

@@ -1,0 +1,39 @@
+.answer {
+  overflow-wrap: anywhere;
+
+  & > :first-child {
+    margin-top: 0;
+  }
+
+  & > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+/* A table wider than the panel scrolls sideways, and doesn't stretch it */
+.tableScroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-bottom: var(--mantine-spacing-md);
+
+  & table {
+    margin: 0;
+    overflow-wrap: normal;
+  }
+}
+
+.taskList {
+  list-style: none;
+  padding-inline-start: var(--mantine-spacing-xs);
+}
+
+.task {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.checkbox {
+  flex: none;
+  margin: 0;
+}

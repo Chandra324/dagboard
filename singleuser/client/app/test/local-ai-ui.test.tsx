@@ -1,0 +1,211 @@
+// @vitest-environment jsdom
+// Local AI apps in the app, against a fake relay: Settings → AI's local AI apps, on the app's
+// harness, which say they're coming soon until the build says the server is on npm, or the browser
+// turns them on, and then are off by default, say what the browser will ask before the tab first connects,
+// asks for the pairing code the first time, says when it's connected, and disconnects; and the
+// tab's panel, which shows only while an AI app is connected, with the write the user confirms
+// there, whose result goes back to the relay, and Disconnect.
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { MantineProvider } from '@mantine/core';
+import { emotionTransform, MantineEmotionProvider } from '@mantine/emotion';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { APP_CONFIG } from '../src/config.ts';
+import { LOCAL_AI_KEY, localAiOn } from '../src/flags.ts';
+import { localAi, startLocalAi, type LocalAi } from '../src/local-ai/local-ai.ts';
+import { LocalAiPanel } from '../src/local-ai/LocalAiPanel.tsx';
+import { LOCAL_AI_KEYS, localAiStore } from '../src/local-ai/settings.ts';
+import { click, closeApp, eventually, find, openApp, openSettingsFromSidebar, typeInto } from './app.tsx';
+import { fakeOpen, memoryStorage, type FakeSocket } from './fake-relay.ts';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let sockets: FakeSocket[];
+const latest = () => sockets.at(-1)!;
+
+beforeEach(() => {
+  sockets = [];
+  localStorage.clear();
+});
+
+afterEach(() => {
+  localAi()?.connection.close();
+});
+
+/** Opens Settings → AI from the sidebar, at its tab with the AI apps. */
+async function openAiApps() {
+  await openSettingsFromSidebar('ai');
+  await click(await find('[data-testid="settings-section"] [role="tab"]', 'Use dagboard.ai from an AI app'));
+}
+
+describe("Settings → AI's local AI apps", () => {
+  const section = () => find('#settings-part-ai-to-dagboard');
+  const state = () => document.querySelector('[data-testid="local-ai-state"]')?.textContent;
+  const toggle = () => document.querySelector<HTMLInputElement>('[data-testid="local-ai"] input[type="checkbox"]');
+
+  afterEach(() => {
+    closeApp();
+    delete APP_CONFIG.mcpOnNpm;
+  });
+
+  it('say only Coming soon until the server is on npm, and how to add it once the build says it is', async () => {
+    expect(localAiOn()).toBe(false);
+    await openApp('/');
+    await openAiApps();
+    let shown = await section();
+    await eventually(() => expect(shown.textContent).toBe('Coming soon'));
+    // No AI app named before it ships
+    for (const app of ['Claude', 'ChatGPT', 'Cursor', 'MCP']) expect(shown.textContent).not.toContain(app);
+    expect(shown.textContent).not.toContain('npx');
+    expect(shown.textContent).not.toContain('Let local AI apps use this workspace');
+    expect(toggle()).toBeNull();
+    expect(shown.querySelector('input')).toBeNull();
+    closeApp();
+
+    APP_CONFIG.mcpOnNpm = true;
+    expect(localAiOn()).toBe(true);
+    await openApp('/');
+    await openAiApps();
+    shown = await section();
+    await eventually(() => expect(shown.textContent).toContain('Add dagboard.ai’s MCP server to the app with npx -y @microquant/mcp'));
+    expect(shown.textContent).not.toContain('Coming soon');
+    expect(toggle()!.checked).toBe(false);
+  });
+
+  it('are on in a browser that turns them on, and off for any other value or with no storage', () => {
+    localStorage.setItem(LOCAL_AI_KEY, 'true');
+    expect(localAiOn()).toBe(false);
+    localStorage.setItem(LOCAL_AI_KEY, 'on');
+    expect(localAiOn()).toBe(true);
+    expect(localAiOn({ mcpOnNpm: false })).toBe(true);
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('The site may not use storage', 'SecurityError');
+    });
+    expect(localAiOn()).toBe(false);
+    expect(localAiOn({ mcpOnNpm: true })).toBe(true);
+    getItem.mockRestore();
+  });
+
+  it("is off by default, explains the browser's prompt, pairs with the code, and disconnects", async () => {
+    APP_CONFIG.mcpOnNpm = true;
+    await openApp('/', (router) =>
+      startLocalAi({ operations: { run: vi.fn() }, navigate: (path) => void router.navigate({ to: path }), changed: vi.fn(), open: fakeOpen(sockets) }),
+    );
+    await openAiApps();
+    const shown = await section();
+    await eventually(() => expect(shown.textContent).toContain('Let local AI apps use this workspace'));
+    expect(shown.textContent).toContain('The browser may ask to let dagboard.ai reach devices on the local network: allow it.');
+    expect(shown.textContent).toContain('ws://127.0.0.1:8787/relay');
+    expect(shown.textContent).toContain('npx -y @microquant/mcp');
+    expect(toggle()!.checked).toBe(false);
+
+    await click(toggle()!);
+    await eventually(() => expect(state()).toContain('Enter the pairing code'));
+    expect(localStorage.getItem(LOCAL_AI_KEYS.on)).toBe('on');
+    expect(sockets).toEqual([]);
+    const code = await find<HTMLInputElement>('[data-testid="settings-section"] input[placeholder="Such as 7K2Q-M9XD"]');
+    await typeInto(code, '7K2Q-M9XD');
+    await click(await find('[data-testid="settings-section"] button', 'Pair'));
+    expect(latest().url).toBe('ws://127.0.0.1:8787/relay');
+    await act(async () => latest().accept());
+    expect(latest().sent).toEqual([{ type: 'pair', code: '7K2Q-M9XD' }]);
+    await act(async () => latest().receive({ type: 'paired', token: 'secret-token' }));
+    await eventually(() => expect(state()).toBe('Connected. Changes need your confirmation.'));
+    expect(localStorage.getItem(LOCAL_AI_KEYS.token)).toBe('secret-token');
+
+    await click(await find('[data-testid="settings-section"] button', 'Disconnect'));
+    await eventually(() => expect(toggle()!.checked).toBe(false));
+    expect(latest().closed).toBe(1000);
+    expect(state()).toBeUndefined();
+    // Paired still, for next time
+    expect(localStorage.getItem(LOCAL_AI_KEYS.token)).toBe('secret-token');
+  });
+
+  it("changes the port, and says when the server doesn't answer", async () => {
+    localStorage.setItem(LOCAL_AI_KEY, 'on');
+    localStorage.setItem(LOCAL_AI_KEYS.on, 'on');
+    localStorage.setItem(LOCAL_AI_KEYS.token, 't');
+    await openApp('/', () => startLocalAi({ operations: { run: vi.fn() }, navigate: vi.fn(), changed: vi.fn(), open: fakeOpen(sockets) }));
+    await openAiApps();
+    await act(async () => latest().drop(1006));
+    await eventually(() => expect(state()).toContain('Waiting for the MCP server on port 8787'));
+
+    const port = await find<HTMLInputElement>('#settings-part-ai-to-dagboard input:not([type="checkbox"])');
+    await typeInto(port, '9001');
+    await act(async () => void port.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+    await eventually(() => expect(latest().url).toBe('ws://127.0.0.1:9001/relay'));
+    expect(localStorage.getItem(LOCAL_AI_KEYS.port)).toBe('9001');
+  });
+});
+
+describe("the tab's panel", () => {
+  let root: Root;
+  let container: HTMLDivElement;
+
+  beforeEach(() => {
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: false, media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+    }));
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  const panel = () => document.querySelector<HTMLElement>('[aria-label="dagboard.ai\'s calls"]');
+  const button = (name: string) => [...(panel()?.querySelectorAll('button') ?? [])].find((it) => it.textContent === name);
+  const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+
+  async function draw(started: LocalAi) {
+    await act(async () =>
+      root.render(
+        <MantineProvider stylesTransform={emotionTransform}>
+          <MantineEmotionProvider>
+            <LocalAiPanel localAi={started} />
+          </MantineEmotionProvider>
+        </MantineProvider>,
+      ),
+    );
+  }
+
+  it('shows while an AI app is connected, runs a write once the user confirms it, and disconnects', async () => {
+    const settings = localAiStore(memoryStorage());
+    settings.set({ on: true, token: 't' });
+    const run = vi.fn(async (name: string) => ({ output: `${name} output`, isError: false }));
+    const changed = vi.fn();
+    const started = startLocalAi({ operations: { run }, navigate: vi.fn(), changed, settings, open: fakeOpen(sockets) });
+    await draw(started);
+    expect(panel()).toBeNull();
+
+    await act(async () => {
+      latest().accept();
+      latest().receive({ type: 'ready' });
+    });
+    expect(panel()!.textContent).toContain('AI app connected');
+
+    await act(async () => latest().receive({ type: 'call', id: 'c1', name: 'save_dagboard', arguments: { dagboard_json: '{}' }, confirm: true, readOnly: false }));
+    await settle();
+    expect(panel()!.textContent).toContain('Save a dagboard');
+    expect(run).not.toHaveBeenCalled();
+    await act(async () => button('Save it')!.click());
+    await settle();
+    expect(run).toHaveBeenCalledWith('save_dagboard', { dagboard_json: '{}' }, { signal: expect.any(AbortSignal) });
+    expect(latest().sent.at(-1)).toEqual({ type: 'result', id: 'c1', text: 'save_dagboard output', isError: false });
+    expect(changed).toHaveBeenCalledTimes(1);
+
+    // A read changes nothing to read again
+    await act(async () => latest().receive({ type: 'call', id: 'c2', name: 'list_dagboards', arguments: {}, confirm: false, readOnly: true }));
+    await settle();
+    expect(latest().sent.at(-1)).toEqual({ type: 'result', id: 'c2', text: 'list_dagboards output', isError: false });
+    expect(changed).toHaveBeenCalledTimes(1);
+
+    await act(async () => button('Disconnect')!.click());
+    expect(settings.read().on).toBe(false);
+    expect(panel()).toBeNull();
+    started.connection.close();
+  });
+});

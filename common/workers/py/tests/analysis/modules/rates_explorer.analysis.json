@@ -1,0 +1,372 @@
+{
+  "schemaVersion": 1,
+  "language": "python",
+  "source": {
+    "kind": "module",
+    "name": "rates_explorer.py",
+    "size": 1052,
+    "sha256": "5f8b154f6f77aba735cdbf892fd6527fbe08d5e3cfe3a6f4a069bbdb3005da37",
+    "nbformat": null,
+    "kernel": null
+  },
+  "steps": [
+    {
+      "id": "cell-1",
+      "kind": "markdown",
+      "file": "rates_explorer.py",
+      "lines": {
+        "start": 13,
+        "end": 16
+      },
+      "parsed": false,
+      "executionCount": null,
+      "heading": "Rates explorer",
+      "tags": [],
+      "defines": [],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "cell-2",
+      "kind": "code",
+      "file": "rates_explorer.py",
+      "lines": {
+        "start": 18,
+        "end": 22
+      },
+      "parsed": true,
+      "executionCount": null,
+      "heading": "Rates explorer",
+      "tags": [
+        "parameters"
+      ],
+      "defines": [
+        "SHORT_TENOR",
+        "LONG_TENOR",
+        "START",
+        "DAYS"
+      ],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "cell-3",
+      "kind": "code",
+      "file": "rates_explorer.py",
+      "lines": {
+        "start": 24,
+        "end": 27
+      },
+      "parsed": true,
+      "executionCount": null,
+      "heading": "Rates explorer",
+      "tags": [],
+      "defines": [
+        "np",
+        "pd",
+        "px"
+      ],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "cell-4",
+      "kind": "code",
+      "file": "rates_explorer.py",
+      "lines": {
+        "start": 29,
+        "end": 36
+      },
+      "parsed": true,
+      "executionCount": null,
+      "heading": "Build the curve",
+      "tags": [],
+      "defines": [
+        "rng",
+        "dates",
+        "curve"
+      ],
+      "uses": [
+        "np",
+        "pd",
+        "START",
+        "DAYS"
+      ],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "cell-5",
+      "kind": "markdown",
+      "file": "rates_explorer.py",
+      "lines": {
+        "start": 38,
+        "end": 39
+      },
+      "parsed": false,
+      "executionCount": null,
+      "heading": "The spread",
+      "tags": [],
+      "defines": [],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "cell-6",
+      "kind": "code",
+      "file": "rates_explorer.py",
+      "lines": {
+        "start": 41,
+        "end": 44
+      },
+      "parsed": true,
+      "executionCount": null,
+      "heading": "The spread",
+      "tags": [],
+      "defines": [
+        "inverted"
+      ],
+      "uses": [
+        "curve",
+        "LONG_TENOR",
+        "SHORT_TENOR"
+      ],
+      "mutates": [
+        "curve"
+      ],
+      "magics": []
+    },
+    {
+      "id": "cell-7",
+      "kind": "code",
+      "file": "rates_explorer.py",
+      "lines": {
+        "start": 46,
+        "end": 48
+      },
+      "parsed": true,
+      "executionCount": null,
+      "heading": "The spread",
+      "tags": [],
+      "defines": [
+        "fig"
+      ],
+      "uses": [
+        "px",
+        "curve",
+        "LONG_TENOR",
+        "SHORT_TENOR"
+      ],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "cell-8",
+      "kind": "code",
+      "file": "rates_explorer.py",
+      "lines": {
+        "start": 50,
+        "end": 51
+      },
+      "parsed": true,
+      "executionCount": null,
+      "heading": "The spread",
+      "tags": [],
+      "defines": [],
+      "uses": [
+        "curve"
+      ],
+      "mutates": [],
+      "magics": []
+    }
+  ],
+  "flow": [
+    {
+      "from": "cell-2",
+      "to": "cell-4",
+      "names": [
+        "DAYS",
+        "START"
+      ]
+    },
+    {
+      "from": "cell-3",
+      "to": "cell-4",
+      "names": [
+        "np",
+        "pd"
+      ]
+    },
+    {
+      "from": "cell-2",
+      "to": "cell-6",
+      "names": [
+        "LONG_TENOR",
+        "SHORT_TENOR"
+      ]
+    },
+    {
+      "from": "cell-4",
+      "to": "cell-6",
+      "names": [
+        "curve"
+      ]
+    },
+    {
+      "from": "cell-2",
+      "to": "cell-7",
+      "names": [
+        "LONG_TENOR",
+        "SHORT_TENOR"
+      ]
+    },
+    {
+      "from": "cell-3",
+      "to": "cell-7",
+      "names": [
+        "px"
+      ]
+    },
+    {
+      "from": "cell-6",
+      "to": "cell-7",
+      "names": [
+        "curve"
+      ]
+    },
+    {
+      "from": "cell-6",
+      "to": "cell-8",
+      "names": [
+        "curve"
+      ]
+    }
+  ],
+  "parameters": [
+    {
+      "name": "SHORT_TENOR",
+      "step": "cell-2",
+      "line": 19,
+      "kind": "constant",
+      "call": null,
+      "value": "2Y",
+      "valueType": "str",
+      "input": "text",
+      "options": null
+    },
+    {
+      "name": "LONG_TENOR",
+      "step": "cell-2",
+      "line": 20,
+      "kind": "constant",
+      "call": null,
+      "value": "10Y",
+      "valueType": "str",
+      "input": "text",
+      "options": null
+    },
+    {
+      "name": "START",
+      "step": "cell-2",
+      "line": 21,
+      "kind": "constant",
+      "call": null,
+      "value": "2024-01-01",
+      "valueType": "str",
+      "input": "date",
+      "options": null
+    },
+    {
+      "name": "DAYS",
+      "step": "cell-2",
+      "line": 22,
+      "kind": "constant",
+      "call": null,
+      "value": 30,
+      "valueType": "int",
+      "input": "integer",
+      "options": null
+    }
+  ],
+  "outputs": [
+    {
+      "step": "cell-4",
+      "line": 36,
+      "kind": "table",
+      "call": null,
+      "names": [
+        "curve"
+      ],
+      "chart": null,
+      "path": null
+    },
+    {
+      "step": "cell-6",
+      "line": 44,
+      "kind": "print",
+      "call": "print",
+      "names": [
+        "inverted",
+        "curve"
+      ],
+      "chart": null,
+      "path": null
+    },
+    {
+      "step": "cell-7",
+      "line": 47,
+      "kind": "chart",
+      "call": "px.line",
+      "names": [
+        "curve",
+        "LONG_TENOR",
+        "SHORT_TENOR"
+      ],
+      "chart": "line",
+      "path": null
+    },
+    {
+      "step": "cell-8",
+      "line": 51,
+      "kind": "file",
+      "call": "curve.round(4).to_csv",
+      "names": [
+        "curve"
+      ],
+      "chart": null,
+      "path": "curve.csv"
+    }
+  ],
+  "imports": {
+    "modules": [
+      {
+        "module": "numpy",
+        "name": null,
+        "alias": "np",
+        "step": "cell-3",
+        "line": 25
+      },
+      {
+        "module": "pandas",
+        "name": null,
+        "alias": "pd",
+        "step": "cell-3",
+        "line": 26
+      },
+      {
+        "module": "plotly.express",
+        "name": null,
+        "alias": "px",
+        "step": "cell-3",
+        "line": 27
+      }
+    ],
+    "packages": []
+  },
+  "savedOutputs": [],
+  "issues": []
+}

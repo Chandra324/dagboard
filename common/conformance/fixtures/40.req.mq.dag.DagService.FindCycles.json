@@ -1,0 +1,39 @@
+{
+    "nodes": {
+        "1": {},
+        "2": {},
+        "3": {}
+    },
+    "arcs": [
+        {
+            "source": {
+                "node_id": 1,
+                "slot_key": ""
+            },
+            "target": {
+                "node_id": 2,
+                "slot_key": ""
+            }
+        },
+        {
+            "source": {
+                "node_id": 2,
+                "slot_key": ""
+            },
+            "target": {
+                "node_id": 3,
+                "slot_key": ""
+            }
+        },
+        {
+            "source": {
+                "node_id": 3,
+                "slot_key": ""
+            },
+            "target": {
+                "node_id": 1,
+                "slot_key": ""
+            }
+        }
+    ]
+}

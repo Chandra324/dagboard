@@ -1,0 +1,25 @@
+{
+  "$comment": "AI operation of the import_code feature: see common/contracts/ai/README.md for the format.",
+  "name": "analyze_code",
+  "title": "Analyse code to import",
+  "description": "Analyse a notebook or a Python module that the user gave you to import, without running it: its steps (a notebook's cells, or a module's imports, functions, classes and top-level code) with their lines, the names each defines, uses and changes, the flow between steps, candidate inputs and outputs, imports, a notebook's saved outputs, and issues. It holds no code: read_code gives a step's source. It fails for a file it can't analyse, such as a notebook for another kernel or a data file; read that file with read_code instead.",
+  "writes": false,
+  "gatewayMethods": [],
+  "implementation": "No gateway call: the engine holds the import's files, and analyses the one named with bridge-core's bridge_core.analysis.analyze(filename, data, member), which neither imports nor runs it, where member is the path in a zip that <zip>/<path> names, or None. The result is that analysis, as compact JSON. Fail for a file the import doesn't hold, naming the files it does, and with the analyser's message for a file it refuses, such as one the project leaves out.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "file": {
+        "type": "string",
+        "description": "The file's name, exactly as the import names it, or a file of a project's zip as <zip>/<path>, with the path analyze_project gives."
+      }
+    },
+    "required": [
+      "file"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "$ref": "../code-analysis.json"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "about": "An arc from a scalar output into a multimap input passes (Q-crash)",
+  "tags": [
+    "Q-crash"
+  ],
+  "method": "mq.dag.DagService/Validate",
+  "request": {
+    "nodes": {
+      "1": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "o",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "2": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {
+                  "multimap": {
+                    "values": "FLOAT"
+                  }
+                }
+              }
+            }
+          ],
+          "outputs": []
+        }
+      }
+    },
+    "arcs": [
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": "o"
+        },
+        "target": {
+          "nodeId": 2,
+          "slotKey": "i"
+        }
+      }
+    ]
+  },
+  "answers": [
+    {
+      "response": {
+        "items": {}
+      }
+    }
+  ]
+}

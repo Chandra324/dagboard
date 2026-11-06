@@ -1,0 +1,400 @@
+// The Operations method on the port router: one AI operation at a time, with no key,
+// as the app in an AI client's frame runs the tool calls that reach it, create_widgets' among them.
+// Then the import's
+// operations there, on the files the app sends, read by a fake analyser: start_import,
+// analyze_sheet and analyze_project keep the data files, a workbook's tables and a project's data
+// files in the workspace, and a workbook's rows are withheld.
+
+import { unzipSync } from 'fflate';
+import { probeUrlCode } from '@microquant/contracts/ai';
+import type { ImportFile } from '@microquant/contracts/code-import';
+import { RUN_OPERATION } from '@microquant/contracts/mcp-app';
+import { Code } from '@microquant/contracts/rpc';
+import { describe, expect, it } from 'vitest';
+import { ScriptedEngine } from '../../src/assistant/index.ts';
+import { FakeAnalyser, ORDERS, sample } from '../code-import/fake-analyser.ts';
+import { DOUBLE_CODE, DOUBLING, DOUBLING_ID, failure, monoserver, REVENUE_CODE, SHOWN_DOUBLING } from './setup.ts';
+
+const run = (client: ReturnType<typeof monoserver>['client'], name: string, args: Record<string, unknown>, files?: ImportFile[], withhold?: boolean) =>
+  client.unary(RUN_OPERATION, { name, arguments: args, ...(files !== undefined && { files }), ...(withhold !== undefined && { withhold }) });
+
+const NOTEBOOK = { name: 'sales_report.ipynb', data: sample('notebooks/sales_report.ipynb') };
+const PROJECT = { name: 'sales_project.zip', data: sample('projects/sales_project.zip') };
+const SALES = { name: 'sales.csv', data: sample('notebooks/sales.csv') };
+const WORKBOOK = { name: 'sales.xlsx', data: sample('workbooks/sales.xlsx') };
+const HISTORY = { name: 'sales_history.zip', data: sample('projects/sales_history.zip') };
+// The model names the dagboard and the bricks as people see them
+const REPORT = {
+  resource_id: 'Doubling',
+  summary: 'Doubles one.',
+  map: [{ file: 'sales_report.ipynb', step: 'load', bricks: ['double'], widgets: ['2'], note: null }],
+  checks: [{ step: 'rolling', output: 0, node: '2', status: 'differed', expected: '545', actual: '2', note: 'A test brick.' }],
+  missing_packages: [],
+};
+
+describe('singleuser.Operations/Run', () => {
+  it('runs operations with no key, and says what create_function and save_dagboard made', async () => {
+    const engine = new ScriptedEngine([]);
+    const { client, store } = monoserver(engine.factory());
+    const dagboard = JSON.stringify(SHOWN_DOUBLING);
+
+    // The client's model writes and reads the refs people see, and the app gets the stored ids
+    await expect(run(client, 'create_function', { name: 'double', code: DOUBLE_CODE, runtime: 'microquant/pyodide' })).resolves.toEqual({
+      output: JSON.stringify({ status: 'created', function_id: 'double' }), isError: false, made: { type: 'create_function', id: '_private/double' },
+    });
+    await expect(run(client, 'save_dagboard', { resource_id: 'Doubling', dagboard_json: dagboard })).resolves.toEqual({
+      output: JSON.stringify({ status: 'saved', resource_id: 'Doubling' }), isError: false, made: { type: 'save_dagboard', id: DOUBLING_ID },
+    });
+    const computed = (await run(client, 'compute_dag', { dagboard_json: dagboard })) as { output: string; isError: boolean };
+    expect(computed.isError).toBe(false);
+    expect(JSON.parse(computed.output)).toMatchObject({
+      results: expect.arrayContaining([expect.objectContaining({ id: 2, results: { items: [{ value: { scalar: { float: 2 } } }] } })]),
+    });
+    await expect(run(client, 'list_dagboards', {})).resolves.toEqual({ output: JSON.stringify({ dagboards: ['Doubling'] }), isError: false });
+    // An older client's stored ids still work
+    await expect(run(client, 'save_dagboard', { resource_id: DOUBLING_ID, dagboard_json: JSON.stringify(DOUBLING) })).resolves.toEqual({
+      output: JSON.stringify({ status: 'saved', resource_id: 'Doubling' }), isError: false, made: { type: 'save_dagboard', id: DOUBLING_ID },
+    });
+
+    // Nothing asked a vendor, and the workspace has what the operations saved
+    expect(engine.requests).toEqual([]);
+    expect((await store.list('mq.dagboard.Dagboard')).map(({ id }) => id)).toEqual(['Doubling']);
+  });
+
+  it("refuses to save a dagboard under a name the app's Save dialog refuses, and saves one it takes", async () => {
+    const { client, store } = monoserver(new ScriptedEngine([]).factory());
+    await run(client, 'create_function', { name: 'double', code: DOUBLE_CODE, runtime: 'microquant/pyodide' });
+    const dagboard = JSON.stringify(SHOWN_DOUBLING);
+    for (const [name, rule] of [
+      ['_new', "names don't start with an underscore"],
+      ['x', 'names have at least 2 letters'],
+      ['a:b', 'names can\'t contain any of / \\ : * ? " < > | or control characters'],
+      ['.hidden', "names don't start or end with a period"],
+      ['Анализ продаж по регионам за третий квартал года', 'the name is too long'],
+    ]) {
+      await expect(run(client, 'save_dagboard', { resource_id: `mq.dagboard.Dagboard/_root/_private/${name}`, dagboard_json: dagboard }), name).resolves.toMatchObject({
+        output: expect.stringContaining(`${JSON.stringify(name)} can't name a dagboard: ${rule}`), isError: true,
+      });
+    }
+    for (const name of ["Regression with R's glm", 'Café']) {
+      await expect(run(client, 'save_dagboard', { resource_id: name, dagboard_json: dagboard }), name).resolves.toMatchObject({ isError: false });
+    }
+    expect((await store.list('mq.dagboard.Dagboard')).map(({ id }) => id).sort()).toEqual(['Café', "Regression with R's glm"]);
+  });
+
+  it("keeps a dagboard's description, icon and tags when save_dagboard saves it again", async () => {
+    const { client, store } = monoserver(new ScriptedEngine([]).factory());
+    const dagboard = JSON.stringify(SHOWN_DOUBLING);
+    await run(client, 'create_function', { name: 'double', code: DOUBLE_CODE, runtime: 'microquant/pyodide' });
+
+    // A new dagboard gets the defaults
+    await run(client, 'save_dagboard', { resource_id: 'Doubling', dagboard_json: dagboard });
+    const DAGBOARD = 'mq.dagboard.Dagboard';
+    expect((await store.metadata(DAGBOARD, 'Doubling')).searchMetadata).toEqual({
+      singleValue: { description: '', icon: 'tabler:layout-dashboard' }, multiValue: {},
+    });
+
+    // The user describes it, and the assistant saves it again
+    const mine = { singleValue: { description: 'My notes', icon: 'tabler:chart-line' }, multiValue: { tags: { items: ['finance'] } } };
+    const { object } = await store.get(DAGBOARD, 'Doubling');
+    await store.save({ type: DAGBOARD, id: 'Doubling', object, searchMetadata: mine });
+    await expect(run(client, 'save_dagboard', { resource_id: 'Doubling', dagboard_json: dagboard })).resolves.toMatchObject({ isError: false });
+    expect((await store.metadata(DAGBOARD, 'Doubling')).searchMetadata).toEqual(mine);
+  });
+
+  it('runs probe_url as the contracts\' probe, with the URL as its input, in the runtime named', async () => {
+    const { client, hostCalls } = monoserver(new ScriptedEngine([]).factory());
+    const url = 'https://rates.example.com/v1/latest?base=EUR';
+    await expect(run(client, 'probe_url', { url, runtime: 'microquant/pyodide' })).resolves.toEqual({
+      output: JSON.stringify({ url, reached: true }), isError: false,
+    });
+    const [, request] = hostCalls.find(([method]) => method === 'computeTmpFn') as [string, { code: string; inputs: unknown }];
+    expect(request.code).toBe(probeUrlCode);
+    expect(request.code).not.toContain('rates.example.com');
+
+    await expect(run(client, 'probe_url', { url: 'https://api.example.com/v1?apikey=abc', runtime: 'microquant/pyodide' })).resolves.toEqual({
+      output: 'probe_url failed: ValueError: probe_url sends no secrets: give the URL without its apikey parameter', isError: true,
+    });
+    await expect(run(client, 'probe_url', { url, runtime: 'microquant//pyodide' })).resolves.toEqual({
+      output: 'probe_url failed: runtime: "microquant//pyodide" doesn\'t name a brick or a runtime', isError: true,
+    });
+    await expect(run(client, 'probe_url', { url, runtime: 'microquant/brickutils/txt.uppercase' })).resolves.toEqual({
+      output: 'probe_url failed: runtime: "microquant/brickutils/txt.uppercase" names a brick, not a runtime environment', isError: true,
+    });
+  });
+
+  it("runs create_widgets' operations, whose Input or Viz Brick has no page for the app to open", async () => {
+    const { client } = monoserver(new ScriptedEngine([]).factory());
+    const viz = {
+      kind: 'visualization', type: 'Sales Bars', description: 'Bars.', inputs: [{ name: '', label: null, type: 'float', container: 'series', default_json: null }],
+      outputs: [], settings: [], layout: { w: 8, h: 5 }, script: 'connect(({ inputs }) => { document.body.textContent = String(inputs[""]); });\n', stylesheet: null,
+    };
+    await expect(run(client, 'validate_widget', viz)).resolves.toEqual({
+      output: JSON.stringify({ status: 'valid', type: 'Sales Bars', kind: 'visualization' }), isError: false,
+    });
+    await expect(run(client, 'create_widget', viz)).resolves.toEqual({
+      output: JSON.stringify({ status: 'created', type: 'Sales Bars', kind: 'visualization', package: { name: '@workspace/sales-bars', version: '1.0.0' } }),
+      isError: false,
+    });
+    await expect(run(client, 'get_widget', { type: 'Sales Bars' })).resolves.toEqual({
+      output: JSON.stringify({ ...viz, package: { name: '@workspace/sales-bars', version: '1.0.0', own: true } }), isError: false,
+    });
+    await expect(run(client, 'create_widget', { ...viz, type: 'Text Input' })).resolves.toMatchObject({
+      output: expect.stringContaining('"Text Input" is a built-in widget\'s type'), isError: true,
+    });
+  });
+
+  it("answers a failed operation's reason for the model", async () => {
+    const { client } = monoserver(new ScriptedEngine([]).factory());
+    await expect(run(client, 'get_dagboard', { resource_id: 'mq.dagboard.Dagboard/_root/_private/Missing' })).resolves.toEqual({
+      output: 'get_dagboard failed: dagboard not found', isError: true,
+    });
+    await expect(run(client, 'compute_dag', { dagboard_json: '{' })).resolves.toEqual({ output: 'compute_dag failed: invalid dagboard JSON', isError: true });
+  });
+
+  it("refuses a dagboard of a source there isn't, such as a removed one's, and leaves the user's own of that name alone", async () => {
+    const { client, store } = monoserver(new ScriptedEngine([]).factory());
+    await run(client, 'create_function', { name: 'double', code: DOUBLE_CODE, runtime: 'microquant/pyodide' });
+    await run(client, 'save_dagboard', { resource_id: 'Doubling', dagboard_json: JSON.stringify(SHOWN_DOUBLING) });
+    const before = await store.get('mq.dagboard.Dagboard', 'Doubling');
+    const noSource = 'no source is called rates, so no dagboard is there: list_dagboards names every dagboard there is';
+
+    for (const resource_id of ['rates/Doubling', 'mq.dagboard.Dagboard/_root/rates/Doubling']) {
+      await expect(run(client, 'get_dagboard', { resource_id })).resolves.toEqual({ output: `get_dagboard failed: ${noSource}`, isError: true });
+      await expect(run(client, 'save_dagboard', { resource_id, dagboard_json: JSON.stringify({ ...SHOWN_DOUBLING, tabs: [{ name: 'typo' }] }) })).resolves.toEqual({
+        output: `save_dagboard failed: ${noSource}`, isError: true,
+      });
+    }
+    expect(await store.get('mq.dagboard.Dagboard', 'Doubling')).toEqual(before);
+  });
+
+  it("refuses a dagboard whose panels don't name their widgets, which the app couldn't open", async () => {
+    const { client, store } = monoserver(new ScriptedEngine([]).factory());
+    await run(client, 'create_function', { name: 'double', code: DOUBLE_CODE, runtime: 'microquant/pyodide' });
+    const input = { widget: { outputs: [{ name: 'value', spec: { dataType: { scalar: 'FLOAT' } } }] } };
+    const text = { widget: { inputs: [{ name: 'text', spec: { dataType: { scalar: 'STRING' } } }] } };
+    const dag = { ...SHOWN_DOUBLING.dag, nodes: { ...SHOWN_DOUBLING.dag.nodes, 3: input, 4: text } };
+    const dagboard = (inputWidgets: unknown[], visualizationWidgets: unknown[] = []) =>
+      JSON.stringify({ dag, inputPanel: { inputWidgets }, tabs: [{ name: 'Main', outputPanels: [{ title: 'Out', visualizationWidgets }] }] });
+    const asked = 'Write each entry as {"widget": {"id": <its widget node\'s id>, "widgetSubtype": ..., "label": ..., "jsonSettings": ...}}, ' +
+      "and a visualization widget's layoutByLayoutmode beside its widget";
+
+    // An entry written flat reads as one with no widget
+    for (const name of ['save_dagboard', 'validate_dagboard']) {
+      await expect(run(client, name, { resource_id: 'Doubling', dagboard_json: dagboard([{ id: 3, widgetSubtype: 'Float Input' }, { widget: null }]) })).resolves.toEqual({
+        output: `${name} failed: the dagboard's panels don't name their widgets: inputPanel.inputWidgets[0] has no widget; inputPanel.inputWidgets[1] has no widget. ${asked}`,
+        isError: true,
+      });
+    }
+    await expect(run(client, 'save_dagboard', {
+      resource_id: 'Doubling',
+      dagboard_json: dagboard([{ widget: { id: 1, widgetSubtype: 'Float Input' } }], [{ widget: { id: 4 } }, { layoutByLayoutmode: {} }]),
+    })).resolves.toEqual({
+      output: "save_dagboard failed: the dagboard's panels don't name their widgets: inputPanel.inputWidgets[0]'s widget 1 is no widget node of the dag; " +
+        `tabs[0].outputPanels[0].visualizationWidgets[0]'s widget 4 has no widgetSubtype; tabs[0].outputPanels[0].visualizationWidgets[1] has no widget. ${asked}`,
+      isError: true,
+    });
+    await expect(store.get('mq.dagboard.Dagboard', 'Doubling')).rejects.toThrow('No id `Doubling`');
+
+    await expect(run(client, 'save_dagboard', {
+      resource_id: 'Doubling',
+      dagboard_json: dagboard([{ widget: { id: 3, widgetSubtype: 'Float Input' } }], [{ widget: { id: 4, widgetSubtype: 'Text Output' } }]),
+    })).resolves.toMatchObject({ isError: false });
+  });
+
+  it('refuses panels the app would show wrong: a widget node in two entries, a widget of the other kind or misspelt, and no tab', async () => {
+    const { client, store } = monoserver(new ScriptedEngine([]).factory());
+    await run(client, 'create_function', { name: 'double', code: DOUBLE_CODE, runtime: 'microquant/pyodide' });
+    const input = { widget: { outputs: [{ name: 'value', spec: { dataType: { scalar: 'FLOAT' } } }] } };
+    const text = { widget: { inputs: [{ name: 'text', spec: { dataType: { scalar: 'STRING' } } }] } };
+    const dag = { ...SHOWN_DOUBLING.dag, nodes: { ...SHOWN_DOUBLING.dag.nodes, 3: input, 4: text } };
+    const entry = (id: number, widgetSubtype: string) => ({ widget: { id, widgetSubtype, label: 'A' } });
+    const dagboard = (inputWidgets: unknown[], visualizationWidgets: unknown[], tabs = true) =>
+      JSON.stringify({ dag, inputPanel: { inputWidgets }, tabs: tabs ? [{ name: 'Main', outputPanels: [{ title: 'Out', visualizationWidgets }] }] : [] });
+    const refused = (problems: string) => ({
+      output: expect.stringContaining(`failed: the dagboard's panels don't name their widgets: ${problems}. Write each entry as`), isError: true,
+    });
+
+    for (const name of ['save_dagboard', 'validate_dagboard']) {
+      // As an input and as a chart, which the app can't open, and twice as a chart
+      await expect(run(client, name, {
+        resource_id: 'Doubling',
+        dagboard_json: dagboard([entry(3, 'Float Input')], [entry(4, 'Text Output'), entry(3, 'Line Chart'), entry(4, 'Text Output')]),
+      })).resolves.toEqual(refused(
+        "tabs[0].outputPanels[0].visualizationWidgets[1]'s widget 3 is inputPanel.inputWidgets[0]'s too: a widget node shows in one entry, so give it its own node; " +
+          "tabs[0].outputPanels[0].visualizationWidgets[2]'s widget 4 is tabs[0].outputPanels[0].visualizationWidgets[0]'s too: a widget node shows in one entry, so give it its own node",
+      ));
+      await expect(run(client, name, {
+        resource_id: 'Doubling', dagboard_json: dagboard([entry(3, 'Text Output')], [entry(4, 'Float Input')]),
+      })).resolves.toEqual(refused(
+        'inputPanel.inputWidgets[0]\'s widgetSubtype "Text Output" isn\'t an input widget, so it goes in visualizationWidgets; ' +
+          'tabs[0].outputPanels[0].visualizationWidgets[0]\'s widgetSubtype "Float Input" isn\'t a visualization widget, so it goes in an input panel',
+      ));
+      await expect(run(client, name, {
+        resource_id: 'Doubling', dagboard_json: dagboard([entry(3, 'float input')], [entry(4, 'TextOutput')]),
+      })).resolves.toEqual(refused(
+        'inputPanel.inputWidgets[0]\'s widgetSubtype "float input" is spelled "Float Input"; ' +
+          'tabs[0].outputPanels[0].visualizationWidgets[0]\'s widgetSubtype "TextOutput" is spelled "Text Output"',
+      ));
+      await expect(run(client, name, { resource_id: 'Doubling', dagboard_json: dagboard([entry(3, 'Float Input')], [], false) })).resolves.toEqual(refused(
+        'the dagboard has no tab: give it at least one, with an output panel, where the app adds the widgets the user adds',
+      ));
+    }
+    await expect(store.get('mq.dagboard.Dagboard', 'Doubling')).rejects.toThrow('No id `Doubling`');
+
+    // A widget the catalogue doesn't know, as a dagboard made elsewhere can hold, which the app keeps
+    await expect(run(client, 'save_dagboard', {
+      resource_id: 'Doubling', dagboard_json: dagboard([entry(3, 'Float Input')], [entry(4, 'Sankey From Elsewhere')]),
+    })).resolves.toMatchObject({ isError: false });
+  });
+
+  it("is INVALID_ARGUMENT for an operation that doesn't exist, or a request that isn't one", async () => {
+    const { client } = monoserver(new ScriptedEngine([]).factory());
+    await expect(failure(run(client, 'delete_everything', {}))).resolves.toMatchObject({
+      code: Code.INVALID_ARGUMENT, message: 'there is no operation delete_everything',
+    });
+    await expect(failure(client.unary(RUN_OPERATION, { name: 'list_dagboards', arguments: [] }))).resolves.toMatchObject({ code: Code.INVALID_ARGUMENT });
+    await expect(failure(client.unary(RUN_OPERATION, { arguments: {} }))).resolves.toMatchObject({ code: Code.INVALID_ARGUMENT });
+  });
+});
+
+describe("singleuser.Operations/Run, for the import's operations", () => {
+  it('reads the files the app sends, by their names, and a file of a zip as <zip>/<path>', async () => {
+    const analyser = new FakeAnalyser();
+    const { client } = monoserver(new ScriptedEngine([]).factory(), { analyser });
+    const analysed = (await run(client, 'analyze_code', { file: NOTEBOOK.name }, [NOTEBOOK, SALES])) as { output: string; isError: boolean };
+    expect(analysed.isError).toBe(false);
+    expect(JSON.parse(analysed.output)).toMatchObject({ source: expect.objectContaining({ name: NOTEBOOK.name }) });
+    const read = (await run(client, 'read_code', { file: NOTEBOOK.name, steps: null }, [NOTEBOOK])) as { output: string; isError: boolean };
+    expect(JSON.parse(read.output)).toMatchObject({ file: NOTEBOOK.name, steps: expect.any(Array) });
+    const project = (await run(client, 'analyze_project', { file: PROJECT.name }, [PROJECT])) as { output: string; isError: boolean };
+    expect(project.isError).toBe(false);
+    const inZip = `${PROJECT.name}/sales_project/sales/metrics.py`;
+    await expect(run(client, 'read_code', { file: inZip, steps: null }, [PROJECT])).resolves.toMatchObject({ isError: false });
+    expect(analyser.calls).toEqual([
+      ['analyzeCode', NOTEBOOK.name], ['readCode', NOTEBOOK.name], ['analyzeProject', PROJECT.name], ['readCode', inZip],
+    ]);
+  });
+
+  it("answers why it can't read, for the model: no files, a file the import doesn't have, or no analyser", async () => {
+    const { client } = monoserver(new ScriptedEngine([]).factory(), { analyser: new FakeAnalyser() });
+    await expect(run(client, 'analyze_code', { file: NOTEBOOK.name })).resolves.toEqual({
+      output: 'analyze_code failed: there are no files to import: call start_import first, which hands the app the files', isError: true,
+    });
+    await expect(run(client, 'read_code', { file: 'other.py', steps: null }, [NOTEBOOK, SALES])).resolves.toEqual({
+      output: "read_code failed: there's no file other.py; the files are sales_report.ipynb, sales.csv", isError: true,
+    });
+    await expect(run(client, 'analyze_project', { file: NOTEBOOK.name }, [NOTEBOOK])).resolves.toEqual({
+      output: "analyze_project failed: sales_report.ipynb isn't a project's zip: analyze_code reads it", isError: true,
+    });
+    const alone = monoserver(new ScriptedEngine([]).factory());
+    await expect(run(alone.client, 'analyze_code', { file: NOTEBOOK.name }, [NOTEBOOK])).resolves.toEqual({
+      output: "analyze_code failed: the analyser isn't available here, so the files can't be read", isError: true,
+    });
+  });
+
+  it('checks the saved dagboard with import_bundle, and hands its report to the app, saving nothing', async () => {
+    const { client, store } = monoserver(new ScriptedEngine([]).factory(), { analyser: new FakeAnalyser() });
+    await expect(run(client, 'import_bundle', REPORT, [NOTEBOOK])).resolves.toEqual({
+      output: 'import_bundle failed: dagboard not found', isError: true,
+    });
+    await run(client, 'create_function', { name: 'double', code: DOUBLE_CODE, runtime: 'microquant/pyodide' });
+    await run(client, 'save_dagboard', { resource_id: 'Doubling', dagboard_json: JSON.stringify(SHOWN_DOUBLING) });
+    // The app's report has the stored ids, which it shows as people see them
+    await expect(run(client, 'import_bundle', REPORT, [NOTEBOOK])).resolves.toEqual({
+      output: JSON.stringify({ status: 'in_review', resource_id: 'Doubling' }),
+      isError: false,
+      report: {
+        dagboard: 'Doubling', summary: 'Doubles one.', map: [{ ...REPORT.map[0], bricks: ['_private/double'] }], missingPackages: [],
+        checks: [{ step: 'rolling', output: 0, node: '2', status: 'differed', expected: '545', actual: '2', note: 'A test brick.' }],
+      },
+    });
+    expect((await store.list('mq.dagboard.Dagboard')).map(({ id }) => id)).toEqual(['Doubling']);
+    await expect(run(client, 'import_bundle', { ...REPORT, checks: [{ ...REPORT.checks[0], status: 'maybe' }] }, [NOTEBOOK])).resolves.toEqual({
+      output: 'import_bundle failed: checks[0].status must be matched, differed or unchecked', isError: true,
+    });
+  });
+
+  it("is INVALID_ARGUMENT for files that aren't a list of {name, data}", async () => {
+    const { client } = monoserver(new ScriptedEngine([]).factory(), { analyser: new FakeAnalyser() });
+    await expect(failure(client.unary(RUN_OPERATION, { name: 'analyze_code', arguments: { file: 'a.py' }, files: [{ name: 'a.py', data: 'x = 1' }] })))
+      .resolves.toMatchObject({ code: Code.INVALID_ARGUMENT, message: 'files must be a list of files, {name, data}, with their bytes as a Uint8Array' });
+  });
+});
+
+describe("singleuser.Operations/Run, for the import's data in the workspace", () => {
+  it("starts an import: keeps its data files under the code file's name, and answers their paths and the instructions", async () => {
+    const { client, store } = monoserver(new ScriptedEngine([]).factory(), { analyser: new FakeAnalyser() });
+    const started = (await run(client, 'start_import', { files: null }, [NOTEBOOK, SALES])) as { output: string; isError: boolean };
+    expect(started.isError).toBe(false);
+    const { files, specialist, instructions } = JSON.parse(started.output) as { files: unknown; specialist: string; instructions: string };
+    expect(files).toEqual([
+      { name: NOTEBOOK.name, bytes: NOTEBOOK.data.byteLength, path: null },
+      { name: SALES.name, bytes: SALES.data.byteLength, path: 'sales_report/sales.csv' },
+    ]);
+    expect(specialist).toBe('notebook');
+    expect(instructions).toMatch(/^# Importing code in an AI client\n/);
+    expect(await store.dataFile('sales_report/sales.csv')).toEqual(SALES.data);
+    expect(await store.dataPaths()).toEqual(['sales_report/sales.csv']);
+  });
+
+  it("refuses files that can't be an import's, and keeps nothing", async () => {
+    const { client, store } = monoserver(new ScriptedEngine([]).factory(), { analyser: new FakeAnalyser() });
+    await expect(run(client, 'start_import', { files: null }, [WORKBOOK, SALES])).resolves.toEqual({
+      output: 'start_import failed: A workbook takes no data files: it holds its data.', isError: true,
+    });
+    await expect(run(client, 'start_import', { files: null })).resolves.toEqual({ output: 'start_import failed: the app passed no files to import', isError: true });
+    await expect(run(client, 'start_import', { files: null }, [NOTEBOOK, { name: 'a"b.csv', data: SALES.data }, { name: 'a_b.csv', data: SALES.data }])).resolves.toEqual({
+      output: 'start_import failed: two data files would have the same path: sales_report/a_b.csv, sales_report/a_b.csv', isError: true,
+    });
+    expect(await store.dataPaths()).toEqual([]);
+  });
+
+  it("puts a workbook's tables in the workspace when analyze_sheet reads it, reads its ranges, and withholds its rows on asking", async () => {
+    const analyser = new FakeAnalyser();
+    const { client, store } = monoserver(new ScriptedEngine([]).factory(), { analyser });
+    const started = (await run(client, 'start_import', { files: null }, [WORKBOOK])) as { output: string };
+    expect(JSON.parse(started.output)).toMatchObject({ files: [{ name: WORKBOOK.name, path: null }], specialist: 'spreadsheet' });
+    expect(await store.dataPaths()).toEqual([]);
+
+    const analysed = (await run(client, 'analyze_sheet', { file: WORKBOOK.name }, [WORKBOOK])) as { output: string; isError: boolean };
+    expect(JSON.parse(analysed.output)).toMatchObject({ tables: [{ dataFile: ORDERS.path }] });
+    expect(new TextDecoder().decode(await store.dataFile(ORDERS.path))).toBe(ORDERS.text);
+    await expect(run(client, 'read_sheet', { file: WORKBOOK.name, ranges: ['Inputs!B3'] }, [WORKBOOK])).resolves.toEqual({
+      output: JSON.stringify({ file: WORKBOOK.name, cells: [{ cell: 'Inputs!B3', type: 'number', value: 0.25, formula: null }], withheld: 0, truncated: false }),
+      isError: false,
+    });
+    expect(analyser.calls.map(([method]) => method)).toEqual(['analyzeSheet', 'sheetTables', 'readSheet']);
+
+    // The brick reads the table; its 20 rows reach the model whole, or its first ten and the rest summed up
+    await run(client, 'create_function', { name: 'revenue', code: REVENUE_CODE, runtime: '_root.lib/pyodide' });
+    const whole = (await run(client, 'call_function', { function_id: '_private/revenue', inputs_json: '{}' })) as { output: string };
+    expect(JSON.parse(whole.output)).not.toHaveProperty('withheld');
+    const withheld = (await run(client, 'call_function', { function_id: '_private/revenue', inputs_json: '{}' }, undefined, true)) as { output: string };
+    expect(JSON.parse(withheld.output)).toMatchObject({ withheld: [{ at: 'outputs.items[0].value.series.values.doubles', rows: 20, sum: 575, min: 5, max: 52.5 }] });
+  });
+
+  it("puts the data files a project's code reads in the workspace when analyze_project reads it, where its overview names them", async () => {
+    const { client, store } = monoserver(new ScriptedEngine([]).factory(), { analyser: new FakeAnalyser() });
+    const analysed = (await run(client, 'analyze_project', { file: HISTORY.name }, [HISTORY])) as { output: string; isError: boolean };
+    const { files } = JSON.parse(analysed.output) as { files: { path: string; dataFile: string | null }[] };
+    expect(files.filter(({ dataFile }) => dataFile !== null)).toMatchObject([{ path: 'sales_history/data/orders.csv', dataFile: 'sales_history/data/orders.csv' }]);
+    expect(await store.dataPaths()).toEqual(['sales_history/data/orders.csv']);
+    expect(await store.dataFile('sales_history/data/orders.csv')).toEqual(unzipSync(HISTORY.data)['sales_history/data/orders.csv']);
+  });
+
+  it("says why it can't keep data files without a store's writes", async () => {
+    const { OperationService } = await import('../../src/assistant/operation-service.ts');
+    const service = new OperationService({ call: async () => { throw new Error('no gateway'); } } as never, new FakeAnalyser());
+    await expect(service.run({ name: 'start_import', arguments: { files: null }, files: [NOTEBOOK, SALES] }, { signal: new AbortController().signal } as never)).resolves.toEqual({
+      output: "start_import failed: the workspace's data files can't be written here", isError: true,
+    });
+  });
+
+  it("is INVALID_ARGUMENT for a withhold that isn't a boolean", async () => {
+    const { client } = monoserver(new ScriptedEngine([]).factory());
+    await expect(failure(client.unary(RUN_OPERATION, { name: 'list_dagboards', arguments: {}, withhold: 'yes' }))).resolves.toMatchObject({
+      code: Code.INVALID_ARGUMENT, message: 'withhold must be a boolean',
+    });
+  });
+});

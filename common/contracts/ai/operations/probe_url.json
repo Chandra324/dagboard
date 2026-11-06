@@ -1,0 +1,125 @@
+{
+  "$comment": "AI operation: see common/contracts/ai/README.md for the format.",
+  "name": "probe_url",
+  "title": "Try a URL",
+  "description": "Send one GET to a URL from a runtime, as a Link Brick running there would, and return the status, the headers, whether a browser may read it (CORS) and the first KB of the body. Use it before you write a Link Brick, on one endpoint with sample parameters, and build against what it returns. In single-user the runtime is the browser's, so a URL whose host sends no CORS headers can't be read there. It sends no secrets, and refuses a URL with a user name, a password or a key or token in its query. It saves nothing.",
+  "writes": false,
+  "gatewayMethods": [
+    "mq.faasd.FunctionService/ComputeCode"
+  ],
+  "implementation": "Read runtime as a runtime's ref (Refs in README.md), split its stored id into org, bucket and name, then request {runtimeEnvId: {org, bucket, name}, code: <probe-url.json's code, its lines joined with newlines>, inputs: {items: [{name: \"url\", value: {scalar: {string: url}}}]}, withStdouterr: false}. The output is the response's one output, a string of JSON, as it is. When the response has an error instead, such as the probe's refusal of a URL with a key, fail with its message.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string",
+        "description": "The http or https URL to GET, with its query, such as https://api.frankfurter.dev/v1/latest?base=USD. No key, token, user name or password in it."
+      },
+      "runtime": {
+        "type": "string",
+        "description": "The runtime environment's name, such as microquant/pyodide, from list_runtime_environments: the one the Link Brick will run in."
+      }
+    },
+    "required": [
+      "url",
+      "runtime"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string",
+        "description": "The URL it sent."
+      },
+      "checkedIn": {
+        "type": "string",
+        "enum": [
+          "browser",
+          "server"
+        ],
+        "description": "browser in single-user, where the browser applies CORS; server in multi-user."
+      },
+      "reached": {
+        "type": "boolean",
+        "description": "Whether a response came back."
+      },
+      "status": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "The HTTP status."
+      },
+      "finalUrl": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The URL it ended on, when the host redirected it."
+      },
+      "headers": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "The response's headers, with lower-case names, without Set-Cookie. A browser shows only the ones the host exposes."
+      },
+      "contentType": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The response's Content-Type."
+      },
+      "body": {
+        "type": "string",
+        "description": "The first 1024 bytes of the body, as text."
+      },
+      "truncated": {
+        "type": "boolean",
+        "description": "Whether the body is longer than what body has."
+      },
+      "cors": {
+        "type": "object",
+        "properties": {
+          "allowOrigin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The Access-Control-Allow-Origin header, which a browser doesn't show."
+          },
+          "browserCanRead": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether a page in a browser may read the URL: in a browser, whether it read it; from a server, whether the host allows any origin."
+          }
+        }
+      },
+      "error": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Why it couldn't read the URL, when it couldn't."
+      }
+    },
+    "required": [
+      "url",
+      "checkedIn",
+      "reached",
+      "status",
+      "finalUrl",
+      "headers",
+      "contentType",
+      "body",
+      "truncated",
+      "cors",
+      "error"
+    ]
+  }
+}

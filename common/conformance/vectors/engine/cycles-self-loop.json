@@ -1,0 +1,34 @@
+{
+  "about": "dagger's TestFindCycle: an arc from a node to itself",
+  "method": "mq.dag.DagService/FindCycles",
+  "request": {
+    "nodes": {
+      "1": {}
+    },
+    "arcs": [
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 1,
+          "slotKey": ""
+        }
+      }
+    ]
+  },
+  "answers": [
+    {
+      "response": {
+        "items": [
+          {
+            "items": [
+              1
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

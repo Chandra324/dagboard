@@ -1,0 +1,290 @@
+{
+  "bucket": {
+    "name": "_private",
+    "objectType": "mq.dagboard.Dagboard",
+    "org": "_root"
+  },
+  "object": {
+    "@type": "mq.dagboard.Dagboard",
+    "dag": {
+      "arcs": [
+        {
+          "source": { "nodeId": 1, "slotKey": "Selected Values" },
+          "target": { "nodeId": 2, "slotKey": "df" }
+        }
+      ],
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  },
+                  "fixture": {
+                    "dataframe": {
+                      "arrays": [
+                        {
+                          "strings": {
+                            "items": [
+                              "Performance vs Benchmark",
+                              "Market Movers"
+                            ]
+                          }
+                        }
+                      ],
+                      "colsIndex": {
+                        "dimensions": [
+                          {
+                            "name": "",
+                            "size": 1,
+                            "values": { "strings": { "items": ["portfolio"] } }
+                          }
+                        ]
+                      },
+                      "rowsIndex": {
+                        "dimensions": [
+                          {
+                            "name": "id",
+                            "size": 2,
+                            "values": { "strings": { "items": ["A", "B"] } }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Values",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Coordinates",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "functionId": "test.shared/examples/navigation.example_nav",
+            "inputs": [
+              {
+                "name": "df",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "namespace",
+                "spec": {
+                  "dataType": { "scalar": "STRING" },
+                  "fixture": { "scalar": { "string": "test.mq" } }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "_target",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              },
+              {
+                "name": "tickers",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "STRING",
+                      "container": "LIST"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "outputSlotAliases": {}
+    },
+    "tabs": [
+      {
+        "name": "Tab 1",
+        "outputPanels": [
+          {
+            "visualizationWidgets": [
+              {
+                "widget": {
+                  "id": 1,
+                  "label": "",
+                  "widgetSubtype": "Table",
+                  "jsonSettings": {
+                    "Column Formats": ["[\"\", \"\"]"],
+                    "Selection Mode": "single-row",
+                    "Heatmap Columns": [],
+                    "Hide Columns": [],
+                    "CSS": ""
+                  }
+                },
+                "layoutByLayoutmode": {
+                  "1": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 6,
+                    "width": 1,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "2": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 4,
+                    "width": 2,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "3": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 5,
+                    "width": 8,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "4": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 2,
+                    "width": 3,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "5": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 4,
+                    "width": 16,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  }
+                }
+              }
+            ],
+            "title": "",
+            "collapsible": false,
+            "inputPanel": { "inputWidgets": [] }
+          }
+        ],
+        "inputPanel": { "inputWidgets": [] }
+      }
+    ],
+    "inputPanel": { "inputWidgets": [] },
+    "defaultValues": {
+      "1": {
+        "items": [
+          {
+            "name": "Selected Values",
+            "value": {
+              "dataframe": {
+                "arrays": [{ "strings": { "items": ["B"] } }],
+                "colsIndex": {
+                  "dimensions": [
+                    {
+                      "name": "",
+                      "size": 1,
+                      "values": { "strings": { "items": ["portfolio"] } }
+                    }
+                  ]
+                },
+                "rowsIndex": {
+                  "dimensions": [
+                    {
+                      "name": "id",
+                      "size": 1,
+                      "values": { "strings": { "items": ["B"] } }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "name": "Selected Coordinates",
+            "value": {
+              "dataframe": {
+                "arrays": [
+                  { "ints": { "items": ["1"] } },
+                  { "ints": { "items": ["0"] } },
+                  { "ints": { "items": ["1"] } },
+                  { "ints": { "items": ["1"] } }
+                ],
+                "colsIndex": {
+                  "dimensions": [
+                    {
+                      "name": "",
+                      "size": 4,
+                      "values": {
+                        "strings": {
+                          "items": [
+                            "Start Row",
+                            "Start Col",
+                            "End Row",
+                            "End Col"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "rowsIndex": { "dimensions": [] }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "subdagboardSelector": [
+      { "id": 2, "subdagboardPosition": "SUBDAGBOARD_RIGHT" }
+    ],
+    "settings": {
+      "refreshOnInputChange": true,
+      "automaticRefreshTimeout": 0,
+      "hideRefreshButton": false
+    }
+  },
+  "objectId": "Navigable Dagboard",
+  "searchMetadata": {
+    "singleValue": { "description": "", "icon": "tabler:layout-dashboard" },
+    "multiValue": { "tags": { "items": [] } }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "about": "Detail values are JSON with HTML escaping",
+  "method": "mq.dag.DagService/Validate",
+  "request": {
+    "nodes": {
+      "1": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "o",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "2": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ],
+          "outputs": []
+        }
+      }
+    },
+    "arcs": [
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": "o"
+        },
+        "target": {
+          "nodeId": 2,
+          "slotKey": "<a&b>"
+        }
+      }
+    ]
+  },
+  "answers": [
+    {
+      "response": {
+        "items": {
+          "2": {
+            "code": "MISSING_INPUT",
+            "details": {
+              "slot": "\"\\u003ca\\u0026b\\u003e\""
+            },
+            "message": "Arc with non-existing target slot"
+          }
+        }
+      }
+    }
+  ]
+}

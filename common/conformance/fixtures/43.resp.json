@@ -1,0 +1,7 @@
+{
+  "functionId": "examples.math.square",
+  "outputs": {
+    "items": [{ "name": "", "value": { "scalar": { "float": 9 } } }]
+  },
+  "logs": []
+}

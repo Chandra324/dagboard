@@ -1,0 +1,49 @@
+/* The list's column, a shade off the page's, where the open section is a white card */
+.list {
+  flex-shrink: 0;
+  background-color: light-dark(
+    var(--mantine-color-gray-0),
+    var(--mantine-color-dark-8)
+  );
+  border-right: 1px solid var(--mantine-color-default-border);
+}
+
+/* The list's padding, inside the viewport, which clips, so the open section's ring shows whole */
+.listViewport {
+  padding: 18px 12px 12px;
+}
+
+/* A phone's header, which stays at the top of the screen as the list or the section scrolls */
+.phoneHeader {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: var(--mantine-spacing-md);
+  padding-bottom: var(--mantine-spacing-xs);
+  background-color: var(--mantine-color-body);
+}
+
+/* A part an entry point opens shows below that header, not under it */
+.phone [id^='settings-part-'] {
+  scroll-margin-top: 4rem;
+}
+
+.link {
+  border-radius: var(--mantine-radius-md);
+
+  &:hover {
+    background-color: light-dark(
+      var(--mantine-color-gray-1),
+      var(--mantine-color-dark-6)
+    );
+  }
+
+  &[aria-current='true'] {
+    background-color: var(--mantine-color-body);
+    color: var(--mantine-color-text);
+    font-weight: 600;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.08),
+      0 0 0 1px var(--mantine-color-default-border);
+  }
+}

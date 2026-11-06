@@ -1,0 +1,121 @@
+// A source of bricks and dagboards, as List answers it, with its kind and access, the browser
+// workspace's namespace, and the app's own libraries, which are built-in sources, or, where the
+// app reads them from the archives of the releases it pins, default sources.
+
+import type { StorageFolderHandle } from '../storage.ts';
+
+/**
+ * Where a source is: `browser`, the workspace in this browser, which is today's workspace;
+ * `folder`, a local or network folder, which may be a local git clone; `cloud`, a drive's folder;
+ * `git`, a GitHub or GitLab repo at a commit; `default`, one of the app's default sources, read
+ * from the archive of the release the app pins (default-sources.ts): read-only, trusted, in every
+ * workspace and never removed.
+ */
+export const SOURCE_KINDS = ['browser', 'folder', 'cloud', 'git', 'default'] as const;
+export type SourceKind = (typeof SOURCE_KINDS)[number];
+
+/** The kinds the user may add: every one but the browser workspace's and the app's default sources, which are always there. */
+export type AddableSourceKind = Exclude<SourceKind, 'browser' | 'default'>;
+
+/** What the app may do with a source's bricks and dagboards. */
+export type SourceAccess = 'read-only' | 'read-write';
+
+/** The browser workspace's namespace. Its bricks keep their stored ids, `_private/<name>`. */
+export const BROWSER_NAMESPACE = 'workspace';
+
+/** The bucket the browser workspace's bricks and dagboards are stored in: `_private/<name>`. */
+export const BROWSER_BUCKET = '_private';
+
+/** A source, as List answers it. */
+export interface Source {
+  /** Its canonical URI when it's published, such as `github.com/acme/rates`, else its local name. */
+  namespace: string;
+  kind: SourceKind;
+  /** What the app calls it. */
+  title: string;
+  access: SourceAccess;
+  /** The library its `pyproject.toml` names in `[tool.bricks]`: files written before relative references name its bricks so. */
+  library: string;
+  /** Whether its namespace is a published source's URI, which the same source has in every workspace. */
+  published: boolean;
+  /** Where it is, for the user: a folder's name, or a repo's URL and ref. The browser's has none, unless the workspace is kept in a folder too. */
+  location?: string;
+  /** When the user added it, in RFC 3339. The browser's has none. */
+  added?: string;
+  /** A folder source's handle, which the window asks the browser to let the app write to again with, once it no longer may, as after a reload. */
+  handle?: StorageFolderHandle;
+  /**
+   * Whether its code came from outside the app, as a git repo's does, rather than from the user:
+   * its bricks run in runtime hosts of their own, and copying them out of it is
+   * the user trusting them.
+   */
+  untrusted?: true;
+  /** Whether it's a private repo, which the app reads with the user's own token for its host. */
+  private?: true;
+  status: SourceStatus;
+  /**
+   * The sample dagboards its `dagboards/index.json` lists, in the index's order, for a source read
+   * as a whole, such as a git repo: only those whose dagboard it has. None when it has no
+   * index, or none the app can read.
+   */
+  samples?: SourceSample[];
+}
+
+/**
+ * A sample dagboard of a source, as its `dagboards/index.json` lists it, in the default library's
+ * index format (userlibs/dagboards/README.md): the gallery shows it in a section of the source's,
+ * and it opens as the source's dagboards do.
+ */
+export interface SourceSample {
+  /** Its dagboard's id, which is its title. */
+  id: string;
+  /** What it shows, in one line. */
+  line?: string;
+  tags?: string[];
+  /** Where its data comes from, and the data's licence. */
+  credit?: string;
+  licence?: string;
+}
+
+/** What the app last read of a source. */
+export interface SourceStatus {
+  /** Whether the app may write there now: false for a read-only source, and for one whose write access has lapsed, such as a folder's permission. */
+  writable: boolean;
+  /** When the app last read it, in RFC 3339. */
+  lastRead?: string;
+  /** The version it read, such as a git source's commit. */
+  version?: string;
+  /** Why the app couldn't read it, until it can again. */
+  error?: string;
+  /** A read-write git source's: the branch its saves are committed and pushed to. */
+  pushesTo?: string;
+  /** A folder source's that's a local git clone: the branch its HEAD names, which the user commits to with their own git. None when HEAD is detached. */
+  branch?: string;
+  /** A local git clone's: the source's files that its HEAD's commit doesn't hold as the folder has them, by path. */
+  uncommitted?: string[];
+}
+
+/** No fields yet. */
+export type ListSourcesRequest = Record<string, never>;
+
+export interface ListSourcesResponse {
+  sources: Source[];
+  /** The kinds of source the app can add here, in SOURCE_KINDS' order. */
+  kinds: AddableSourceKind[];
+  /** The app's own libraries, by name, but for those its default sources hold, which `sources` lists. Default: none. */
+  builtIn?: BuiltInSource[];
+}
+
+/**
+ * One of the app's own libraries, such as `brickutils`, built into its runtime's assets: trusted,
+ * there from the start, at the app release's tag, and never removed. Its updates come with the
+ * app's releases. Its bricks are `_root.lib/<library>/<module.path>`, which a file names
+ * `<library>/<module.path>`, and its name is no other source's (localNameProblem).
+ */
+export interface BuiltInSource {
+  library: string;
+  /** Its version, the app release's, such as `2026.10.1` or `1.0.0` (parseLibraryVersion), if its file says. */
+  version?: string;
+  /** The tag of that release, `library/<tag version>`, such as `library/v1.0.0`, for a version that's the library's. */
+  tag?: string;
+}

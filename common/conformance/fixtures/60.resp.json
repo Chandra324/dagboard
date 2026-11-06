@@ -1,0 +1,24 @@
+{
+  "metadata": {
+    "inputs": [
+      {
+        "name": "value",
+        "spec": {
+          "dataType": { "scalar": "FLOAT" },
+          "defaultValue": null,
+          "fixture": null
+        }
+      }
+    ],
+    "outputs": [{ "name": "", "dataType": { "scalar": "FLOAT" } }],
+    "doc": "",
+    "runtime": "",
+    "codeHash": "",
+    "org": "",
+    "runtimeEnvId": { "org": "test", "bucket": "shared", "name": "examples" },
+    "kind": "",
+    "secrets": [],
+    "cache": ""
+  },
+  "code": "def handle(value: float) -> float:\n    return value * 13"
+}

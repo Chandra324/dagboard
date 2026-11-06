@@ -1,0 +1,160 @@
+// The worker entry, startMonoserver, with the window's end in the test: the router
+// with the libraries' bricks from the assets, a library brick run in a worker the window starts
+// for Pyodide's runtime, which gets Start with the assets first, a router with no library bricks
+// when their files can't be read, its bundles, in the repo layout, what it says of its
+// pool, and R bricks on the webR assets of the environment release the workspace runs.
+
+import 'fake-indexeddb/auto';
+import { readFileSync } from 'node:fs';
+import { create, fromBinary, fromJson, toBinary } from '@bufbuild/protobuf';
+import { EXPORT_BUNDLE } from '@microquant/contracts/bundles';
+import { SOURCES_APPLY_ENVIRONMENT } from '@microquant/contracts/sources';
+import { Client, CONNECT, serve, type Endpoint } from '@microquant/contracts/rpc';
+import { START_RUNTIME_WORKER, startRuntimeWorkers, WORKER_COMPUTE, type StartRuntimeWorker, type WindowWorker } from '@microquant/contracts/runtime-worker';
+import { ComputeWorkerRequestSchema, FunctionResponseSchema } from '@microquant/contracts/shared/faasd';
+import { ValueMapSchema } from '@microquant/contracts/shared/wire_types';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { unzip } from '../src/bundles/files.ts';
+import { peekRepo } from '../src/bundles/repo.ts';
+import type { Scope } from '../src/listen.ts';
+import type { LibraryFile } from '../src/registry/index.ts';
+import { startMonoserver } from '../src/worker.ts';
+import { v, vmJson } from './engine/builders.ts';
+import { fakeFetch } from './registry/fake-fetch.ts';
+
+const ASSETS = 'https://app.test/pyodide/';
+const shapes = JSON.parse(readFileSync(new URL('./registry/shapes.json', import.meta.url), 'utf8')) as LibraryFile;
+const LIBRARIES = { [`${ASSETS}libraries/index.json`]: ['shapes'], [`${ASSETS}libraries/shapes.json`]: shapes };
+
+const open: (() => void)[] = [];
+afterEach(() => {
+  open.splice(0).forEach((close) => close());
+  vi.restoreAllMocks();
+});
+
+// A runtime worker in the window that answers Start and runs every library brick, giving 6,
+// and records what it was asked
+function fakeRuntime(asked: unknown[]): WindowWorker {
+  return {
+    postMessage: (message, [port]) => {
+      expect(message).toBe(CONNECT);
+      open.push(serve(port as Endpoint, {
+        unary: async (method, body) => {
+          if (method === START_RUNTIME_WORKER) {
+            asked.push([method, (body as StartRuntimeWorker).assets]);
+            return {};
+          }
+          const request = fromBinary(ComputeWorkerRequestSchema, body as Uint8Array);
+          asked.push([method, request.request?.functionId]);
+          return toBinary(FunctionResponseSchema, create(FunctionResponseSchema, {
+            functionId: request.request?.functionId, union: { case: 'outputs', value: fromJson(ValueMapSchema, vmJson({ '': v.float(6) })) },
+          }));
+        },
+        stream: () => {
+          throw new Error('no streams');
+        },
+      }));
+    },
+    terminate: () => {},
+    addEventListener: () => {},
+  };
+}
+
+// Starts the monoserver on a scope, connects to it as backend-worker's connectWorker does, and
+// starts the runtime workers it asks for with `runtimes`
+function connect(
+  fetch: (url: string) => Promise<Response>, runtimes: Record<string, (options?: { assets?: string }) => WindowWorker> = {},
+  options: Partial<Parameters<typeof startMonoserver>[1]> = {},
+): Client {
+  const scope = new EventTarget();
+  startMonoserver(scope as Scope, { assets: ASSETS, fetch, ...options });
+  const rpc = new MessageChannel();
+  const spawner = new MessageChannel();
+  scope.dispatchEvent(new MessageEvent('message', { data: CONNECT, ports: [rpc.port2, spawner.port2] }));
+  const stop = startRuntimeWorkers(spawner.port1, runtimes);
+  const client = new Client(rpc.port1);
+  open.push(() => {
+    client.close();
+    stop();
+    [rpc.port1, rpc.port2, spawner.port1, spawner.port2].forEach((port) => port.close());
+  });
+  return client;
+}
+
+const LIST = 'mq.faasd.FunctionService/ListFunctions';
+
+describe('startMonoserver', () => {
+  it("serves the libraries' bricks from the assets, which run in Pyodide's workers that the window starts", async () => {
+    const asked: string[] = [];
+    const ran: unknown[] = [];
+    const client = connect(fakeFetch(LIBRARIES, asked), { '_root.lib/pyodide': () => fakeRuntime(ran) });
+    const listed = await client.unary(LIST, { query: '^shapes\\.', queryIsRegex: true }) as { items: Record<string, { runtimeEnvId: unknown }> };
+    // And the environment's, whose release a new workspace pins
+    expect(asked.filter((url) => url.includes('/libraries/'))).toEqual([`${ASSETS}libraries/index.json`, `${ASSETS}libraries/shapes.json`]);
+    expect(asked).toContain(`${ASSETS}environment.json`);
+    expect(Object.keys(listed.items).sort()).toEqual(['_root.lib/shapes/flat.area', '_root.lib/shapes/volume']);
+    expect(listed.items['_root.lib/shapes/volume'].runtimeEnvId).toEqual({ org: '_root', bucket: 'lib', name: 'pyodide' });
+
+    const computed = await client.unary('mq.faasd.FunctionService/Compute', {
+      functionId: '_root.lib/shapes/volume', inputs: vmJson({ w: v.float(1), h: v.float(2), d: v.float(3) }),
+    });
+    expect(computed).toMatchObject({ functionId: '_root.lib/shapes/volume', outputs: vmJson({ '': v.float(6) }) });
+    expect(ran).toEqual([[START_RUNTIME_WORKER, ASSETS], [WORKER_COMPUTE, 'geo.volume']]);
+  });
+
+  it("runs R bricks on the webR assets of the environment release the workspace runs, and moves them with its pin", async () => {
+    const [OLD, R_OLD, R_NOW] = ['https://app.test/pyodide/old/', 'https://app.test/webr/old/', 'https://app.test/webr/now/'];
+    const environment = (release: string) => ({ release, base: [], packages: [], libraries: {}, never: [] });
+    const files = {
+      [`${ASSETS}libraries/index.json`]: ['rshapes'], [`${ASSETS}libraries/rshapes.json`]: { ...shapes, name: 'rshapes', language: 'r' },
+      [`${ASSETS}environment.json`]: environment('py-2026.11'), [`${OLD}environment.json`]: environment('py-2026.10'),
+    };
+    const spawned: (string | undefined)[] = [];
+    const ran: unknown[] = [];
+    const client = connect(fakeFetch(files), {
+      '_root.lib/r': (options) => {
+        spawned.push(options?.assets);
+        return fakeRuntime(ran);
+      },
+    }, {
+      releases: { 'py-2026.10': OLD, 'py-2026.11': ASSETS }, rAssets: R_NOW, rReleases: { 'py-2026.10': R_OLD, 'py-2026.11': R_NOW },
+    });
+    const compute = () => client.unary('mq.faasd.FunctionService/Compute', {
+      functionId: '_root.lib/rshapes/volume', inputs: vmJson({ w: v.float(1), h: v.float(2), d: v.float(3) }),
+    });
+    await expect(compute()).resolves.toMatchObject({ outputs: vmJson({ '': v.float(6) }) });
+    expect(spawned).toEqual([R_NOW]);
+    expect(ran[0]).toEqual([START_RUNTIME_WORKER, R_NOW]);
+
+    // The workspace pins the earlier release: its R bricks run on that release's webR assets
+    await expect(client.unary(SOURCES_APPLY_ENVIRONMENT, { release: 'py-2026.10' })).resolves.toMatchObject({ pinned: 'py-2026.10', running: 'py-2026.10' });
+    ran.length = 0;
+    await expect(compute()).resolves.toMatchObject({ outputs: vmJson({ '': v.float(6) }) });
+    expect(spawned).toEqual([R_NOW, R_OLD]);
+    expect(ran).toEqual([[START_RUNTIME_WORKER, R_OLD], [WORKER_COMPUTE, 'geo.volume']]);
+  });
+
+  it("serves no library bricks when their files can't be read, and says why in the console", async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const client = connect(fakeFetch({}));
+    await expect(client.unary(LIST, { query: '', queryIsRegex: false })).resolves.toEqual({ items: {} });
+    expect(error).toHaveBeenCalledWith(`The monoserver has no library bricks: could not read ${ASSETS}libraries/index.json: 404 Not Found`);
+    await expect(client.unary('mq.dag.DagService/Validate', { nodes: {}, arcs: [] })).resolves.toEqual({ items: {} });
+  });
+
+  it("writes its bundles in the single-user edition's repo layout, which names no build, so a folder's files don't change with each release", async () => {
+    const exported = await connect(fakeFetch(LIBRARIES)).unary(EXPORT_BUNDLE, {}) as Uint8Array;
+    expect(peekRepo(unzip(exported))).toEqual({ formatVersion: 3, edition: 'single-user', build: '', backup: true });
+  });
+
+  it("describes its pool with the scope's mqState(), for a test to say where a brick stalled, and whether the window has connected", () => {
+    const scope = new EventTarget() as unknown as Scope & { mqState?: () => string };
+    startMonoserver(scope, { assets: ASSETS, fetch: fakeFetch(LIBRARIES) });
+    expect(scope.mqState?.()).toMatch(/^no window is connected; the pool: 0 of \d+ workers; no call waiting$/);
+    const { port1, port2 } = new MessageChannel();
+    const spawner = new MessageChannel();
+    (scope as unknown as EventTarget).dispatchEvent(new MessageEvent('message', { data: CONNECT, ports: [port2, spawner.port2] }));
+    expect(scope.mqState?.()).toMatch(/^the pool: 0 of \d+ workers; no call waiting$/);
+    [port1, port2, spawner.port1, spawner.port2].forEach((port) => port.close());
+  });
+});

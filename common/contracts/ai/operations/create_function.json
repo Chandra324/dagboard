@@ -1,0 +1,51 @@
+{
+  "$comment": "AI operation: see common/contracts/ai/README.md for the format.",
+  "name": "create_function",
+  "title": "Create a brick",
+  "description": "Create and save one Python brick as a private function. Use this whenever the user asks you to create, write, generate, implement or save a brick or function. Before calling it, call list_runtime_environments in the same request unless the user already gave an exact runtime and its available packages. The new brick is the user's own, named name, and creating it fails if they have one with that name already.",
+  "writes": true,
+  "gatewayMethods": [
+    "mq.faasd.FunctionService/SaveTmpFunction"
+  ],
+  "implementation": "Read runtime as a runtime's ref (Refs in README.md), split its stored id into org, bucket and name, then request {disallowOverwrite: true, functionCode: {functionId: \"_private/<name>\", code, runtimeEnvId: {org, bucket, name}}}. Return function_id as the new function's ref, its name.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "description": "Unique, short function name using only letters, numbers, underscores or hyphens. Don't include a path prefix."
+      },
+      "code": {
+        "type": "string",
+        "description": "Complete Python source following the Bricks instructions: a top-level handle(...) function with type annotations and a docstring, importing only packages available in the selected runtime."
+      },
+      "runtime": {
+        "type": "string",
+        "description": "The runtime environment's name, such as microquant/pyodide, from list_runtime_environments."
+      }
+    },
+    "required": [
+      "name",
+      "code",
+      "runtime"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "const": "created"
+      },
+      "function_id": {
+        "type": "string",
+        "description": "The new brick's name, as the other operations take it."
+      }
+    },
+    "required": [
+      "status",
+      "function_id"
+    ]
+  }
+}

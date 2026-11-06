@@ -1,0 +1,404 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "kind": "workbook",
+    "name": "sales.xlsx",
+    "size": 5732,
+    "sha256": "c3ace81196b7b3535331c80e952b0c3d7f5d90aa4dc1b85d3933c4ff1abb458e",
+    "format": "xlsx",
+    "date1904": false
+  },
+  "sheets": [
+    {
+      "name": "Orders",
+      "index": 0,
+      "kind": "worksheet",
+      "visible": true,
+      "dimension": "A1:F21",
+      "cells": 126,
+      "formulas": 40,
+      "parts": [
+        "Orders!A1:F21",
+        "Orders!E2:E21",
+        "Orders!F2:F21"
+      ],
+      "labels": [],
+      "merged": []
+    },
+    {
+      "name": "Inputs",
+      "index": 1,
+      "kind": "worksheet",
+      "visible": true,
+      "dimension": "A1:B4",
+      "cells": 5,
+      "formulas": 0,
+      "parts": [
+        "Inputs!B3",
+        "Inputs!B4"
+      ],
+      "labels": [
+        {
+          "cell": "A1",
+          "text": "Assumptions"
+        }
+      ],
+      "merged": []
+    },
+    {
+      "name": "Summary",
+      "index": 2,
+      "kind": "worksheet",
+      "visible": true,
+      "dimension": "A1:B2",
+      "cells": 4,
+      "formulas": 2,
+      "parts": [
+        "Summary!B1",
+        "Summary!B2"
+      ],
+      "labels": [],
+      "merged": []
+    }
+  ],
+  "names": [
+    {
+      "name": "Rate",
+      "sheet": null,
+      "refersTo": "Inputs!$B$3",
+      "kind": "range",
+      "target": "Inputs!B3"
+    }
+  ],
+  "tables": [
+    {
+      "id": "Orders!A1:F21",
+      "name": null,
+      "sheet": "Orders",
+      "range": "A1:F21",
+      "header": "A1:F1",
+      "origin": "header",
+      "rows": 20,
+      "columns": [
+        {
+          "name": "Date",
+          "column": "A",
+          "type": "date",
+          "empty": 0
+        },
+        {
+          "name": "Region",
+          "column": "B",
+          "type": "text",
+          "empty": 0
+        },
+        {
+          "name": "Units",
+          "column": "C",
+          "type": "integer",
+          "empty": 0
+        },
+        {
+          "name": "Price",
+          "column": "D",
+          "type": "number",
+          "empty": 0
+        }
+      ],
+      "dataFile": "sales/Orders.csv",
+      "sample": [
+        [
+          "2024-01-03",
+          "South",
+          2,
+          2.5
+        ],
+        [
+          "2024-01-04",
+          "North",
+          3,
+          2.5
+        ],
+        [
+          "2024-01-05",
+          "South",
+          4,
+          2.5
+        ],
+        [
+          "2024-01-06",
+          "North",
+          5,
+          2.5
+        ],
+        [
+          "2024-01-07",
+          "South",
+          6,
+          2.5
+        ],
+        [
+          "2024-01-08",
+          "North",
+          7,
+          2.5
+        ],
+        [
+          "2024-01-09",
+          "South",
+          8,
+          2.5
+        ],
+        [
+          "2024-01-10",
+          "North",
+          9,
+          2.5
+        ],
+        [
+          "2024-01-11",
+          "South",
+          10,
+          2.5
+        ],
+        [
+          "2024-01-12",
+          "North",
+          11,
+          2.5
+        ]
+      ],
+      "readBy": [
+        "Orders!E2:E21",
+        "Summary!B2"
+      ],
+      "charts": [
+        "Orders/chart1"
+      ]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "Inputs!B3",
+      "sheet": "Inputs",
+      "cell": "B3",
+      "label": "Tax rate",
+      "type": "number",
+      "format": "percent",
+      "value": 0.25,
+      "options": null,
+      "names": [
+        "Rate"
+      ],
+      "readBy": [
+        "Orders!F2:F21"
+      ]
+    },
+    {
+      "id": "Inputs!B4",
+      "sheet": "Inputs",
+      "cell": "B4",
+      "label": "Region",
+      "type": "choice",
+      "format": null,
+      "value": "North",
+      "options": [
+        "North",
+        "South"
+      ],
+      "names": [],
+      "readBy": [
+        "Summary!B2"
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "Orders!E2:E21",
+      "sheet": "Orders",
+      "range": "E2:E21",
+      "direction": "down",
+      "cells": 20,
+      "formula": "=C2*D2",
+      "label": "Revenue",
+      "table": "Orders!A1:F21",
+      "functions": [],
+      "names": [],
+      "type": "number",
+      "reads": [
+        {
+          "id": "Orders!A1:F21",
+          "kind": "table",
+          "columns": [
+            "Price",
+            "Units"
+          ]
+        }
+      ],
+      "readBy": [
+        "Orders!F2:F21",
+        "Summary!B1",
+        "Summary!B2"
+      ],
+      "charts": [
+        "Orders/chart1"
+      ],
+      "output": true,
+      "value": null,
+      "values": {
+        "count": 20,
+        "sample": [
+          5,
+          7.5,
+          10,
+          12.5,
+          15,
+          17.5,
+          20,
+          22.5,
+          25,
+          27.5
+        ],
+        "sum": 575,
+        "min": 5,
+        "max": 52.5
+      }
+    },
+    {
+      "id": "Orders!F2:F21",
+      "sheet": "Orders",
+      "range": "F2:F21",
+      "direction": "down",
+      "cells": 20,
+      "formula": "=E2*(1+Rate)",
+      "label": "With tax",
+      "table": "Orders!A1:F21",
+      "functions": [],
+      "names": [
+        "Rate"
+      ],
+      "type": "number",
+      "reads": [
+        {
+          "id": "Orders!E2:E21",
+          "kind": "group",
+          "columns": null
+        },
+        {
+          "id": "Inputs!B3",
+          "kind": "input",
+          "columns": null
+        }
+      ],
+      "readBy": [],
+      "charts": [],
+      "output": true,
+      "value": null,
+      "values": {
+        "count": 20,
+        "sample": [
+          6.25,
+          9.375,
+          12.5,
+          15.625,
+          18.75,
+          21.875,
+          25,
+          28.125,
+          31.25,
+          34.375
+        ],
+        "sum": 718.75,
+        "min": 6.25,
+        "max": 65.625
+      }
+    },
+    {
+      "id": "Summary!B1",
+      "sheet": "Summary",
+      "range": "B1",
+      "direction": "single",
+      "cells": 1,
+      "formula": "=SUM(Orders!E2:E21)",
+      "label": "Total revenue",
+      "table": null,
+      "functions": [
+        "SUM"
+      ],
+      "names": [],
+      "type": "integer",
+      "reads": [
+        {
+          "id": "Orders!E2:E21",
+          "kind": "group",
+          "columns": null
+        }
+      ],
+      "readBy": [],
+      "charts": [],
+      "output": true,
+      "value": 575,
+      "values": null
+    },
+    {
+      "id": "Summary!B2",
+      "sheet": "Summary",
+      "range": "B2",
+      "direction": "single",
+      "cells": 1,
+      "formula": "=SUMIF(Orders!B2:B21,Inputs!B4,Orders!E2:E21)",
+      "label": "North revenue",
+      "table": null,
+      "functions": [
+        "SUMIF"
+      ],
+      "names": [],
+      "type": "integer",
+      "reads": [
+        {
+          "id": "Orders!A1:F21",
+          "kind": "table",
+          "columns": [
+            "Region"
+          ]
+        },
+        {
+          "id": "Orders!E2:E21",
+          "kind": "group",
+          "columns": null
+        },
+        {
+          "id": "Inputs!B4",
+          "kind": "input",
+          "columns": null
+        }
+      ],
+      "readBy": [],
+      "charts": [],
+      "output": true,
+      "value": 300,
+      "values": null
+    }
+  ],
+  "charts": [
+    {
+      "id": "Orders/chart1",
+      "sheet": "Orders",
+      "anchor": "H2",
+      "type": "line",
+      "title": "Revenue",
+      "series": [
+        {
+          "name": "Revenue",
+          "categories": "Orders!$A$2:$A$21",
+          "values": "Orders!$E$2:$E$21",
+          "reads": [
+            "Orders!A1:F21",
+            "Orders!E2:E21"
+          ]
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

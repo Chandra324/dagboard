@@ -1,0 +1,18 @@
+{
+  "about": "mq-init fixture 54: no nodes",
+  "method": "mq.dag.DagService/Compute",
+  "request": {
+    "dag": {
+      "nodes": {},
+      "arcs": []
+    },
+    "outputFixtures": {}
+  },
+  "answers": [
+    {
+      "response": {
+        "results": []
+      }
+    }
+  ]
+}

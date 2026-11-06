@@ -1,0 +1,34 @@
+<h1>Browsers</h1>
+<p>dagboard.ai runs entirely in your browser. It supports:</p>
+<ul>
+  <li>
+    <strong>Chromium-based browsers</strong>, such as Google Chrome and Microsoft Edge: full support. The
+    app is checked in Chromium first.
+  </li>
+  <li>
+    <strong>Safari and Firefox</strong>: core support. Dagboards, Logic Bricks, bundles and the assistant are
+    meant to work there. R bricks are checked in Chromium-based browsers first.
+  </li>
+</ul>
+
+<h2>What the app needs</h2>
+<p>
+  The app runs Python, and R for R bricks, in the browser with WebAssembly, in workers beside the page, and
+  keeps your workspace in the browser's storage. A private window keeps that storage only until it closes
+  (<a href="storage.html">Where your work is kept</a>).
+</p>
+
+<h2>The first visit, and offline</h2>
+<p>
+  The first visit downloads the app and Python. After that, the app keeps them in your browser, and opens
+  again without the network. Some Python packages, such as SciPy, statsmodels and scikit-learn, download in the
+  background once the app has loaded. R downloads the first time an R brick runs, and is kept for offline use
+  too (<a href="r-bricks.html#r-runs">What holds when R runs</a>). Logic Bricks that fetch data, and the
+  assistant, still need the network.
+</p>
+
+<h2>Several tabs</h2>
+<p>
+  Tabs of the app share one workspace. When a new version of the app is out, each tab offers to reload,
+  and you can move them one at a time.
+</p>

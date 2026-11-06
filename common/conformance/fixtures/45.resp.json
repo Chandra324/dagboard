@@ -1,0 +1,19 @@
+{
+  "hash": "AtoidS4ckQQoQOZ400kVvkzTZ0MtFVuvHYTtZSe9vEY=",
+  "bytes": "3997",
+  "schemaVersion": "",
+  "author": "admin@microquant.io",
+  "mtimeUtc": "2026-10-18T00:35:54.638943254Z",
+  "parentHash": "",
+  "searchMetadata": {
+    "singleValue": {
+      "description": "",
+      "icon": "fa-solid:chart-line"
+    },
+    "multiValue": {
+      "tags": {
+        "items": []
+      }
+    }
+  }
+}

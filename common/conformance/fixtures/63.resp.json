@@ -1,0 +1,197 @@
+{
+  "bucket": "_private",
+  "metadata": {
+    "hash": "6FgNEkegFHk0KkwthmzCYSTDq9u450Ed7/0nXO/WC1c=",
+    "bytes": "391",
+    "schemaVersion": "",
+    "author": "admin@microquant.io",
+    "mtimeUtc": "2025-06-03T12:17:30.030916902Z",
+    "parentHash": "",
+    "searchMetadata": {
+      "singleValue": { "description": "", "icon": "tabler:layout-dashboard" },
+      "multiValue": { "tags": { "items": [] } }
+    }
+  },
+  "object": {
+    "@type": "mq.dagboard.Dagboard",
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              { "name": "", "spec": { "dataType": { "scalar": "FLOAT" } } }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "inputs": [
+              {
+                "name": "value",
+                "spec": {
+                  "dataType": { "scalar": "FLOAT" },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              { "name": "", "spec": { "dataType": { "scalar": "FLOAT" } } }
+            ],
+            "functionId": "_private/myfunc",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "3": {
+          "function": {
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": { "scalar": "FLOAT" },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              { "name": "", "spec": { "dataType": { "scalar": "FLOAT" } } }
+            ],
+            "functionId": "test.shared/examples/math.sqrt",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "4": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": { "scalar": "FLOAT" },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": []
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": { "nodeId": 1, "slotKey": "" },
+          "target": { "nodeId": 2, "slotKey": "value" }
+        },
+        {
+          "source": { "nodeId": 2, "slotKey": "" },
+          "target": { "nodeId": 3, "slotKey": "x" }
+        },
+        {
+          "source": { "nodeId": 3, "slotKey": "" },
+          "target": { "nodeId": 4, "slotKey": "" }
+        }
+      ],
+      "outputSlotAliases": {}
+    },
+    "subdagboardSelector": [],
+    "inputPanel": {
+      "inputWidgets": [
+        {
+          "widget": {
+            "id": 1,
+            "widgetSubtype": "Float Input",
+            "templateId": "",
+            "jsonSettings": {},
+            "customCss": "",
+            "label": ""
+          }
+        }
+      ],
+      "mergeInputsWithParent": false
+    },
+    "tabs": [
+      {
+        "name": "Tab 1",
+        "description": "",
+        "inputPanel": { "inputWidgets": [], "mergeInputsWithParent": false },
+        "outputPanels": [
+          {
+            "title": "",
+            "description": "",
+            "collapsible": false,
+            "inputPanel": {
+              "inputWidgets": [],
+              "mergeInputsWithParent": false
+            },
+            "visualizationWidgets": [
+              {
+                "widget": {
+                  "id": 4,
+                  "widgetSubtype": "Float Output",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "International Number Format Options": "{\"maximumFractionDigits\":2}"
+                  },
+                  "customCss": "",
+                  "label": ""
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 1,
+                    "height": 1,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 1,
+                    "height": 1,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 1,
+                    "height": 1,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 1,
+                    "height": 1,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 1,
+                    "height": 1,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "modals": [],
+    "settings": null,
+    "defaultValues": {
+      "1": { "items": [{ "name": "", "value": { "scalar": { "float": 0 } } }] }
+    }
+  },
+  "tags": []
+}

@@ -1,0 +1,25 @@
+{
+  "$comment": "AI operation of the import_code feature, for projects: see common/contracts/ai/README.md for the format.",
+  "name": "analyze_project",
+  "title": "Analyse a project to import",
+  "description": "Analyse a project the user gave you to import as a zip, without running any of it: each file it keeps with its path, kind (notebook, module, workbook, data, text or other), size and title, whether it's an entry point or a test, the project's files it imports and those that import it, the packages it imports and the project's files its code names, with the dataFile where it puts each one the code reads, other than code, in the workspace's data files for bricks to read, then the packages the requirements files list and what the project leaves out, such as .git, .env, caches and virtual environments, which is never read. It holds no code: analyze_code and read_code read a file of the project as <zip>/<path>, and analyze_sheet and read_sheet a workbook of it. It fails for a zip it can't read or that's over its caps, saying why.",
+  "writes": false,
+  "gatewayMethods": [],
+  "implementation": "No gateway call: the engine holds the import's files, and analyses the zip named with bridge-core's bridge_core.analysis.analyze_project(filename, data), which neither imports nor runs any of it. The result is that overview, as compact JSON. Put each file the overview gives a dataFile in the workspace's data files at that path, unpacked from the zip, as a workbook's tables are. Fail for a file the import doesn't hold, naming the files it does, and with the analyser's message for a zip it refuses.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "file": {
+        "type": "string",
+        "description": "The zip's name, exactly as the import names it."
+      }
+    },
+    "required": [
+      "file"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "$ref": "../project-analysis.json"
+  }
+}

@@ -1,0 +1,405 @@
+{
+  "dag": {
+    "nodes": {
+      "1": {
+        "widget": {
+          "outputs": [
+            {
+              "name": "",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "2": {
+        "function": {
+          "functionId": "test.shared/examples/concat",
+          "inputs": [
+            {
+              "name": "text",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            },
+            {
+              "name": "suffix",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "name": "",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ],
+          "refreshMilliseconds": 5000,
+          "timeoutMilliseconds": 1000
+        }
+      },
+      "3": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "4": {
+        "passthrough": {
+          "inputs": [
+            {
+              "name": "value",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            },
+            {
+              "name": "modal",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "5": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "6": {
+        "widget": {
+          "outputs": [
+            {
+              "name": "",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "7": {
+        "widget": {
+          "outputs": [
+            {
+              "name": "",
+              "spec": {
+                "dataType": {
+                  "scalar": "STRING"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "arcs": [
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 2,
+          "slotKey": "text"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 2,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 4,
+          "slotKey": "value"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 2,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 3,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 2,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 5,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 7,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 2,
+          "slotKey": "suffix"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 6,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 4,
+          "slotKey": "modal"
+        }
+      }
+    ],
+    "outputSlotAliases": {
+      "concatenated": {
+        "nodeId": 2,
+        "slotKey": ""
+      }
+    }
+  },
+  "inputPanel": {
+    "inputWidgets": [
+      {
+        "widget": {
+          "id": 1,
+          "label": "Text",
+          "widgetSubtype": "Text Input",
+          "jsonSettings": {}
+        }
+      }
+    ]
+  },
+  "tabs": [
+    {
+      "name": "Tab 1",
+      "outputPanels": [
+        {
+          "title": "Result",
+          "collapsible": true,
+          "visualizationWidgets": [
+            {
+              "widget": {
+                "id": 3,
+                "label": "Concatenated",
+                "widgetSubtype": "Text Output",
+                "jsonSettings": {
+                  "CSS": ""
+                }
+              },
+              "inputPanel": {
+                "inputWidgets": [
+                  {
+                    "widget": {
+                      "id": 7,
+                      "label": "Suffix",
+                      "widgetSubtype": "Text Input",
+                      "jsonSettings": {}
+                    }
+                  }
+                ],
+                "mergeInputsWithParent": true
+              },
+              "layoutByLayoutmode": {
+                "1": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 6,
+                  "height": 2
+                },
+                "2": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 6,
+                  "height": 2
+                },
+                "3": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 6,
+                  "height": 2
+                },
+                "4": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 6,
+                  "height": 2
+                },
+                "5": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 6,
+                  "height": 2
+                },
+                "6": {
+                  "column": 0,
+                  "row": 0,
+                  "width": 6,
+                  "height": 2
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "modals": [
+    {
+      "title": "Details",
+      "description": "Opens from the result",
+      "inputPanel": {
+        "inputWidgets": [
+          {
+            "widget": {
+              "id": 6,
+              "label": "Modal input",
+              "widgetSubtype": "Text Input",
+              "jsonSettings": {}
+            }
+          }
+        ]
+      },
+      "visualizationWidgets": [
+        {
+          "widget": {
+            "id": 5,
+            "label": "In a modal",
+            "widgetSubtype": "Text Output",
+            "jsonSettings": {
+              "CSS": ""
+            }
+          },
+          "layoutByLayoutmode": {
+            "1": {
+              "column": 0,
+              "row": 0,
+              "width": 4,
+              "height": 2
+            },
+            "2": {
+              "column": 0,
+              "row": 0,
+              "width": 4,
+              "height": 2
+            },
+            "3": {
+              "column": 0,
+              "row": 0,
+              "width": 4,
+              "height": 2
+            },
+            "4": {
+              "column": 0,
+              "row": 0,
+              "width": 4,
+              "height": 2
+            },
+            "5": {
+              "column": 0,
+              "row": 0,
+              "width": 4,
+              "height": 2
+            },
+            "6": {
+              "column": 0,
+              "row": 0,
+              "width": 4,
+              "height": 2
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "defaultValues": {
+    "1": {
+      "items": [
+        {
+          "name": "",
+          "value": {
+            "scalar": {
+              "string": "Hello"
+            }
+          }
+        }
+      ]
+    },
+    "6": {
+      "items": [
+        {
+          "name": "",
+          "value": {
+            "scalar": {
+              "string": "from the modal"
+            }
+          }
+        }
+      ]
+    },
+    "7": {
+      "items": [
+        {
+          "name": "",
+          "value": {
+            "scalar": {
+              "string": " world"
+            }
+          }
+        }
+      ]
+    },
+    "9": {
+      "items": [
+        {
+          "name": "",
+          "value": {
+            "scalar": {
+              "string": "left over"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,4 @@
+/* The notifications at the bottom, above the cards fixed at the bottom right (corner-cards.ts) */
+.notifications[data-position^='bottom'] {
+  bottom: calc(var(--mantine-spacing-md) + var(--mq-corner-cards-height, 0px));
+}

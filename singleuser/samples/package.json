@@ -1,0 +1,31 @@
+{
+  "name": "@microquant/samples",
+  "private": true,
+  "type": "module",
+  "description": "The single-user app's sample dagboards: each with the snapshot its first compute gives, recorded on Pyodide in Node, and packed as bundles with an index for the app's build.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./bricks": "./src/bricks.ts",
+    "./dagboards": "./src/dagboards.ts",
+    "./files": "./src/files.ts",
+    "./pack": "./src/pack.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "record": "npm run fetch --workspace @microquant/r-bridge && RECORD=1 TZ=America/New_York vitest run --config vitest.pyodide.config.ts",
+    "test": "vitest run",
+    "test:pyodide": "npm run fetch --workspace @microquant/r-bridge && TZ=America/New_York vitest run --config vitest.pyodide.config.ts",
+    "typecheck": "node ../../common/workspace/typecheck.mjs"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "2.16.0",
+    "@microquant/app-shell": "*",
+    "@microquant/contracts": "*",
+    "@microquant/monoserver": "*",
+    "@microquant/pyodide-host": "*"
+  },
+  "devDependencies": {
+    "@microquant/workspace": "*",
+    "fake-indexeddb": "6.2.7"
+  }
+}

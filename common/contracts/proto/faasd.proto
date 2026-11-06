@@ -1,0 +1,135 @@
+// Function Service: the function model and the worker messages, shared by both editions.
+// The gRPC services and the org and environment messages are in faasd_cluster.proto.
+
+syntax = "proto3";
+package mq.faasd;
+option go_package = "microquant.io/proto/pbgo/faasd;faasd";
+
+import "dag.proto";
+import "wire_types.proto";
+import "type_system.proto";
+import "runtime.proto";
+
+import "google/protobuf/timestamp.proto";
+
+message NamedDataType {
+  string name = 1;
+  mq.type_system.DataType data_type = 2;
+}
+
+// Node Subtypes
+message FunctionMetadata {
+  repeated mq.dag.NamedInputSpec inputs = 1;
+  repeated NamedDataType outputs = 2;
+  string doc = 3;
+  string runtime = 4; // deprecated: use runtime_env_id instead
+  string code_hash = 5;
+  string org = 6; // deprecated: use runtime_env_id instead
+  mq.runtime.RuntimeEnvironmentId runtime_env_id = 7;
+  // The kind of brick, from its module's brick_kind: empty for a Logic Brick, or "link" for a
+  // Link Brick, a Logic Brick that is an API or data client. It runs as any brick does.
+  string kind = 8;
+  // The names of the secrets the brick reads, from its module's brick_secrets, such as
+  // TWELVEDATA_API_KEY: names only, never values. Multi-user gives them as its runtime's
+  // environment variables.
+  repeated string secrets = 9;
+  // Whether dagger may answer the brick from dagmem's cache, from its module's brick_cache:
+  // empty for auto, as the runtime environment's TTL says; "never", so every compute runs it; or
+  // "always", cached even where the environment's TTL is 0.
+  string cache = 10;
+}
+
+message FunctionsMetadata {
+  map<string, FunctionMetadata> items = 1;
+}
+
+message FunctionCode {
+  reserved 4, 5;
+  reserved "runtime_env", "runtime_bucket";
+  string function_id = 1;
+  string code = 2;
+  mq.runtime.RuntimeEnvironmentId runtime_env_id = 3;
+}
+
+message FunctionInfo {
+    FunctionMetadata metadata = 1;
+    string code = 2;
+}
+
+message FunctionRequest {
+  reserved 2;
+  string function_id = 1;
+}
+
+message ComputeRequest {
+  reserved 4;
+  string function_id = 1;
+  mq.wire_types.ValueMap inputs = 2;
+  bool with_stdouterr = 3;
+}
+
+message LogEntry {
+  enum LogType {
+    STDOUT = 0; // Standard output
+    STDERR = 1; // Standard error
+  }
+  
+  google.protobuf.Timestamp timestamp = 1;    // Precise timestamp with seconds and nanoseconds
+  LogType type = 2;       // Type of log (stdout or stderr)
+  string message = 3;     // Log message
+}
+
+message FunctionResponse {
+  string function_id = 1;
+  repeated LogEntry logs = 2; // Unified list of log entries
+  // we need either the successful output, or the error because we don't want to lose the logs, hence an error in compute will not raise a grpc error
+  oneof union {
+    mq.wire_types.ValueMap outputs = 3;
+    mq.wire_types.Error error = 4;
+  }
+}
+
+message ComputeWorkerRequest {
+  ComputeRequest request = 1;
+  repeated mq.runtime.EnvironmentVariable env_vars = 2;
+  bool with_stdouterr = 3;
+}
+
+message ComputeTmpFnRequest {
+  string code_hash = 1;
+  string code = 2;
+  string function_name = 3; // used exclusively for logging
+  mq.wire_types.ValueMap inputs = 4;
+  repeated mq.runtime.EnvironmentVariable env_vars = 5;
+  bool with_stdouterr = 6;
+}
+
+message ExtractTmpFnMetadataRequest {
+  reserved 3;
+  string code = 1;
+  string function_id = 2;
+}
+
+// Code that isn't saved, such as a brick's in its editor, for the runtime to describe
+// (FunctionService's DescribeCode): its inputs, outputs and doc, as SaveTmpFunction reads
+// them, with nothing stored.
+message DescribeCodeRequest {
+  // The runtime the code runs in, as a temporary brick's FunctionCode names it
+  mq.runtime.RuntimeEnvironmentId runtime_env_id = 1;
+  // The brick the code is an edit of, if any, such as _private/math.square, for the logs
+  string function_id = 2;
+  string code = 3;
+}
+
+// Code that isn't saved, run on inputs (FunctionService's ComputeCode), as Compute runs a
+// temporary brick, with nothing stored
+message ComputeCodeRequest {
+  // The runtime the code runs in, as a temporary brick's FunctionCode names it
+  mq.runtime.RuntimeEnvironmentId runtime_env_id = 1;
+  // The brick the code is an edit of, if any, such as _private/math.square: the response carries
+  // it, and the logs name it
+  string function_id = 2;
+  string code = 3;
+  mq.wire_types.ValueMap inputs = 4;
+  bool with_stdouterr = 5;
+}

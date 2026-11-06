@@ -1,0 +1,792 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The manifest of a widget package: see common/contracts/README.md. @microquant/contracts/json-schema validates against it, and supports only the keywords it uses.",
+  "title": "widget.json",
+  "description": "A widget package's manifest: the package, and the widget it holds. The widget part is also the widget's entry in the AI's widget catalogue, and the default widgets' configs have the same form.",
+  "type": "object",
+  "properties": {
+    "manifestVersion": {
+      "description": "The version of this format.",
+      "const": 1
+    },
+    "name": {
+      "description": "The package's name, as npm spells one, such as @acme/candlestick.",
+      "type": "string",
+      "maxLength": 214,
+      "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$"
+    },
+    "version": {
+      "description": "The package's version, in Semantic Versioning, such as 1.2.0.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "license": {
+      "description": "The package's licence, as an SPDX expression, such as MIT or Apache-2.0.",
+      "type": "string",
+      "minLength": 1
+    },
+    "repository": {
+      "description": "The package's source repository, as an https URL.",
+      "type": "string",
+      "pattern": "^https://[^\\s]+$"
+    },
+    "description": {
+      "description": "What the widget shows or takes, in a sentence or two, as npm's package.json describes a package. The AI's widget catalogue gives it with the widget.",
+      "type": "string"
+    },
+    "script": {
+      "description": "The widget's script: a file in the package, as a relative path. It's one classic script with no imports, which the widget's sandboxed frame runs.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*\\.js$"
+    },
+    "stylesheet": {
+      "description": "The widget's stylesheet, if it has one: a file in the package, as a relative path, which the frame loads before the script.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*\\.css$"
+    },
+    "widget": {
+      "$ref": "#/$defs/widget"
+    }
+  },
+  "required": [
+    "manifestVersion",
+    "name",
+    "version",
+    "license",
+    "repository",
+    "script",
+    "widget"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "widget": {
+      "description": "The widget: its kind, its type, its slots and settings, and a visualization's layout.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "description": "input: it goes in an input panel, and its outputs are its value. visualization: it goes in an output panel's grid at its layout, and its outputs, when it has any, are what it sends back, which make it act as an input too.",
+          "enum": [
+            "input",
+            "visualization"
+          ]
+        },
+        "subType": {
+          "description": "The widget's type, which a dagboard saves as a widget node's widgetSubtype, such as Line Chart.",
+          "type": "string",
+          "minLength": 1
+        },
+        "icon": {
+          "description": "The widget's icon, as an Iconify name, such as tabler:gauge.",
+          "type": "string",
+          "minLength": 1
+        },
+        "inputs": {
+          "description": "The values the widget takes from the DAG.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/slot"
+          }
+        },
+        "outputs": {
+          "description": "The values the widget gives the DAG.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/slot"
+          }
+        },
+        "settings": {
+          "description": "The widget's settings, which the settings form shows and a dagboard saves in jsonSettings under their names.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/setting"
+          }
+        },
+        "layout": {
+          "$ref": "#/$defs/layout"
+        }
+      },
+      "required": [
+        "kind",
+        "subType",
+        "icon",
+        "inputs",
+        "outputs",
+        "settings"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "visualization"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "layout"
+        ]
+      },
+      "else": {
+        "properties": {
+          "layout": false
+        }
+      }
+    },
+    "layout": {
+      "description": "A visualization's size and place when it's added, in the output panel's grid units.",
+      "type": "object",
+      "properties": {
+        "col": {
+          "$ref": "#/$defs/count"
+        },
+        "row": {
+          "$ref": "#/$defs/count"
+        },
+        "w": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "h": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minW": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minH": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "col",
+        "row",
+        "w",
+        "h"
+      ],
+      "additionalProperties": false
+    },
+    "slot": {
+      "description": "An input or output: a value of a data type, in a container. Its type and container give the dataType a widget node declares for it.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The slot's name, which arcs name. The empty name is the widget's main value.",
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "str",
+            "int",
+            "float",
+            "bool",
+            "date",
+            "datetime",
+            "bytes",
+            "html",
+            "markdown",
+            "unknown"
+          ]
+        },
+        "container": {
+          "enum": [
+            "scalar",
+            "array",
+            "series",
+            "dataframe",
+            "scalarmap",
+            "multimap"
+          ]
+        },
+        "defaultValue": true,
+        "fixtureValue": true,
+        "schema": {
+          "$ref": "#/$defs/valueSchema"
+        },
+        "info": {
+          "$ref": "#/$defs/info"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "container"
+      ],
+      "additionalProperties": false
+    },
+    "setting": {
+      "description": "A setting. Its type and container name the settings form's input for it: only the pairs the form renders are allowed, and css goes to the editor's CSS tab.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The setting's name, which jsonSettings keys its value by.",
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "container": {
+          "enum": [
+            "scalar",
+            "array",
+            "series",
+            "dataframe",
+            "scalarmap",
+            "multimap"
+          ]
+        },
+        "value": {
+          "description": "The value the setting has until the user changes it."
+        },
+        "defaultValue": true,
+        "schema": {
+          "$ref": "#/$defs/valueSchema"
+        },
+        "info": {
+          "$ref": "#/$defs/info"
+        },
+        "section": {
+          "description": "The accordion section the form shows it in.",
+          "type": "string"
+        },
+        "group": {
+          "description": "The fieldset the form shows it in.",
+          "type": "string"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "options": {
+          "description": "A select's options: values, values with labels, or groups of them.",
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "group": {
+                    "type": "string"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "label"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "group",
+                  "items"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ]
+        },
+        "creatable": {
+          "type": "boolean"
+        },
+        "clearable": {
+          "type": "boolean"
+        },
+        "allowDeselect": {
+          "type": "boolean"
+        },
+        "valueSuggestions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "disableKeys": {
+          "type": "boolean"
+        },
+        "disableValues": {
+          "type": "boolean"
+        },
+        "allowAddEntry": {
+          "type": "boolean"
+        },
+        "allowRemoveEntry": {
+          "type": "boolean"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "step": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "accept": {
+          "description": "A file input's accepted types, as the HTML accept attribute lists them.",
+          "type": "string"
+        },
+        "minColors": {
+          "$ref": "#/$defs/count"
+        },
+        "maxColors": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "container"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "container": {
+                "const": "scalar"
+              }
+            },
+            "required": [
+              "container"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "str",
+                  "int",
+                  "float",
+                  "bool",
+                  "json",
+                  "css",
+                  "select",
+                  "color",
+                  "bytes",
+                  "floatSlider",
+                  "intSlider",
+                  "checkbox",
+                  "autocomplete",
+                  "markdown",
+                  "html",
+                  "date",
+                  "datetime",
+                  "segmentedControl",
+                  "groupedSelect"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "container": {
+                "const": "array"
+              }
+            },
+            "required": [
+              "container"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "str",
+                  "float",
+                  "select",
+                  "color",
+                  "checkboxGroup"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "container": {
+                "const": "scalarmap"
+              }
+            },
+            "required": [
+              "container"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "str",
+                  "int",
+                  "float",
+                  "bool",
+                  "datetime",
+                  "bytes"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "container": {
+                "const": "multimap"
+              }
+            },
+            "required": [
+              "container"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "str",
+                  "int",
+                  "float",
+                  "bool",
+                  "datetime",
+                  "bytes"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "container": {
+                "const": "series"
+              }
+            },
+            "required": [
+              "container"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "str",
+                  "int",
+                  "float",
+                  "bool",
+                  "date",
+                  "datetime",
+                  "bytes",
+                  "html",
+                  "markdown",
+                  "unknown"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "container": {
+                "const": "dataframe"
+              }
+            },
+            "required": [
+              "container"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "str",
+                  "int",
+                  "float",
+                  "bool",
+                  "date",
+                  "datetime",
+                  "bytes",
+                  "html",
+                  "markdown",
+                  "unknown"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "info": {
+      "description": "What the form's info popover says about a setting or slot.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "codeExample": {
+          "type": "string"
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sourceName": {
+                "type": "string"
+              },
+              "sourceUrl": {
+                "type": "string"
+              },
+              "sourceIcon": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "sourceName",
+              "sourceUrl"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "jsonType": {
+      "enum": [
+        "string",
+        "number",
+        "integer",
+        "boolean",
+        "array",
+        "object",
+        "null"
+      ]
+    },
+    "subschema": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/$defs/valueSchema"
+        }
+      ]
+    },
+    "valueSchema": {
+      "description": "The rules a value must meet, as a JSON Schema of the keywords @microquant/contracts/json-schema supports, which checks the value as JSON holds it: a date as its ISO 8601 string. errorMessage is the text the form shows when the value fails: one for any problem, or one per keyword. The rules that come with a type and container, such as a json value that parses, need no schema.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/jsonType"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/jsonType"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          ]
+        },
+        "enum": {
+          "type": "array",
+          "minItems": 1
+        },
+        "const": true,
+        "minLength": {
+          "$ref": "#/$defs/count"
+        },
+        "maxLength": {
+          "$ref": "#/$defs/count"
+        },
+        "pattern": {
+          "type": "string",
+          "format": "regex"
+        },
+        "format": {
+          "description": "regex, the one format checked.",
+          "enum": [
+            "regex"
+          ]
+        },
+        "minimum": {
+          "type": "number"
+        },
+        "maximum": {
+          "type": "number"
+        },
+        "exclusiveMinimum": {
+          "type": "number"
+        },
+        "exclusiveMaximum": {
+          "type": "number"
+        },
+        "multipleOf": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "items": {
+          "$ref": "#/$defs/subschema"
+        },
+        "prefixItems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/subschema"
+          }
+        },
+        "minItems": {
+          "$ref": "#/$defs/count"
+        },
+        "maxItems": {
+          "$ref": "#/$defs/count"
+        },
+        "uniqueItems": {
+          "type": "boolean"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/subschema"
+          }
+        },
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "additionalProperties": {
+          "$ref": "#/$defs/subschema"
+        },
+        "allOf": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/subschema"
+          }
+        },
+        "anyOf": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/subschema"
+          }
+        },
+        "oneOf": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/subschema"
+          }
+        },
+        "not": {
+          "$ref": "#/$defs/subschema"
+        },
+        "if": {
+          "$ref": "#/$defs/subschema"
+        },
+        "then": {
+          "$ref": "#/$defs/subschema"
+        },
+        "else": {
+          "$ref": "#/$defs/subschema"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "errorMessage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

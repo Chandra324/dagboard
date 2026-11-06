@@ -1,0 +1,7 @@
+{
+  "extends": "@microquant/workspace/tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["build", "src", "test", "vite.config.ts"]
+}

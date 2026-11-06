@@ -1,0 +1,109 @@
+{
+  "bricks": [
+    {
+      "info": {
+        "code": "def handle(w: float, h: float) -> float:\n    '''The area of a rectangle, w by h.'''\n    return w * h\n\n\ninput_fixtures = dict(w=2.0, h=3.5)\n",
+        "metadata": {
+          "doc": "The area of a rectangle, w by h.",
+          "inputs": [
+            {
+              "name": "w",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                },
+                "fixture": {
+                  "scalar": {
+                    "float": 2.0
+                  }
+                }
+              }
+            },
+            {
+              "name": "h",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                },
+                "fixture": {
+                  "scalar": {
+                    "float": 3.5
+                  }
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "dataType": {
+                "scalar": "FLOAT"
+              }
+            }
+          ]
+        }
+      },
+      "path": "flat.area"
+    },
+    {
+      "info": {
+        "code": "from geo.flat.area import handle as area\n\n\ndef handle(w: float, h: float, d: float = 1.0) -> float:\n    '''The volume of a box, w by h by d.'''\n    return area(w, h) * d\n\n\ninput_fixtures = dict(w=2.0, h=3.5)\n",
+        "metadata": {
+          "doc": "The volume of a box, w by h by d.",
+          "inputs": [
+            {
+              "name": "w",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                },
+                "fixture": {
+                  "scalar": {
+                    "float": 2.0
+                  }
+                }
+              }
+            },
+            {
+              "name": "h",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                },
+                "fixture": {
+                  "scalar": {
+                    "float": 3.5
+                  }
+                }
+              }
+            },
+            {
+              "name": "d",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                },
+                "defaultValue": {
+                  "scalar": {
+                    "float": 1.0
+                  }
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "dataType": {
+                "scalar": "FLOAT"
+              }
+            }
+          ]
+        }
+      },
+      "path": "volume"
+    }
+  ],
+  "distribution": "shapes-fixture",
+  "name": "shapes",
+  "package": "geo",
+  "version": "0.2.0"
+}

@@ -1,0 +1,504 @@
+{
+  "schemaVersion": 1,
+  "language": "python",
+  "source": {
+    "kind": "notebook",
+    "name": "sales_report.ipynb",
+    "size": 57342,
+    "sha256": "1a6ddc0e27d5a297d10c45e66b137e5f20b99fc2a1f84871ad51588d64e618d0",
+    "nbformat": "4.5",
+    "kernel": {
+      "name": "python3",
+      "displayName": "Python 3 (ipykernel)",
+      "language": "python",
+      "languageVersion": "3.13.16"
+    }
+  },
+  "steps": [
+    {
+      "id": "title",
+      "kind": "markdown",
+      "file": "sales_report.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 3
+      },
+      "parsed": false,
+      "executionCount": null,
+      "heading": "Weekly sales report",
+      "tags": [],
+      "defines": [],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "parameters",
+      "kind": "code",
+      "file": "sales_report.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 5
+      },
+      "parsed": true,
+      "executionCount": 1,
+      "heading": "Weekly sales report",
+      "tags": [
+        "parameters"
+      ],
+      "defines": [
+        "REGION",
+        "START",
+        "END",
+        "WINDOW",
+        "DATA_PATH"
+      ],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "load-heading",
+      "kind": "markdown",
+      "file": "sales_report.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 1
+      },
+      "parsed": false,
+      "executionCount": null,
+      "heading": "Load the data",
+      "tags": [],
+      "defines": [],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "imports",
+      "kind": "code",
+      "file": "sales_report.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 2
+      },
+      "parsed": true,
+      "executionCount": 2,
+      "heading": "Load the data",
+      "tags": [],
+      "defines": [
+        "pd",
+        "plt"
+      ],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "load",
+      "kind": "code",
+      "file": "sales_report.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 4
+      },
+      "parsed": true,
+      "executionCount": 3,
+      "heading": "Load the data",
+      "tags": [],
+      "defines": [
+        "sales"
+      ],
+      "uses": [
+        "pd",
+        "DATA_PATH",
+        "REGION",
+        "START",
+        "END"
+      ],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "rolling-heading",
+      "kind": "markdown",
+      "file": "sales_report.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 1
+      },
+      "parsed": false,
+      "executionCount": null,
+      "heading": "Rolling mean",
+      "tags": [],
+      "defines": [],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "rolling",
+      "kind": "code",
+      "file": "sales_report.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 3
+      },
+      "parsed": true,
+      "executionCount": 4,
+      "heading": "Rolling mean",
+      "tags": [],
+      "defines": [
+        "daily",
+        "rolling"
+      ],
+      "uses": [
+        "sales",
+        "WINDOW"
+      ],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "chart",
+      "kind": "code",
+      "file": "sales_report.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 6
+      },
+      "parsed": true,
+      "executionCount": 5,
+      "heading": "Rolling mean",
+      "tags": [],
+      "defines": [
+        "fig",
+        "ax"
+      ],
+      "uses": [
+        "plt",
+        "daily",
+        "rolling",
+        "WINDOW",
+        "REGION"
+      ],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "summary-heading",
+      "kind": "markdown",
+      "file": "sales_report.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 1
+      },
+      "parsed": false,
+      "executionCount": null,
+      "heading": "Weekly totals",
+      "tags": [],
+      "defines": [],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "summary",
+      "kind": "code",
+      "file": "sales_report.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 3
+      },
+      "parsed": true,
+      "executionCount": 6,
+      "heading": "Weekly totals",
+      "tags": [],
+      "defines": [
+        "weekly"
+      ],
+      "uses": [
+        "sales"
+      ],
+      "mutates": [],
+      "magics": []
+    }
+  ],
+  "flow": [
+    {
+      "from": "parameters",
+      "to": "load",
+      "names": [
+        "DATA_PATH",
+        "END",
+        "REGION",
+        "START"
+      ]
+    },
+    {
+      "from": "imports",
+      "to": "load",
+      "names": [
+        "pd"
+      ]
+    },
+    {
+      "from": "parameters",
+      "to": "rolling",
+      "names": [
+        "WINDOW"
+      ]
+    },
+    {
+      "from": "load",
+      "to": "rolling",
+      "names": [
+        "sales"
+      ]
+    },
+    {
+      "from": "parameters",
+      "to": "chart",
+      "names": [
+        "REGION",
+        "WINDOW"
+      ]
+    },
+    {
+      "from": "imports",
+      "to": "chart",
+      "names": [
+        "plt"
+      ]
+    },
+    {
+      "from": "rolling",
+      "to": "chart",
+      "names": [
+        "daily",
+        "rolling"
+      ]
+    },
+    {
+      "from": "load",
+      "to": "summary",
+      "names": [
+        "sales"
+      ]
+    }
+  ],
+  "parameters": [
+    {
+      "name": "REGION",
+      "step": "parameters",
+      "line": 1,
+      "kind": "constant",
+      "call": null,
+      "value": "north",
+      "valueType": "str",
+      "input": "text",
+      "options": null
+    },
+    {
+      "name": "START",
+      "step": "parameters",
+      "line": 2,
+      "kind": "constant",
+      "call": null,
+      "value": "2024-03-01",
+      "valueType": "str",
+      "input": "date",
+      "options": null
+    },
+    {
+      "name": "END",
+      "step": "parameters",
+      "line": 3,
+      "kind": "constant",
+      "call": null,
+      "value": "2024-03-24",
+      "valueType": "str",
+      "input": "date",
+      "options": null
+    },
+    {
+      "name": "WINDOW",
+      "step": "parameters",
+      "line": 4,
+      "kind": "constant",
+      "call": null,
+      "value": 3,
+      "valueType": "int",
+      "input": "integer",
+      "options": null
+    },
+    {
+      "name": "DATA_PATH",
+      "step": "parameters",
+      "line": 5,
+      "kind": "path",
+      "call": "pd.read_csv",
+      "value": "sales.csv",
+      "valueType": "str",
+      "input": "file",
+      "options": null
+    }
+  ],
+  "outputs": [
+    {
+      "step": "load",
+      "line": 4,
+      "kind": "table",
+      "call": null,
+      "names": [
+        "sales"
+      ],
+      "chart": null,
+      "path": null
+    },
+    {
+      "step": "rolling",
+      "line": 3,
+      "kind": "print",
+      "call": "print",
+      "names": [
+        "daily"
+      ],
+      "chart": null,
+      "path": null
+    },
+    {
+      "step": "chart",
+      "line": 2,
+      "kind": "chart",
+      "call": "ax.plot",
+      "names": [
+        "daily"
+      ],
+      "chart": "line",
+      "path": null
+    },
+    {
+      "step": "chart",
+      "line": 3,
+      "kind": "chart",
+      "call": "ax.plot",
+      "names": [
+        "rolling",
+        "WINDOW"
+      ],
+      "chart": "line",
+      "path": null
+    },
+    {
+      "step": "summary",
+      "line": 2,
+      "kind": "file",
+      "call": "weekly.to_csv",
+      "names": [
+        "weekly"
+      ],
+      "chart": null,
+      "path": "weekly_totals.csv"
+    },
+    {
+      "step": "summary",
+      "line": 3,
+      "kind": "table",
+      "call": null,
+      "names": [
+        "weekly"
+      ],
+      "chart": null,
+      "path": null
+    }
+  ],
+  "imports": {
+    "modules": [
+      {
+        "module": "pandas",
+        "name": null,
+        "alias": "pd",
+        "step": "imports",
+        "line": 1
+      },
+      {
+        "module": "matplotlib.pyplot",
+        "name": null,
+        "alias": "plt",
+        "step": "imports",
+        "line": 2
+      }
+    ],
+    "packages": []
+  },
+  "savedOutputs": [
+    {
+      "step": "load",
+      "outputs": [
+        {
+          "kind": "result",
+          "name": null,
+          "text": "        date region  units  price  revenue\n0 2024-03-01  north     25    9.5    237.5\n2 2024-03-02  north      8    9.5     76.0\n4 2024-03-03  north     28   10.5    294.0\n6 2024-03-04  north     18    9.5    171.0\n8 2024-03-05  north     31    9.5    294.5",
+          "truncated": false,
+          "data": [
+            {
+              "mime": "text/html",
+              "size": 1202,
+              "sha256": "d7303615047a8e9fafea4d725fcd22f11b243bc9389da73c494435bbc6b222ee"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": "rolling",
+      "outputs": [
+        {
+          "kind": "stream",
+          "name": "stdout",
+          "text": "24 days, 545 units in total\n",
+          "truncated": false,
+          "data": []
+        }
+      ]
+    },
+    {
+      "step": "chart",
+      "outputs": [
+        {
+          "kind": "display",
+          "name": null,
+          "text": "<Figure size 400x250 with 1 Axes>",
+          "truncated": false,
+          "data": [
+            {
+              "mime": "image/png",
+              "size": 36133,
+              "sha256": "2fcae954d27d80a6f0c4dd7793c6bd23ef57b2d788df2e96d525e44c8f56412c"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": "summary",
+      "outputs": [
+        {
+          "kind": "result",
+          "name": null,
+          "text": "      units  revenue\nweek                \n9        61    607.5\n10      185   1791.5\n11      137   1364.5\n12      162   1618.0",
+          "truncated": false,
+          "data": [
+            {
+              "mime": "text/html",
+              "size": 815,
+              "sha256": "7da1ec794ebe12bae2f67e53b2c77c5a1b81e1e6829ff33ec7d217e4374454b1"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

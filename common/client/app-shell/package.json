@@ -1,0 +1,52 @@
+{
+  "name": "@microquant/app-shell",
+  "private": true,
+  "type": "module",
+  "description": "The app shell that the single-user app and studio share: the sidebar's favorites and recent ones, Home's settings and start page, Make's choices, and the pages around ui-core's. It builds on @microquant/ui-core, and the edition provides what is its own through ui-core's shell slots, and its routes.",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "node ../../workspace/typecheck.mjs"
+  },
+  "dependencies": {
+    "@microquant/api-core": "*",
+    "@microquant/contracts": "*",
+    "@microquant/model": "*",
+    "@microquant/ui-core": "*",
+    "@microquant/ui-kit": "*",
+    "@microquant/widgets": "*"
+  },
+  "peerDependencies": {
+    "@iconify/react": "^6.0.3",
+    "@mantine/core": "^9.7.4",
+    "@mantine/emotion": "^9.7.4",
+    "@mantine/hooks": "^9.7.4",
+    "@mantine/modals": "^9.7.4",
+    "@tanstack/react-query": "^5.64.1",
+    "@tanstack/react-router": "^1.170.46",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist": "5.3.0",
+    "@fontsource-variable/geist-mono": "5.3.0",
+    "@iconify/react": "6.0.3",
+    "@mantine/core": "9.7.4",
+    "@mantine/emotion": "9.7.4",
+    "@mantine/hooks": "9.7.4",
+    "@mantine/modals": "9.7.4",
+    "@microquant/workspace": "*",
+    "@tanstack/react-query": "5.105.0",
+    "@tanstack/react-router": "1.170.46",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "jsdom": "26.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zustand": "5.0.16"
+  }
+}

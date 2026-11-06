@@ -1,0 +1,8 @@
+{
+  "format": "default-sources/1",
+  "archives": { "url": "default-sources/", "fetch": "precache" },
+  "sources": [
+    { "name": "brickutils", "title": "brickutils", "repo": "github.com/micro-quant/brickutils", "tree": ["py/brickutils"] },
+    { "name": "examples", "title": "Samples", "repo": "github.com/micro-quant/samples", "tree": ["examples", "dagboards", "answers"] }
+  ]
+}

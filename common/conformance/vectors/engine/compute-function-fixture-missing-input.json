@@ -1,0 +1,212 @@
+{
+  "about": "An output fixture does not save a brick with a missing input",
+  "method": "mq.dag.DagService/Compute",
+  "bricks": {
+    "f/two": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "a",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              }
+            }
+          },
+          {
+            "name": "b",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "a",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          },
+          {
+            "name": "b",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          }
+        ]
+      },
+      "result": {
+        "echo": true
+      }
+    }
+  },
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "a",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "functionId": "f/two",
+            "inputs": [
+              {
+                "name": "a",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              },
+              {
+                "name": "b",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "a",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "3": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "i",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ],
+            "outputs": []
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "a"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "a"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 2,
+            "slotKey": "a"
+          },
+          "target": {
+            "nodeId": 3,
+            "slotKey": "i"
+          }
+        }
+      ]
+    },
+    "outputFixtures": {
+      "1": {
+        "items": [
+          {
+            "name": "a",
+            "value": {
+              "scalar": {
+                "float": 4
+              }
+            }
+          }
+        ]
+      },
+      "2": {
+        "items": [
+          {
+            "name": "a",
+            "value": {
+              "scalar": {
+                "float": 8
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "a",
+                  "value": {
+                    "scalar": {
+                      "float": 4
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "error": {
+              "code": "MISSING_INPUT",
+              "details": {
+                "input_key": "b"
+              },
+              "message": "Missing field:b"
+            },
+            "id": 2,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          },
+          {
+            "error": {
+              "code": "PARENT_ERROR",
+              "details": {},
+              "message": ""
+            },
+            "id": 3,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

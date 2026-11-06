@@ -1,0 +1,211 @@
+// Wire Types
+//
+// ValueMap is the main data type used on the wire in a computation graph (dag.proto).
+// DAG Nodes consume a ValueMap as input and return a ValueMap as output.
+
+syntax = "proto3";
+package mq.wire_types;
+option go_package = "microquant.io/proto/pbgo/wireTypes;wireTypes";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+// Error
+message Error {
+  string code = 1;
+  string message = 2;
+  map<string, string> details = 3;
+}
+
+// Any
+//
+// Any is supposed to mimic google's protobuf Any type but is more domain-specific.
+// google's Any is not used here because the intent is to be a serialization format for PB in general.
+message Any {
+  // A string that represents the type_ref used to encode the bytes
+  // e.g. "image/png", "image/jpeg", or type_url like "type.googleapis.com/google.protobuf.Timestamp"
+  string type_ref = 1;
+  bytes value = 2;
+}
+
+// Scalar
+message Scalar {
+  reserved 7;
+  reserved "object";
+  oneof union {
+      double float = 1;
+      string string =2;
+      int64 int = 3;
+      bool bool = 4;
+      google.protobuf.Timestamp timestamp = 5;
+      Any bytes = 6;
+    }
+}
+
+// Array
+message FloatArray {
+  repeated float items = 1;
+}
+// DoubleArray holds 64-bit floats. It has the same type as FloatArray, and readers read both
+// as 64-bit floats.
+message DoubleArray {
+  repeated double items = 1;
+}
+message StringArray {
+  repeated string items = 1;
+}
+message IntArray {
+  repeated int64 items = 1;
+}
+message BoolArray {
+  repeated bool items = 1;
+}
+message TimestampArray {
+  repeated google.protobuf.Timestamp items = 1;
+}
+message BytesArray {
+  repeated Any items = 1;
+}
+
+message Array {
+  reserved 6;
+  // Why an element is missing. Writers write NULL, and readers treat MISSING as NULL, which
+  // leaves MISSING free to mean a second kind of missing element later.
+  enum Mask {
+    MISSING = 0;
+    NULL = 1;
+  }
+
+  oneof union {
+    FloatArray floats = 1;
+    StringArray strings = 2;
+    IntArray ints = 3;
+    BoolArray bools = 4;
+    TimestampArray timestamps = 5;
+    BytesArray bytes = 7;
+    DoubleArray doubles = 8;
+  }
+  // The null mask: each key is the 0-based position of a missing element in the oneof's
+  // items. The items keep one slot per element, and a missing element's slot holds its type's
+  // default (0, "", false, an empty Timestamp or Any) or NaN in floats and doubles, so
+  // positions line up for readers that ignore the mask. A NaN that isn't masked is a value.
+  map<int64, Mask> masked = 10;
+}
+
+// Map and MultiMap
+message NamedFloatArray {
+  message NamedFloat {
+    string name = 1;
+    float value = 2;
+  }
+  repeated NamedFloat items = 1;
+}
+message NamedStringArray {
+  message NamedString {
+    string name = 1;
+    string value = 2;
+  }
+  repeated NamedString items = 1;
+}
+message NamedIntArray {
+  message NamedInt {
+    string name = 1;
+    int64 value = 2;
+  }
+  repeated NamedInt items = 1;
+}
+message NamedBoolArray {
+  message NamedBool {
+    string name = 1;
+    bool value = 2;
+  }
+  repeated NamedBool items = 1;
+}
+message NamedTimestampArray {
+  message NamedTimestamp {
+    string name = 1;
+    google.protobuf.Timestamp value = 2;
+  }
+  repeated NamedTimestamp items = 1;
+}
+message NamedBytesArray {
+  message NamedBytes {
+    string name = 1;
+    Any value = 2;
+  }
+  repeated NamedBytes items = 1;
+}
+
+message MultiMap {
+  reserved 6;
+  oneof union {
+    NamedFloatArray floats = 1;
+    NamedStringArray strings = 2;
+    NamedIntArray ints = 3;
+    NamedBoolArray bools = 4;
+    NamedTimestampArray timestamps = 5;
+    NamedBytesArray bytes = 7;
+  }
+}
+
+// Series
+message Dimension {
+  string name = 1;
+  Array values = 2;
+  // if size is provided works as a rangeindex
+  int32 size = 3;
+}
+message MultiIndex {
+  reserved 2;
+  reserved "split";
+  repeated Dimension dimensions = 1;
+}
+
+message Series {
+  MultiIndex index = 1;
+  Array values = 2;
+  // sparse maps each value to an index tuple in col major order
+  repeated int64 sparse = 3;
+}
+
+// DataFrame
+// Columns of different data types
+// Uses a MultiIndex with split to define row/column groups
+message DataFrame {
+  MultiIndex rows_index = 1;
+  MultiIndex cols_index = 2;
+  repeated Array arrays = 3;
+  // sparse maps each value to an index tuple in col major order
+  repeated IntArray sparse = 4;
+}
+
+message Value {
+  reserved 7, 8;
+  reserved "mixed_table";
+  oneof union {
+    Scalar scalar = 1;
+    Series series = 2;
+    MultiMap multimap = 3;
+    DataFrame dataframe = 4;
+    Error error = 5;
+    google.protobuf.Empty none = 6;
+  }
+}
+
+message NamedValue {
+  reserved 3 to 8;
+  reserved "series", "multimap", "mixed_list", "mixed_map", "mixed_table", "error";
+  string name = 1;
+  Value value = 2;
+}
+
+// Map here indicates
+// that only the first key/value is used
+// repeated keys should not be allowed
+message ValueMap {
+  repeated NamedValue items = 1;
+}
+
+message Values {
+  repeated Value items = 1;
+}

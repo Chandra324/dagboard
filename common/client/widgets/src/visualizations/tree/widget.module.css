@@ -1,0 +1,36 @@
+.label {
+  align-items: stretch;
+
+  &:hover {
+    background-color: var(--mantine-color-default-hover);
+    color: var(--mantine-color-default-color);
+  }
+
+  &[data-selected] {
+    font-weight: 700;
+    background-color: var(--mantine-primary-color-light);
+    color: var(--mantine-color-bright);
+
+  }
+
+  * {
+    align-content: center;
+  }
+}
+
+.icon {
+  &:hover {
+    svg {
+      color: var(--mantine-primary-color-filled);
+    }
+  }
+}
+
+.label-text {
+  flex-grow: 1;
+  &:hover {
+    /* The primary's text colour, which passes AA in dark too */
+    color: var(--mantine-color-anchor);
+    text-decoration: underline;
+  }
+}

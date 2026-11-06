@@ -1,0 +1,15 @@
+# The Pyodide host's Python module, which answers the worker's calls with bridge-core
+# (common/workers/py). build/assets.ts builds it into a wheel for the host's assets.
+
+# hatchling builds the wheel without leaving a build/ copy here. It finds the pyodide_host package by
+# the project's name.
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pyodide-host"
+version = "0.1.0"
+description = "Answers the single-user edition's runtime worker calls for Python bricks in Pyodide, with bridge-core."
+requires-python = ">=3.14"
+dependencies = ["bridge-core"]

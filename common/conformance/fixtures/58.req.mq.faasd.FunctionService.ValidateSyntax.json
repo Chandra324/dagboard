@@ -1,0 +1,4 @@
+{
+  "functionId": "test.shared/examples/myfunc",
+  "code": { "source": "58.req.echo-float.py" }
+}

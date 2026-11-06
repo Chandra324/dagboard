@@ -1,0 +1,160 @@
+// Settings → AI's local AI apps: how to add
+// dagboard.ai's MCP server to an AI app on the user's computer, which starts it; the switch that lets
+// those apps use this workspace, off by default; where the connection is; the pairing code, the
+// first time; Disconnect; and the relay's port. It says what the browser's own prompt for apps on
+// the user's device is about before the tab first connects, which it does only once the user turns
+// the switch on and, the first time, enters the code. Until `@microquant/mcp` is on npm, it
+// says only that local AI apps are coming soon, unless this browser turns them on (flags.ts).
+import { Button, Code, Group, NumberInput, Stack, Switch, Text, TextInput } from '@mantine/core';
+import { DEFAULT_RELAY_PORT, relayUrl } from '@microquant/contracts/mcp-relay';
+import { t } from '@microquant/model/core/i18n/locale';
+import { tNodes } from '@microquant/ui-kit/core/i18n/useT.ts';
+import { SettingsGroup } from '@microquant/ui-core/core/user-settings/SettingsParts.tsx';
+import { useState, type FormEvent } from 'react';
+import { useRelayState, type RelayConnection, type RelayState } from './relay-connection.ts';
+import { isRelayPort, localAiStore, useLocalAiSettings, type LocalAiStore } from './settings.ts';
+import { localAi } from './started.ts';
+
+
+/** The command that runs dagboard.ai's MCP server, which an AI app adds. */
+const MCP_COMMAND = 'npx -y @microquant/mcp';
+
+/** What the part says of the connection. */
+export function stateText(state: RelayState, port: number): string {
+  switch (state.state) {
+    case 'off':
+      return t('Off.');
+    case 'unpaired':
+      return state.problem ?? t('Enter the pairing code that the MCP server printed.');
+    case 'connecting':
+      return state.pairing ? t('Pairing…') : t('Connecting…');
+    case 'connected':
+      return t('Connected. Changes need your confirmation.');
+    case 'waiting':
+      return state.busy
+        ? t('Another dagboard.ai tab is connected. This tab connects once it isn’t.')
+        : t(
+            'Waiting for the MCP server on port {port}. An AI app starts it. If the browser blocked the connection, allow local network access in its site settings.',
+            { port: String(port) },
+          );
+  }
+}
+
+function PairingForm({ connection }: { connection: RelayConnection }) {
+  const [code, setCode] = useState('');
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    connection.pair(code);
+    setCode('');
+  };
+  return (
+    <form onSubmit={submit}>
+      <Group gap="xs" align="flex-end">
+        <TextInput
+          label={t('Pairing code')}
+          placeholder={t('Such as {code}', { code: '7K2Q-M9XD' })}
+          autoComplete="off"
+          spellCheck={false}
+          value={code}
+          onChange={(event) => setCode(event.currentTarget.value)}
+        />
+        <Button type="submit" size="sm" disabled={code.trim() === ''}>
+          {t('Pair')}
+        </Button>
+      </Group>
+    </form>
+  );
+}
+
+function Connection({ store, connection }: { store: LocalAiStore; connection: RelayConnection }) {
+  const state = useRelayState(connection);
+  const { port } = useLocalAiSettings(store);
+  return (
+    <Stack gap="xs" align="flex-start">
+      <Text size="sm" data-testid="local-ai-state" data-state={state.state} c={state.state === 'unpaired' && state.problem !== undefined ? 'red' : undefined}>
+        {stateText(state, port)}
+      </Text>
+      {state.state === 'unpaired' && <PairingForm connection={connection} />}
+      {state.state === 'connected' && (
+        <Button size="xs" variant="default" onClick={() => store.set({ on: false })}>
+          {t('Disconnect')}
+        </Button>
+      )}
+    </Stack>
+  );
+}
+
+function PortInput({ store }: { store: LocalAiStore }) {
+  const { port } = useLocalAiSettings(store);
+  const [typed, setTyped] = useState<string | number>(port);
+  return (
+    <NumberInput
+      label={t('Port')}
+      description={t('{port}, unless the AI app starts the server with --relay-port or MCP_RELAY_PORT.', { port: String(DEFAULT_RELAY_PORT) })}
+      min={1}
+      max={65535}
+      allowDecimal={false}
+      allowNegative={false}
+      w={200}
+      value={typed}
+      onChange={setTyped}
+      onBlur={() => {
+        const wanted = Number(typed);
+        if (isRelayPort(wanted)) {
+          store.set({ port: wanted });
+        } else {
+          setTyped(port);
+        }
+      }}
+    />
+  );
+}
+
+/** The settings of the started local AI apps, or else this browser's, with no connection. */
+function useLocalAi(): { store: LocalAiStore; connection?: RelayConnection } {
+  const [fallback] = useState(() => (localAi() === undefined ? localAiStore() : undefined));
+  const started = localAi();
+  return started === undefined ? { store: fallback! } : { store: started.settings, connection: started.connection };
+}
+
+/**
+ * Local AI apps: Claude Desktop, Claude Code, Cursor or VS Code on this computer, which use the
+ * workspace while the switch is on and this tab is open, reading without a prompt and writing once
+ * the user confirms each change here. Settings → AI shows them only once the server is on npm.
+ */
+export function LocalAiSettings() {
+  const { store, connection } = useLocalAi();
+  const { on, port } = useLocalAiSettings(store);
+  return (
+    <>
+      <SettingsGroup>
+        <Stack gap="sm" data-testid="local-ai">
+          <div>
+            <Text size="sm" fw={600}>
+              {t('Local AI apps')}
+            </Text>
+            <Text size="xs" c="dimmed" mt={2}>
+              {tNodes(
+                'Claude Desktop, Claude Code, Cursor and others on this computer. Add dagboard.ai’s MCP server to the app with {command}, turn this on, then enter the pairing code the server prints.',
+                { command: <Code>{MCP_COMMAND}</Code> },
+              )}
+            </Text>
+          </div>
+          <Switch
+            label={t('Let local AI apps use this workspace')}
+            description={t(
+              'Connects only to {url}. The browser may ask to let dagboard.ai reach devices on the local network: allow it. Only this server is reached.',
+              { url: relayUrl(port) },
+            )}
+            checked={on}
+            onChange={(event) => store.set({ on: event.currentTarget.checked })}
+          />
+          {on && connection !== undefined && <Connection store={store} connection={connection} />}
+        </Stack>
+      </SettingsGroup>
+      <SettingsGroup>
+        <PortInput key={port} store={store} />
+      </SettingsGroup>
+    </>
+  );
+}

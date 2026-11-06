@@ -1,0 +1,46 @@
+{
+  "$comment": "AI operation: see common/contracts/ai/README.md for the format.",
+  "name": "validate_function_syntax",
+  "title": "Check brick code",
+  "description": "Check that Python brick code parses and that the worker can read its handle function, without saving it. Use this before creating or updating brick code when you need to check that the code is valid. function_id is a runtime environment's name from list_runtime_environments, a slash, and the brick's name, or nothing after the slash to check code that has no name yet: for example \"microquant/pyodide/double\" or \"microquant/pyodide/\". The code must follow the Bricks instructions. It doesn't run the code: call_function does, once the brick is saved.",
+  "writes": false,
+  "gatewayMethods": [
+    "mq.faasd.FunctionService/ValidateSyntax"
+  ],
+  "implementation": "Read function_id as a runtime's ref, a slash and the function's name (Refs in README.md), and request {functionId: <the runtime's stored id>/<the name>, code}. Return function_id as it was checked, with the runtime's ref.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "function_id": {
+        "type": "string",
+        "description": "A runtime environment's name, a slash, and the brick's name or nothing, such as microquant/pyodide/double or microquant/pyodide/."
+      },
+      "code": {
+        "type": "string",
+        "description": "Complete Python source to check, following the Bricks instructions."
+      }
+    },
+    "required": [
+      "function_id",
+      "code"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "const": "valid"
+      },
+      "function_id": {
+        "type": "string",
+        "description": "The function_id that was checked."
+      }
+    },
+    "required": [
+      "status",
+      "function_id"
+    ]
+  }
+}

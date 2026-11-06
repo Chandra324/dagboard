@@ -1,0 +1,188 @@
+// Anthropic's engine on a fake of the Messages API: the request it posts, how it reads the
+// answer, the conversation it sends back, and its errors, retries and cancellation.
+
+import { AI_KEY_ERROR_DOMAIN, AI_KEY_REFUSED } from '@microquant/contracts/assistant';
+import { Code, RpcError, type RpcStatus } from '@microquant/contracts/rpc';
+import { describe, expect, it } from 'vitest';
+import { ANTHROPIC_MESSAGES_URL, AnthropicEngine, type EngineMessage, type EngineRequest } from '../../src/assistant/index.ts';
+import { FakeAnthropic, KEY, textBlock, thinking, toolUse } from './setup.ts';
+
+const TOOL = { name: 'list_dagboards', description: 'Lists the dagboards.', inputSchema: { type: 'object', properties: {} } };
+
+const ask = (messages: EngineMessage[], signal = new AbortController().signal): EngineRequest => ({
+  instructions: 'Be brief.', tools: [TOOL], messages, signal,
+});
+const user = (text: string): EngineMessage => ({ role: 'user', parts: [{ type: 'text', text }] });
+
+function engine(api: FakeAnthropic, model = 'claude-test') {
+  const waits: number[] = [];
+  const sleep = async (ms: number, signal: AbortSignal) => {
+    waits.push(ms);
+    signal.throwIfAborted();
+  };
+  return { engine: new AnthropicEngine({ key: KEY, model, fetch: api.fetch, sleep }), waits };
+}
+
+const statusOf = (call: Promise<unknown>): Promise<RpcStatus> =>
+  call.then(
+    () => expect.unreachable('the call should have failed'),
+    (err: unknown) => {
+      expect(err).toBeInstanceOf(RpcError);
+      return (err as RpcError).status;
+    },
+  );
+
+const error = (status: number, message = `the vendor's own words, with ${KEY}`) => () =>
+  Response.json({ type: 'error', error: { type: 'some_error', message } }, { status });
+
+describe('AnthropicEngine', () => {
+  it('posts the model, the instructions, the tools and the conversation to the Messages API, with the key in its header', async () => {
+    const api = new FakeAnthropic([[textBlock('Hello.')]]);
+    await expect(engine(api).engine.reply(ask([user('Hi')]))).resolves.toEqual({
+      role: 'assistant', parts: [{ type: 'text', text: 'Hello.' }], vendorContent: [textBlock('Hello.')],
+    });
+    const [{ url, init, body }] = api.requests;
+    expect(url).toBe(ANTHROPIC_MESSAGES_URL);
+    expect(init).toMatchObject({ method: 'POST', credentials: 'omit' });
+    expect(init.headers).toEqual({
+      'content-type': 'application/json', 'x-api-key': KEY, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true',
+    });
+    expect(body).toEqual({
+      model: 'claude-test', max_tokens: 16000, cache_control: { type: 'ephemeral' }, system: 'Be brief.',
+      tools: [{ name: 'list_dagboards', description: 'Lists the dagboards.', input_schema: { type: 'object', properties: {} } }],
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'Hi' }] }],
+    });
+  });
+
+  it('makes the model call the tool a request names', async () => {
+    const api = new FakeAnthropic([[toolUse('toolu_1', 'list_dagboards', {})]]);
+    await engine(api).engine.reply({ ...ask([user('Hi')]), toolChoice: 'list_dagboards' });
+    expect(api.requests[0].body).toMatchObject({ tool_choice: { type: 'tool', name: 'list_dagboards' } });
+  });
+
+  it('asks for server-side fallbacks only with the models that take them', async () => {
+    for (const model of ['claude-opus-5-5', 'claude-fable-5-1', 'claude-sonnet-5-5', 'claude-opus-5']) {
+      const api = new FakeAnthropic([[textBlock('Hi.')]]);
+      await engine(api, model).engine.reply(ask([user('Hi')]));
+      expect(api.requests[0].body).toMatchObject({ model, fallbacks: 'default' });
+      expect(api.requests[0].init.headers).toMatchObject({ 'anthropic-beta': 'server-side-fallback-2026-07-01' });
+    }
+    const api = new FakeAnthropic([[textBlock('Hi.')]]);
+    await engine(api, 'claude-haiku-5-5').engine.reply(ask([user('Hi')]));
+    expect(api.requests[0].body).not.toHaveProperty('fallbacks');
+    expect(api.requests[0].init.headers).not.toHaveProperty('anthropic-beta');
+  });
+
+  it('reads the text and tool calls, and sends its own content back as it came, thinking included', async () => {
+    const first = [thinking('Look first.'), textBlock('Looking.'), toolUse('toolu_1', 'list_dagboards', {})];
+    const api = new FakeAnthropic([first, [textBlock('None.')]]);
+    const { engine: claude } = engine(api);
+    const reply = await claude.reply(ask([user('Any dagboards?')]));
+    expect(reply.parts).toEqual([{ type: 'text', text: 'Looking.' }, { type: 'tool_call', id: 'toolu_1', name: 'list_dagboards', arguments: {} }]);
+
+    await claude.reply(ask([user('Any dagboards?'), reply, { role: 'user', parts: [{ type: 'tool_result', callId: 'toolu_1', output: '{"dagboards":[]}', isError: false }] }]));
+    expect(api.requests[1].body.messages).toEqual([
+      { role: 'user', content: [{ type: 'text', text: 'Any dagboards?' }] },
+      { role: 'assistant', content: first },
+      { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content: '{"dagboards":[]}', is_error: false }] },
+    ]);
+  });
+
+  it('merges messages of one role, leaves out empty text, and starts with the user', async () => {
+    const api = new FakeAnthropic([[textBlock('Yes.')]]);
+    await engine(api).engine.reply(ask([
+      { role: 'assistant', parts: [{ type: 'text', text: 'Earlier answer' }] }, user(''), user('One'), user('Two'),
+    ]));
+    expect(api.requests[0].body.messages).toEqual([
+      { role: 'user', content: [{ type: 'text', text: 'Continue our conversation.' }] },
+      { role: 'assistant', content: [{ type: 'text', text: 'Earlier answer' }] },
+      { role: 'user', content: [{ type: 'text', text: 'One' }, { type: 'text', text: 'Two' }] },
+    ]);
+  });
+
+  it('tries three times on a failed connection, a rate limit or a server error, waiting 500 then 1500 ms', async () => {
+    const offline = () => {
+      throw new TypeError('Failed to fetch');
+    };
+    const api = new FakeAnthropic([offline, error(529), [textBlock('At last.')]]);
+    const { engine: claude, waits } = engine(api);
+    await expect(claude.reply(ask([user('Hi')]))).resolves.toMatchObject({ parts: [{ type: 'text', text: 'At last.' }] });
+    expect(waits).toEqual([500, 1500]);
+
+    const down = new FakeAnthropic([offline, offline, offline]);
+    await expect(statusOf(engine(down).engine.reply(ask([user('Hi')])))).resolves.toEqual({
+      code: Code.UNAVAILABLE, message: "Couldn't reach the AI vendor. Check the connection, and try again.", details: [],
+    });
+    expect(down.requests).toHaveLength(3);
+
+    const limited = new FakeAnthropic([error(429), error(429), error(429)]);
+    await expect(statusOf(engine(limited).engine.reply(ask([user('Hi')])))).resolves.toMatchObject({ code: Code.RESOURCE_EXHAUSTED });
+    expect(limited.requests).toHaveLength(3);
+  });
+
+  it("answers its own errors for the vendor's statuses, never the vendor's body", async () => {
+    const refused = [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: AI_KEY_REFUSED, domain: AI_KEY_ERROR_DOMAIN, metadata: {} }];
+    const cases: [number, Partial<RpcStatus>][] = [
+      [401, { code: Code.UNAUTHENTICATED, message: 'The AI vendor refused the key. Check it, or set another.', details: refused }],
+      [403, { code: Code.PERMISSION_DENIED, details: refused }],
+      [404, { code: Code.FAILED_PRECONDITION, message: "The AI vendor doesn't know the model claude-test. Choose another in the assistant's settings." }],
+      [400, { code: Code.FAILED_PRECONDITION }],
+      // THREAD_TOO_LONG, so the app's next question starts a new conversation
+      [413, { code: Code.RESOURCE_EXHAUSTED, details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'THREAD_TOO_LONG', domain: 'mq.ai_chat', metadata: {} }] }],
+      [418, { code: Code.UNKNOWN, message: 'The AI vendor answered HTTP 418' }],
+    ];
+    for (const [status, expected] of cases) {
+      const api = new FakeAnthropic([error(status)]);
+      const answer = await statusOf(engine(api).engine.reply(ask([user('Hi')])));
+      expect(answer, String(status)).toMatchObject(expected);
+      expect(JSON.stringify(answer)).not.toContain("the vendor's own words");
+      expect(JSON.stringify(answer)).not.toContain(KEY);
+      expect(api.requests).toHaveLength(1);
+    }
+    const overloaded = new FakeAnthropic([error(529), error(503), error(500)]);
+    await expect(statusOf(engine(overloaded).engine.reply(ask([user('Hi')])))).resolves.toMatchObject({
+      code: Code.UNAVAILABLE, message: 'The AI vendor is unavailable or overloaded (HTTP 500). Try again in a moment.',
+    });
+  });
+
+  it('a refusal is FAILED_PRECONDITION, a tool call cut off at max_tokens RESOURCE_EXHAUSTED, and an unreadable answer INTERNAL', async () => {
+    const api = new FakeAnthropic([
+      () => Response.json({ content: [], stop_reason: 'refusal' }),
+      () => Response.json({ content: [toolUse('toolu_1', 'save_dagboard', { resource_id: 'mq.' })], stop_reason: 'max_tokens' }),
+      () => Response.json({ content: [textBlock('A long ans')], stop_reason: 'max_tokens' }),
+      () => new Response('<html>', { status: 200 }),
+      () => Response.json({ type: 'message' }),
+    ]);
+    const { engine: claude } = engine(api);
+    await expect(statusOf(claude.reply(ask([user('Hi')])))).resolves.toMatchObject({ code: Code.FAILED_PRECONDITION, message: expect.stringContaining('declined') });
+    await expect(statusOf(claude.reply(ask([user('Hi')])))).resolves.toMatchObject({ code: Code.RESOURCE_EXHAUSTED });
+    // Text cut off is still an answer
+    await expect(claude.reply(ask([user('Hi')]))).resolves.toMatchObject({ parts: [{ type: 'text', text: 'A long ans' }] });
+    await expect(statusOf(claude.reply(ask([user('Hi')])))).resolves.toEqual({ code: Code.INTERNAL, message: "The AI vendor's answer couldn't be read", details: [] });
+    await expect(statusOf(claude.reply(ask([user('Hi')])))).resolves.toMatchObject({ code: Code.INTERNAL });
+  });
+
+  it("stops with the signal's reason when the call is cancelled, before, during or between attempts", async () => {
+    const controller = new AbortController();
+    controller.abort(new Error('stopped'));
+    const api = new FakeAnthropic([[textBlock('unreachable')]]);
+    await expect(engine(api).engine.reply(ask([user('Hi')], controller.signal))).rejects.toThrow('stopped');
+
+    // The fetch gets the signal, and an aborted fetch rejects
+    const during = new AbortController();
+    const hanging = new AnthropicEngine({
+      key: KEY, model: 'claude-test',
+      fetch: (_, init) => new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))),
+    });
+    const call = hanging.reply(ask([user('Hi')], during.signal));
+    during.abort(new Error('stopped during'));
+    await expect(call).rejects.toThrow('stopped during');
+
+    // The wait between attempts ends at the abort
+    const between = new AbortController();
+    const waiting = new AnthropicEngine({ key: KEY, model: 'claude-test', fetch: async () => error(503)() });
+    const retried = waiting.reply(ask([user('Hi')], between.signal));
+    setTimeout(() => between.abort(new Error('stopped between')), 10);
+    await expect(retried).rejects.toThrow('stopped between');
+  });
+});

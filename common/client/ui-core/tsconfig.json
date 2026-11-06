@@ -1,0 +1,12 @@
+{
+  "extends": "@microquant/workspace/tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    // CSS modules, as Vite loads them, and Node's process and timers, which studio's tsc sees
+    "types": ["vite/client", "node"],
+    // As studio checks it, which imports the package
+    "noUncheckedIndexedAccess": true
+  },
+  "include": ["src"]
+}

@@ -1,0 +1,712 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The result of analysing code to import: see common/contracts/ai/README.md. bridge_core.analysis writes it.",
+  "title": "Code analysis",
+  "type": "object",
+  "description": "What a file of code holds, read without running it: its steps, the names each defines, uses and changes, the flow between them, and its candidate parameters and outputs, imports, saved outputs and issues. Fields are the same for every language; the language's own words appear only in strings, such as a call as written or a magic's name.",
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1,
+      "description": "This schema's version."
+    },
+    "language": {
+      "type": "string",
+      "description": "The language of the code.",
+      "enum": [
+        "python"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "description": "The file analysed.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "notebook, a Jupyter notebook, or module, a Python file.",
+          "enum": [
+            "notebook",
+            "module"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "description": "The file's name."
+        },
+        "size": {
+          "type": "integer",
+          "description": "Its size, in bytes."
+        },
+        "sha256": {
+          "type": "string",
+          "description": "The SHA-256 of its bytes, in hex."
+        },
+        "nbformat": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A notebook's nbformat version, such as 4.5, or null."
+        },
+        "kernel": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The kernel a notebook names in its metadata, or null when it names none, as for a module.",
+          "properties": {
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The kernel's name, such as python3."
+            },
+            "displayName": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The name Jupyter shows for it."
+            },
+            "language": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Its language."
+            },
+            "languageVersion": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The language's version it last ran."
+            }
+          },
+          "required": [
+            "name",
+            "displayName",
+            "language",
+            "languageVersion"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "size",
+        "sha256",
+        "nbformat",
+        "kernel"
+      ],
+      "additionalProperties": false
+    },
+    "steps": {
+      "type": "array",
+      "description": "The file's steps, in order: a notebook's cells, Markdown and raw ones included; a module's # %% cells, as VS Code and Jupytext mark them; or else a module's top-level functions and classes, the runs of statements between them, and its main block.",
+      "items": {
+        "type": "object",
+        "description": "A step.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The cell's id, or cell-<n> for the n-th cell, from 1, when it has none, as a module's # %% cells don't. A module's top-level steps are function-<name>, class-<name>, main for its if __name__ == \"__main__\": block, and lines-<first>-<last> for a run of other statements, with -2, -3 and on for a name used again; module when it doesn't parse."
+          },
+          "kind": {
+            "type": "string",
+            "description": "code, markdown or raw: only code is read for names.",
+            "enum": [
+              "code",
+              "markdown",
+              "raw"
+            ]
+          },
+          "file": {
+            "type": "string",
+            "description": "The file it's in."
+          },
+          "lines": {
+            "type": "object",
+            "description": "Its first and last line, from 1: in the cell's source for a notebook, and in the file for a module, a # %% cell's marker included.",
+            "properties": {
+              "start": {
+                "type": "integer",
+                "description": "The first line."
+              },
+              "end": {
+                "type": "integer",
+                "description": "The last line."
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          },
+          "parsed": {
+            "type": "boolean",
+            "description": "Whether its code was read: false for a code step that doesn't parse or runs under a cell magic that isn't Python, and for Markdown and raw steps."
+          },
+          "executionCount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The count Jupyter saved for the cell's last run, or null, as for a module."
+          },
+          "heading": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The last Markdown heading above it, or in it for a Markdown step, or null. A module's # %% cell has the title its marker gives, when it gives one."
+          },
+          "tags": {
+            "type": "array",
+            "description": "The cell's tags, such as parameters: in a notebook's metadata, or in a # %% cell's marker as Jupytext writes them (tags=[...]).",
+            "items": {
+              "type": "string"
+            }
+          },
+          "defines": {
+            "type": "array",
+            "description": "The names it binds at its top level, in order.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "uses": {
+            "type": "array",
+            "description": "The names it reads that an earlier step binds, or that no step binds, in order. A function's or class's body is read where it's called or named, so the names it reads are uses of those steps.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mutates": {
+            "type": "array",
+            "description": "The names bound by earlier steps that it changes in place: an item or attribute assigned or deleted, an augmented assignment, inplace=True, or a method called as a statement whose result is dropped. A change is a use, and the flow takes it as a new definition.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "magics": {
+            "type": "array",
+            "description": "IPython's own syntax in a notebook's cell or a module's # %% cell, blanked so the rest reads as code, in order.",
+            "items": {
+              "type": "object",
+              "description": "A magic, shell escape, help request or kernel call.",
+              "properties": {
+                "line": {
+                  "type": "integer",
+                  "description": "Its line, from 1: in the cell's source for a notebook, and in the file for a module."
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "line-magic (%name), cell-magic (%%name), shell (!command), help (name?) or kernel (get_ipython()).",
+                  "enum": [
+                    "line-magic",
+                    "cell-magic",
+                    "shell",
+                    "help",
+                    "kernel"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "description": "The magic's or command's name, or the object help asks about."
+                },
+                "text": {
+                  "type": "string",
+                  "description": "The line as written."
+                }
+              },
+              "required": [
+                "line",
+                "kind",
+                "name",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "file",
+          "lines",
+          "parsed",
+          "executionCount",
+          "heading",
+          "tags",
+          "defines",
+          "uses",
+          "mutates",
+          "magics"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "flow": {
+      "type": "array",
+      "description": "Each step's uses linked to the step that last defined or changed the name, in step order.",
+      "items": {
+        "type": "object",
+        "description": "A link.",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "The step that defines or changes the names."
+          },
+          "to": {
+            "type": "string",
+            "description": "The step that uses them."
+          },
+          "names": {
+            "type": "array",
+            "description": "The names, sorted.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "names"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "parameters": {
+      "type": "array",
+      "description": "Candidate inputs: literals bound once at the top level and read by another step, or in a step tagged parameters; widgets; paths given to readers; URLs; environment variables; and command-line arguments. In order: those in a step tagged parameters and command-line arguments, then UPPER_CASE names, then the rest, each in step and line order.",
+      "items": {
+        "type": "object",
+        "description": "A candidate parameter.",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its name: the variable, the widget's argument, the environment variable, or the command-line argument's dest. Null for a path or URL written in a call, or for sys.argv[n] that isn't assigned to a name."
+          },
+          "step": {
+            "type": "string",
+            "description": "The id of the step it's in."
+          },
+          "line": {
+            "type": "integer",
+            "description": "Its line, from 1: in the cell's source for a notebook, and in the file for a module."
+          },
+          "kind": {
+            "type": "string",
+            "description": "constant, widget, path (a local file given to a reader), url, env, or argument (a command-line argument: argparse's add_argument, or sys.argv[n]).",
+            "enum": [
+              "constant",
+              "widget",
+              "path",
+              "url",
+              "env",
+              "argument"
+            ]
+          },
+          "call": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The call that takes it, as written, such as pd.read_csv or parser.add_argument, sys.argv, or null."
+          },
+          "value": {
+            "description": "Its value as JSON: a literal, a date as an ISO string, or null when there's none."
+          },
+          "valueType": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The value's type in the language, such as int, str or date, or null."
+          },
+          "input": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The kind of input it could become, or null when none fits.",
+            "enum": [
+              "number",
+              "integer",
+              "text",
+              "boolean",
+              "date",
+              "date-range",
+              "choice",
+              "multi-choice",
+              "file",
+              null
+            ]
+          },
+          "options": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Its other literal arguments, or null: a widget's, such as min, max, step and options; a command-line argument's flags, help, choices, nargs and action, and its type as written; or sys.argv[n]'s position.",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "name",
+          "step",
+          "line",
+          "kind",
+          "call",
+          "value",
+          "valueType",
+          "input",
+          "options"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "description": "Candidate outputs, in step and line order: charts, the tables and values a step displays, prints, and files it writes.",
+      "items": {
+        "type": "object",
+        "description": "A candidate output.",
+        "properties": {
+          "step": {
+            "type": "string",
+            "description": "The id of the step it's in."
+          },
+          "line": {
+            "type": "integer",
+            "description": "Its line, from 1: in the cell's source for a notebook, and in the file for a module."
+          },
+          "kind": {
+            "type": "string",
+            "description": "chart, table (a data frame or series), value, print, or file.",
+            "enum": [
+              "chart",
+              "table",
+              "value",
+              "print",
+              "file"
+            ]
+          },
+          "call": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The call as written, such as plt.plot or display, or null for a cell's last expression."
+          },
+          "names": {
+            "type": "array",
+            "description": "The variables it shows or writes.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "chart": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The chart a chart output could become, or null.",
+            "enum": [
+              "line",
+              "bar",
+              "scatter",
+              "histogram",
+              "box",
+              "heatmap",
+              "pie",
+              "area",
+              "other",
+              null
+            ]
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The file a file output writes, when written as a literal, or null."
+          }
+        },
+        "required": [
+          "step",
+          "line",
+          "kind",
+          "call",
+          "names",
+          "chart",
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "imports": {
+      "type": "object",
+      "description": "What the code imports, and the packages it installs.",
+      "properties": {
+        "modules": {
+          "type": "array",
+          "description": "Every import, in step and line order, one per name it binds.",
+          "items": {
+            "type": "object",
+            "description": "An import.",
+            "properties": {
+              "module": {
+                "type": "string",
+                "description": "The module, as written: pandas, matplotlib.pyplot, or .local for a relative one."
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The name imported from it, * for all of them, or null for the module itself."
+              },
+              "alias": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The name it's bound to instead, or null."
+              },
+              "step": {
+                "type": "string",
+                "description": "The id of the step it's in."
+              },
+              "line": {
+                "type": "integer",
+                "description": "Its line, from 1: in the cell's source for a notebook, and in the file for a module."
+              }
+            },
+            "required": [
+              "module",
+              "name",
+              "alias",
+              "step",
+              "line"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "packages": {
+          "type": "array",
+          "description": "The packages the code installs, such as with %pip install or !pip install, in order.",
+          "items": {
+            "type": "object",
+            "description": "A package.",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Its name."
+              },
+              "spec": {
+                "type": "string",
+                "description": "Its requirement as written, such as seaborn==0.13.2."
+              },
+              "manager": {
+                "type": "string",
+                "description": "The installer, such as pip or conda."
+              },
+              "step": {
+                "type": "string",
+                "description": "The id of the step it's in."
+              },
+              "line": {
+                "type": "integer",
+                "description": "Its line, from 1: in the cell's source for a notebook, and in the file for a module."
+              }
+            },
+            "required": [
+              "name",
+              "spec",
+              "manager",
+              "step",
+              "line"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "modules",
+        "packages"
+      ],
+      "additionalProperties": false
+    },
+    "savedOutputs": {
+      "type": "array",
+      "description": "A notebook's saved outputs, by step, for steps that have any: none for a module.",
+      "items": {
+        "type": "object",
+        "description": "A step's saved outputs.",
+        "properties": {
+          "step": {
+            "type": "string",
+            "description": "The id of the step it's in."
+          },
+          "outputs": {
+            "type": "array",
+            "description": "Its outputs, in order.",
+            "items": {
+              "type": "object",
+              "description": "An output: text up to 2 KiB, and other data by its type, size and hash only.",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "description": "stream, result (the last expression's), display, or error.",
+                  "enum": [
+                    "stream",
+                    "result",
+                    "display",
+                    "error"
+                  ]
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "stdout or stderr for a stream, the error's name for an error, else null."
+                },
+                "text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "A stream's text, a result's or display's text/plain, or an error's value; null when there's none."
+                },
+                "truncated": {
+                  "type": "boolean",
+                  "description": "Whether text was cut at 2 KiB of UTF-8."
+                },
+                "data": {
+                  "type": "array",
+                  "description": "Each other MIME type the output holds, such as image/png or text/html.",
+                  "items": {
+                    "type": "object",
+                    "description": "The data of a MIME type.",
+                    "properties": {
+                      "mime": {
+                        "type": "string",
+                        "description": "The MIME type."
+                      },
+                      "size": {
+                        "type": "integer",
+                        "description": "Its size in bytes: decoded from base64 for a binary type, and as compact JSON with sorted keys for a JSON type."
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "description": "The SHA-256 of those bytes, in hex."
+                      }
+                    },
+                    "required": [
+                      "mime",
+                      "size",
+                      "sha256"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "kind",
+                "name",
+                "text",
+                "truncated",
+                "data"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "step",
+          "outputs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "issues": {
+      "type": "array",
+      "description": "What may make the steps differ from what ran, or what the analysis couldn't read, in step and line order.",
+      "items": {
+        "type": "object",
+        "description": "An issue.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "parse-error, unsupported-cell-magic, unresolved-run, execution-order, undefined-name, import-star or dynamic-code.",
+            "enum": [
+              "parse-error",
+              "unsupported-cell-magic",
+              "unresolved-run",
+              "execution-order",
+              "undefined-name",
+              "import-star",
+              "dynamic-code"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "What it is, for a person."
+          },
+          "step": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The step it's in, or null for the whole file."
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Its line, from 1: in the cell's source for a notebook, and in the file for a module; or null."
+          },
+          "column": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Its column in that line, from 1, or null."
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "step",
+          "line",
+          "column"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "language",
+    "source",
+    "steps",
+    "flow",
+    "parameters",
+    "outputs",
+    "imports",
+    "savedOutputs",
+    "issues"
+  ],
+  "additionalProperties": false
+}

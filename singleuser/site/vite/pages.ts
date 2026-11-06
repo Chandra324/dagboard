@@ -1,0 +1,378 @@
+// A Vite plugin for the site's pages: the docs, the legal pages and the gallery, which
+// the app's release holds and which link the app on their own origin. Each page in
+// src/ has its <title>, its description and one <main>. The plugin gives every page the shared head
+// (the stylesheet and the favicons), header (the logo, NAV's links and Open the app) and footer (the legal pages and Your data, and the community's Discord),
+// fills the gallery from @microquant/samples' index, the docs' menu from
+// DOCS, each docs page from the app's file of it and each legal page's Termly
+// document from LEGAL, and puts the app at / for %APP_URL%, its host for %APP_HOST%, and the
+// address for privacy requests for %PRIVACY_EMAIL%. When the build counts page views,
+// the head loads the site's analytics script, src/analytics.ts. Then it checks the
+// build: every internal link of its own and file resolves, and the placeholders that a human fills
+// are listed, or fail the build in `vite build --mode release`.
+import { readFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { legalDocuments, TERMLY } from '@microquant/contracts/legal';
+import { mixedSamples, SAMPLES, type Sample } from '@microquant/samples';
+import type { Plugin, Rollup } from 'vite';
+import { APP_CONFIG } from '../../client/app/src/config.ts';
+import { DOCS, DOCS_HOME, docPage, nextDoc } from '../../client/app/src/docs/pages.ts';
+import { renderDoc, type LinkAttributes } from '../../client/app/vite/docs.ts';
+import { escape } from './html.ts';
+
+/** The app's files that the site shows: its logos and favicons, which a human replaces in one place. */
+const BRAND = fileURLToPath(new URL('../../client/app/public/', import.meta.url));
+
+/** The app whose host the docs name by default. */
+export const APP_URL = 'https://dagboard.ai/';
+
+/** The mode in which a placeholder fails the build. */
+const RELEASE_MODE = 'release';
+
+interface PagesOptions {
+  /** The app's URL, ending in `/`, whose host the docs name. The pages link the app on their own origin, at `/`. */
+  app: string;
+  /** The samples the gallery shows. Default: the index's. */
+  samples?: Sample[];
+  /** Whether each page loads the analytics script, which counts its views. Default: no, and no page has a script. */
+  analytics?: boolean;
+  /** The address that the Your data page names for privacy requests, %PRIVACY_EMAIL%. Default: PRIVACY_EMAIL. */
+  privacy?: string;
+}
+
+/** The analytics script, src/analytics.ts, which Vite bundles into site/ (IN_APP_ASSETS). */
+const ANALYTICS_SCRIPT = '/analytics.ts';
+
+/** The header's links, before Open the app: the docs and the gallery. On a phone, only Open the app shows. */
+export const NAV = [
+  { href: '/docs/', title: 'Docs' },
+  { href: '/samples/', title: 'Samples' },
+] as const;
+
+/**
+ * In the app's release, the folders that hold only the site's pages and files, from the
+ * root, and its one page in a folder of the app's: the gallery, beside the samples' files, whose
+ * other paths are the app's. Its host serves them with the site's headers, and its Service Worker
+ * leaves them to the network.
+ */
+export const IN_APP_FOLDERS = ['docs/', 'legal/', 'site/'] as const;
+export const IN_APP_PAGES = ['samples/'] as const;
+
+/** Where the site's own files go in the app's release, beside the app's assets/. */
+export const IN_APP_ASSETS = 'site/';
+
+/** Whether `path`, from the root with its `/`, such as `/docs/bricks/`, is the site's in the app's release: under its folders, or one of its pages, or its index.html. */
+export const isSitePath = (path: string): boolean =>
+  IN_APP_FOLDERS.some((folder) => path.startsWith(`/${folder}`)) || IN_APP_PAGES.some((page) => path === `/${page}` || path === `/${page}index.html`);
+
+/** The docs' pages, in their menu's order, each at `/docs/<path>/`, which the app's docs have too. */
+export { DOCS };
+
+/** The app's docs, one HTML file per page, which the site's docs pages show. */
+export const APP_DOCS = fileURLToPath(new URL('../../client/app/src/docs/', import.meta.url));
+
+/**
+ * The legal pages, in the footer's order, each at `/legal/<path>/` with microQuant's Termly-hosted document
+ * in a frame, as microquant.io shows them: the single-user edition's documents of the list
+ * that the app and studio read too. The documents are kept and updated in Termly.
+ */
+export const LEGAL = legalDocuments('su');
+
+/** Where the legal pages' frames load from, the one origin besides the site's own that its CSP allows. */
+export { TERMLY };
+
+/**
+ * The page, at `/legal/your-data/`, that says how to get, correct or delete one's personal data,
+ * which the privacy policy links for such requests. The footer lists it after the legal pages.
+ */
+export const YOUR_DATA = { path: 'your-data', title: 'Your data' } as const;
+
+/** The footer's links: the legal pages, in LEGAL's order, then Your data. */
+export const FOOTER: readonly { href: string; title: string }[] = [...LEGAL, YOUR_DATA].map(({ path, title }) => ({ href: `/legal/${path}/`, title }));
+
+/**
+ * The footer's links out to the community: the Discord that the app's Learn more links,
+ * from its config, which opens in a new tab.
+ */
+export const COMMUNITY: readonly { href: string; title: string }[] =
+  APP_CONFIG.discordUrl === undefined ? [] : [{ href: APP_CONFIG.discordUrl, title: 'Discord' }];
+
+/**
+ * The address that the Your data page names for privacy requests by default: privacy's, on
+ * dagboard.ai, where Dagboard.ai's own addresses are.
+ */
+export const PRIVACY_EMAIL = 'privacy@dagboard.ai';
+
+/**
+ * The address for privacy requests, checked: an email address, and not on microquant.io, which
+ * redirects only and which the release's artifact scan refuses as the multi-user edition's.
+ */
+export function privacyEmail(address: string): string {
+  if (!/^[a-z0-9._%+-]+@(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(address)) throw new Error(`the address for privacy requests must be an email address, not ${address}`);
+  if (/@microquant\.io$/i.test(address)) throw new Error(`the address for privacy requests can't be on microquant.io, which the single-user edition doesn't name: ${address}`);
+  return address;
+}
+
+/** The app's URL, checked: absolute, http or https, and ending in `/`. */
+export function appUrl(url: string): URL {
+  const parsed = new URL(url);
+  if (!/^https?:$/.test(parsed.protocol) || !parsed.pathname.endsWith('/') || parsed.search || parsed.hash) {
+    throw new Error(`the app's URL must be an http or https URL ending in /, not ${url}`);
+  }
+  return parsed;
+}
+
+/**
+ * A sample's picture, an SVG of its first chart, which the app's release holds beside its bundle
+ * (@microquant/samples' previewName), and which every sample has (its samples.test.ts).
+ */
+const samplePicture = (sample: Pick<Sample, 'file'>) => `/samples/${encodeURIComponent(sample.file)}.svg`;
+
+/** The language a sample's bricks are in, by its tags: R, Python and R, or Python. */
+export function sampleLanguage(sample: Pick<Sample, 'tags'>): string {
+  if (sample.tags.includes('Python and R')) return 'Python and R';
+  return sample.tags.includes('R') ? 'R' : 'Python';
+}
+
+/** Where a sample's data comes from, by its tags: made up, or public, or undefined when they say neither. */
+export function sampleData(sample: Pick<Sample, 'tags'>): string | undefined {
+  if (sample.tags.includes('synthetic data')) return 'Made-up data';
+  return sample.tags.includes('public data') ? 'Public data' : undefined;
+}
+
+/**
+ * One card per sample, mixed across the categories as the app's home row shows them, as the
+ * home's dagboard cards draw theirs: the whole card is one link that opens the sample, with
+ * its picture on a tile, its title and its line, then what helps pick one, each named on hover: its
+ * category, its bricks' language and where its data comes from. The credit and licence, which the
+ * data's terms ask for, end it, smaller, as text, since the site links nowhere out. Its title is an
+ * <h2>, under the page's <h1>.
+ */
+export function gallery(samples: Sample[]): string {
+  const cards = mixedSamples(samples).map((sample) => {
+    const href = escape(`/samples/${encodeURIComponent(sample.file)}`);
+    // An id has no space, which aria-labelledby would read as two
+    const id = `sample-${sample.file.replace(/[^\w-]/g, '-')}`;
+    const data = sampleData(sample);
+    const facts = [['Category', sample.category], ['Language', sampleLanguage(sample)], ...(data === undefined ? [] : [['Data', data]])]
+      .map(([label, value]) => `<li title="${label}">${escape(value!)}</li>`)
+      .join('');
+    return `<li class="card" data-sample="${escape(sample.file)}">
+  <a class="card-link" href="${href}" aria-labelledby="${id}" aria-describedby="${id}-line">
+    <span class="card-tile"><img src="${escape(samplePicture(sample))}" alt="" width="240" height="100" loading="lazy"></span>
+    <h2 id="${id}">${escape(sample.id)}</h2>
+    <p class="card-line" id="${id}-line">${escape(sample.line)}</p>
+    <ul class="facts">${facts}</ul>
+    <p class="credit">${escape(sample.credit)} Licence: ${escape(sample.licence)}</p>
+  </a>
+</li>`;
+  });
+  return `<ul class="gallery">\n${cards.join('\n')}\n</ul>`;
+}
+
+/**
+ * The docs' menu, for the page at `page`, such as `/docs/bricks/`: the docs' index and each page of
+ * DOCS, with the page itself marked as the current one.
+ */
+export function docsMenu(page: string): string {
+  const links = [{ href: '/docs/', title: 'Docs' }, ...DOCS.map(({ path, title }) => ({ href: `/docs/${path}/`, title }))];
+  const items = links.map(
+    ({ href, title }) => `<li><a href="${href}"${href === page ? ' aria-current="page"' : ''}>${escape(title)}</a></li>`,
+  );
+  return `<nav class="docs-menu" aria-label="Docs">\n<ul>\n${items.join('\n')}\n</ul>\n</nav>`;
+}
+
+/**
+ * The site's attributes for a link of the docs: another page at its `/docs/` path, a legal page at
+ * its own, and the app's pages and what it opens, such as Settings, in the app at `/`, but for the
+ * app's path of a page the site has, the gallery, which is the page's.
+ */
+export const siteLink: LinkAttributes = (link) => {
+  switch (link.kind) {
+    case 'doc':
+      return `href="/docs/${link.page === DOCS_HOME.path ? '' : `${link.page}/`}${link.hash}"`;
+    case 'app': {
+      const legal = /^\/legal\/([a-z-]+)$/.exec(link.path)?.[1];
+      if (legal === undefined) return `href="${escape(link.path)}${isSitePath(`${link.path}/`) ? '/' : ''}"`;
+      if (legal !== YOUR_DATA.path && !LEGAL.some(({ path }) => path === legal)) throw new Error(`no legal page ${link.path}`);
+      return `href="/legal/${legal}/"`;
+    }
+    case 'action':
+      return 'href="/"';
+    case 'out':
+      return `href="${escape(link.href)}"`;
+  }
+};
+
+/**
+ * Each code block of a docs page, which scrolls sideways where its lines are wider than the page,
+ * as on a phone, reachable by the keyboard and named for screen readers: Safari doesn't let
+ * the keyboard into a scroller that can't take the focus.
+ */
+export const focusableCode = (html: string): string =>
+  html.replace(/<pre(?=[\s>])/g, '<pre tabindex="0" role="group" aria-label="Code"');
+
+/** The docs page at `page`, such as `/docs/bricks/`, from the app's file: its title and description, and its article, with the next page under it. */
+export function docArticle(page: string): { title: string; description: string; article: string } {
+  const path = /^\/docs\/(?:([a-z0-9-]+)\/)?$/.exec(page);
+  const doc = path === null || path[1] === DOCS_HOME.path ? undefined : docPage(path[1]);
+  if (doc === undefined) throw new Error(`no docs page for ${page}`);
+  const { title, html: rendered } = renderDoc(readFileSync(join(APP_DOCS, `${doc.path}.html`), 'utf8'), siteLink);
+  const html = focusableCode(rendered);
+  const next = nextDoc(doc);
+  const link = next === undefined ? 'Back to the <a href="/docs/">docs</a>' : `Next: <a href="/docs/${next.path}/">${escape(next.title)}</a>`;
+  return {
+    title: doc === DOCS_HOME ? 'dagboard.ai docs' : `${title} · dagboard.ai docs`,
+    description: doc.description,
+    article: `<article class="prose">\n<h1>${escape(title)}</h1>\n${html}\n<p class="next">${link}</p>\n</article>`,
+  };
+}
+
+/** The legal document for the page at `page`, such as `/legal/privacy/`, in a frame, with a link that opens it. */
+export function legalFrame(page: string): string {
+  const legal = LEGAL.find(({ path }) => `/legal/${path}/` === page);
+  if (!legal) throw new Error(`no legal document for ${page}`);
+  const href = escape(legal.document);
+  return `<iframe class="legal-frame" title="${escape(legal.title)}" src="${href}"></iframe>
+<p class="legal-link">If the document doesn't show, <a href="${href}">open it on Termly</a>.</p>`;
+}
+
+/** The page's head, header and footer around its <main>. Brand files are given as URLs. */
+function layout(html: string, brand: (file: string) => string, analytics: boolean): string {
+  if ((html.match(/<main[\s>]/g) ?? []).length !== 1) throw new Error('a page needs exactly one <main>');
+  const head = `<meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="/site.css">
+    <link rel="icon" href="${brand('favicon-light.ico')}" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="${brand('favicon-dark.ico')}" media="(prefers-color-scheme: light)">${
+      analytics ? `\n    <script type="module" src="${ANALYTICS_SCRIPT}"></script>` : ''
+    }`;
+  const header = `<header class="site-header">
+      <a class="brand" href="/">
+        <picture>
+          <source srcset="${brand('logo-dark.svg')}" media="(prefers-color-scheme: dark)">
+          <img src="${brand('logo-light.svg')}" alt="dagboard.ai" width="140" height="28">
+        </picture>
+      </a>
+      <nav aria-label="Site">
+        ${NAV.map(({ href, title }) => `<a href="${href}">${escape(title)}</a>`).join('\n        ')}
+        <a class="button" href="/">Open the app</a>
+      </nav>
+    </header>`;
+  const footer = `<footer class="site-footer">
+      <nav aria-label="Legal">
+        ${FOOTER.map(({ href, title }) => `<a href="${href}">${escape(title)}</a>`).join('\n        ')}
+      </nav>${
+        COMMUNITY.length === 0
+          ? ''
+          : `
+      <nav aria-label="Community">
+        ${COMMUNITY.map(({ href, title }) => `<a href="${escape(href)}" target="_blank" rel="noopener noreferrer">${escape(title)}</a>`).join('\n        ')}
+      </nav>`
+      }
+    </footer>`;
+  return html
+    .replace(/<head>/, `<head>\n    ${head}`)
+    .replace(/<body>/, `<body>\n    ${header}`)
+    .replace(/<\/body>/, `  ${footer}\n  </body>`);
+}
+
+const ATTRIBUTE = /\s(href|src|srcset)="([^"]*)"/g;
+
+/**
+ * The internal links of the built pages that point at no file, or at no id in it. `bundle` has
+ * every file of the build by its name, with each page's HTML. With `own`, a link to a path that it
+ * doesn't take, from the root with its `/`, is the app's, beside the pages in its release.
+ */
+export function brokenLinks(bundle: Record<string, string>, own: (path: string) => boolean = isSitePath): string[] {
+  const broken: string[] = [];
+  for (const [page, html] of Object.entries(bundle)) {
+    if (!page.endsWith('.html')) continue;
+    for (const [, attribute, value] of html.matchAll(ATTRIBUTE)) {
+      const urls = attribute === 'srcset' ? value!.split(',').map((candidate) => candidate.trim().split(/\s+/)[0]!) : [value!];
+      for (const url of urls) {
+        // Links out, to the app and the credits' sources, are the tests' to check
+        if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(url)) continue;
+        const target = new URL(url, `https://site.invalid/${page}`);
+        const path = decodeURIComponent(target.pathname).slice(1);
+        if (!own(`/${path}`)) continue;
+        const file = path === '' || path.endsWith('/') ? `${path}index.html` : path;
+        const id = decodeURIComponent(target.hash.slice(1));
+        if (!(file in bundle)) {
+          const name = file.slice(file.lastIndexOf('/') + 1);
+          broken.push(`${page}: ${url}${name.includes('.') ? '' : ' (a page ends in /)'}`);
+        } else if (id && !bundle[file]!.includes(`id="${id}"`)) {
+          broken.push(`${page}: ${url} (no element with that id)`);
+        }
+      }
+    }
+  }
+  return broken;
+}
+
+/**
+ * The placeholders left in the built pages, as `<page>: <name>`, by page name and then in each
+ * page's order, since the bundle's order changes from one build to the next.
+ */
+export function placeholders(bundle: Record<string, string>): string[] {
+  return Object.entries(bundle)
+    .filter(([page]) => page.endsWith('.html'))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .flatMap(([page, html]) => [...html.matchAll(/\sdata-placeholder="([^"]*)"/g)].map(([, name]) => `${page}: ${name}`));
+}
+
+/** Every file of the bundle by its name, with each page's HTML, and nothing for the others. */
+function texts(bundle: Rollup.OutputBundle): Record<string, string> {
+  return Object.fromEntries(
+    Object.values(bundle).map((file) => [
+      file.fileName,
+      file.type === 'asset' && file.fileName.endsWith('.html') && typeof file.source === 'string' ? file.source : '',
+    ]),
+  );
+}
+
+export function pages({ app, samples = SAMPLES, analytics = false, privacy = PRIVACY_EMAIL }: PagesOptions): Plugin {
+  const host = appUrl(app).host;
+  const email = privacyEmail(privacy);
+  let command: 'build' | 'serve';
+  let mode: string;
+  return {
+    name: 'site-pages',
+    // So generateBundle sees the pages that Vite's HTML plugin emits
+    enforce: 'post',
+    configResolved(config) {
+      command = config.command;
+      mode = config.mode;
+    },
+    transformIndexHtml: {
+      // Before Vite's own processing, so it hashes the stylesheet and brand files the layout names
+      order: 'pre',
+      handler(html, { filename, path }) {
+        const brand = (file: string) =>
+          command === 'build' ? relative(dirname(filename), join(BRAND, file)).replaceAll('\\', '/') : `/@fs${join(BRAND, file)}`;
+        const page = path.replace(/index\.html$/, '');
+        const doc = html.includes('<article data-doc></article>') ? docArticle(page) : undefined;
+        return layout(html, brand, analytics)
+          .replace(/<article data-doc><\/article>/, () => doc!.article)
+          .replace(/%DOC_TITLE%/, () => escape(doc!.title))
+          .replace(/%DOC_DESCRIPTION%/, () => escape(doc!.description))
+          .replace(/<div data-gallery><\/div>/, gallery(samples))
+          .replace(/<nav data-docs><\/nav>/, docsMenu(page))
+          .replace(/<div data-legal><\/div>/, () => legalFrame(page))
+          .replaceAll('%APP_URL%', '/')
+          .replaceAll('%APP_HOST%', escape(host))
+          .replaceAll('%PRIVACY_EMAIL%', escape(email));
+      },
+    },
+    generateBundle(_, bundle) {
+      const files = texts(bundle);
+      const broken = brokenLinks(files);
+      if (broken.length > 0) this.error(`broken links:\n  ${broken.join('\n  ')}`);
+      const left = placeholders(files);
+      if (left.length === 0) return;
+      const list = `${left.length} placeholder(s) to fill:\n  ${left.join('\n  ')}`;
+      if (mode === RELEASE_MODE) this.error(`the release build has ${list}`);
+      this.warn(list);
+    },
+  };
+}

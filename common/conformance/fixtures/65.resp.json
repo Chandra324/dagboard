@@ -1,0 +1,53 @@
+{
+  "results": [
+    {
+      "id": 1,
+      "inputs": null,
+      "results": {
+        "items": [{ "name": "", "value": { "scalar": { "float": 29 } } }]
+      },
+      "version": "",
+      "computationUuid": "",
+      "logs": []
+    },
+    {
+      "id": 2,
+      "inputs": {
+        "items": [{ "name": "value", "value": { "scalar": { "float": 29 } } }]
+      },
+      "results": {
+        "items": [{ "name": "", "value": { "scalar": { "float": 377 } } }]
+      },
+      "version": "",
+      "computationUuid": "",
+      "logs": []
+    },
+    {
+      "id": 3,
+      "inputs": {
+        "items": [{ "name": "x", "value": { "scalar": { "float": 377 } } }]
+      },
+      "results": {
+        "items": [
+          { "name": "", "value": { "scalar": { "float": 19.4164878389476 } } }
+        ]
+      },
+      "version": "",
+      "computationUuid": "",
+      "logs": []
+    },
+    {
+      "id": 4,
+      "inputs": {
+        "items": [
+          { "name": "", "value": { "scalar": { "float": 19.4164878389476 } } }
+        ]
+      },
+      "results": { "items": [] },
+      "version": "",
+      "computationUuid": "",
+      "logs": []
+    }
+  ],
+  "computationUuid": "249b9232-397f-44cb-b995-207164694f0b"
+}

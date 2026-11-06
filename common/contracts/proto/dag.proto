@@ -1,0 +1,229 @@
+// Directed Acyclic Graph
+//
+// Computation graph, where each interconnected `Node` transforms an input `ValueMap`
+// (wire_types.proto) into an output ValueMap. A ValueMap is represented as Node `Slots`
+// each with an associated `DataType` (type_system.proto).
+
+syntax = "proto3";
+package mq.dag;
+option go_package = "microquant.io/proto/pbgo/dag;dag";
+
+import "type_system.proto";
+import "wire_types.proto";
+
+import "google/protobuf/timestamp.proto";
+
+enum NodeError {
+  NONE = 0;
+  CYCLE = 1;
+  MISSING_INPUT = 2;
+  // Arc data-types are incompatible
+  INCOMPATIBLE_INPUT = 3;
+  INCOMPATIBLE_FIXTURE = 4;
+  // Default value is incompatible with expected data-type
+  INCOMPATIBLE_DEFAULT = 5;
+  PARENT_ERROR = 6;
+  MISSING_NODE = 7;
+  COMPUTATION_ERROR = 8;
+  MISSING_OUTPUT = 9;
+  MISSING_PARENT_OUTPUT = 10;
+  OTHER = 100;
+}
+
+// Input slots
+message InputSpec {
+  mq.type_system.DataType data_type = 1;
+  mq.wire_types.Value default_value = 2;
+  mq.wire_types.Value fixture = 3;
+}
+
+message OutputSpec {
+  reserved 2;
+  reserved "alias";
+  mq.type_system.DataType data_type = 1;
+}
+
+message NamedInputSpec {
+  string name = 1;
+  InputSpec spec = 2;
+}
+
+message NamedOutputSpec {
+  string name = 1;
+  OutputSpec spec = 2;
+}
+
+// Node Subtypes
+message FunctionNode {
+  reserved 3, 5, 22, 23;
+  reserved "docs", "doc", "input_fixtures", "coalesce_milliseconds", "async";
+  repeated NamedInputSpec inputs = 1;
+  repeated NamedOutputSpec outputs = 2;
+  string function_id = 4;
+  // Calcs
+  int32 timeout_milliseconds = 20;
+  int32 refresh_milliseconds = 21;
+}
+
+message WidgetNode {
+  reserved 3;
+  reserved "input_fixtures";
+  // Represents an interactive flow
+  // always async
+  repeated NamedInputSpec inputs = 1;
+  repeated NamedOutputSpec outputs = 2;
+}
+
+message PassThroughNode {
+  // Receives inputs and passes it through unchanged
+  // Useful for passing inputs in headless mode
+  // Or to create tap / sink streaming endpoints
+  repeated NamedInputSpec inputs = 1;
+}
+
+// Node
+message Node {
+  reserved 1 to 4, 12, 13, 16;
+  reserved "inputs", "outputs", "name", "description", "variable", "fixture", "outsocket";
+  oneof union {
+    FunctionNode function = 10;
+    WidgetNode widget = 11;
+    PassThroughNode passthrough = 14;
+  }
+}
+
+// Arc
+message Vertex {
+  // Node id must be non-negative
+  int32 node_id = 1;
+  string slot_key = 2;
+}
+
+message Arc {
+  Vertex source = 1;
+  Vertex target = 2;
+}
+
+// DAG
+message DAG {
+  // int32 is the Id of the Node, must be non-negative
+  map<int32, Node> nodes = 1;
+  repeated Arc arcs = 2;
+  map<string, Vertex> output_slot_aliases = 3;
+}
+
+// DAG Service
+message NodeIds {
+  repeated int32 items = 1;
+}
+
+message Cycles {
+  repeated NodeIds items = 1;
+}
+
+message Arcs {
+  repeated Arc items = 1;
+}
+
+message Vertices {
+  repeated Vertex items = 1;
+}
+
+message NodeArcsRequest {
+  DAG dag = 1;
+  string node_id = 2;
+  // False returns output arcs, otherwise return input arcs
+  bool out_arcs = 3;
+}
+
+message NodeArcsResponse {
+  repeated Arc inputs = 1;
+  repeated Arc outputs = 2;
+}
+
+message NodeDescendantsRequest {
+  DAG dag = 1;
+  string node_id = 2;
+}
+
+message BadNodes{
+  // int32 is the Id/UUID of the Node
+  map<int32, mq.wire_types.Error> items = 1;
+}
+
+message NodeResults {
+  int32 id = 1;
+  mq.wire_types.ValueMap inputs = 2;
+  oneof output {
+    mq.wire_types.ValueMap results = 3;
+    mq.wire_types.Error error = 4;
+  }
+  // Node version
+  string version = 5;
+  string computation_uuid = 6;
+  // What a function node wrote to stdout and stderr while it computed, oldest first.
+  // A long log may keep only its newest entries.
+  repeated NodeLogEntry logs = 7;
+}
+
+// A line a function node wrote to stdout or stderr. It has the fields of mq.faasd.LogEntry:
+// faasd.proto imports this file, so this file can't import faasd.proto.
+message NodeLogEntry {
+  enum Stream {
+    STDOUT = 0; // Standard output
+    STDERR = 1; // Standard error
+  }
+
+  google.protobuf.Timestamp timestamp = 1;
+  Stream type = 2;
+  string message = 3;
+}
+
+message StreamedNodeResults {
+  // First message in stream contains computation_uuid
+  oneof uuid_or_results {
+    string computation_uuid = 1;
+    NodeResults results = 2;
+  }
+}
+
+message DagResults{
+  reserved 3, 6;
+  repeated NodeResults results = 1;
+  string computation_uuid = 2;
+}
+
+message ComputeRequest {
+  reserved 6;
+  reserved "org";
+  DAG dag = 1;
+  // Nodes we need results for
+  repeated int32 output_nodes = 2;
+  // Root nodes of subdag that needs updating
+  repeated int32 subdag_roots = 3;
+  // Computation_uuid for known results
+  string known_computation_uuid = 4;
+  // Needed for headless mode and input node changes
+  // OutputFixtures assigned via Aliases, use node-id == -1
+  map<int32, mq.wire_types.ValueMap> output_fixtures = 5;
+  // How long dagmem keeps this computation after each read, in seconds, when positive and below
+  // dagmem's computation TTL, such as a short one for a live dagboard's computes. 0 keeps
+  // it as long as dagmem's computation TTL.
+  int32 computation_ttl_seconds = 7;
+}
+
+service DagService {
+  // Navigation
+  rpc NodeDescendants(NodeDescendantsRequest) returns (NodeIds);
+  rpc NodeArcs(NodeArcsRequest) returns (NodeArcsResponse);
+
+  // Validation
+  rpc FindCycles(DAG) returns (Cycles);
+  rpc MissingInputs(DAG) returns (Vertices);
+  rpc IncompatibleArcs(DAG) returns (Arcs);
+  rpc Validate(DAG) returns (BadNodes);
+
+  // Calculation
+  rpc Compute(ComputeRequest) returns (DagResults);
+  rpc ComputeAsync(ComputeRequest) returns (stream StreamedNodeResults);
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@microquant/dev",
+  "private": true,
+  "type": "module",
+  "description": "Runs the single-user edition on this machine in each of its modes, with the steps each needs first: npm run su -- [mode] at the repo root.",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "node ../../common/workspace/typecheck.mjs"
+  },
+  "devDependencies": {
+    "@microquant/pyodide-host": "*",
+    "@microquant/workspace": "*",
+    "typescript": "~5.9.3"
+  }
+}

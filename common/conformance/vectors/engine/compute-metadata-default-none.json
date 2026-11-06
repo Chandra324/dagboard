@@ -1,0 +1,237 @@
+{
+  "about": "A default None from the metadata is an input, as in mq-init fixture 44",
+  "tags": [
+    "Q-metadata"
+  ],
+  "method": "mq.dag.DagService/Compute",
+  "bricks": {
+    "f/levels": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "s",
+            "spec": {
+              "dataType": {
+                "series": {
+                  "index": [],
+                  "values": "FLOAT",
+                  "container": "SERIES"
+                }
+              }
+            }
+          },
+          {
+            "name": "levels",
+            "spec": {
+              "dataType": {
+                "series": {
+                  "index": [],
+                  "values": "FLOAT",
+                  "container": "SERIES"
+                }
+              },
+              "defaultValue": {
+                "none": {}
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "",
+            "dataType": {
+              "dataframe": {}
+            }
+          }
+        ]
+      },
+      "result": {
+        "echo": true
+      }
+    }
+  },
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "s",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "functionId": "f/levels",
+            "inputs": [
+              {
+                "name": "s",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {}
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "s"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "s"
+          }
+        }
+      ]
+    },
+    "outputFixtures": {
+      "1": {
+        "items": [
+          {
+            "name": "s",
+            "value": {
+              "series": {
+                "values": {
+                  "floats": {
+                    "items": [
+                      1,
+                      2
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "s",
+                  "value": {
+                    "series": {
+                      "index": null,
+                      "sparse": [],
+                      "values": {
+                        "floats": {
+                          "items": [
+                            1,
+                            2
+                          ]
+                        },
+                        "masked": {}
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "id": 2,
+            "inputs": {
+              "items": [
+                {
+                  "name": "levels",
+                  "value": {
+                    "none": {}
+                  }
+                },
+                {
+                  "name": "s",
+                  "value": {
+                    "series": {
+                      "index": null,
+                      "sparse": [],
+                      "values": {
+                        "floats": {
+                          "items": [
+                            1,
+                            2
+                          ]
+                        },
+                        "masked": {}
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "levels",
+                  "value": {
+                    "none": {}
+                  }
+                },
+                {
+                  "name": "s",
+                  "value": {
+                    "series": {
+                      "index": null,
+                      "sparse": [],
+                      "values": {
+                        "floats": {
+                          "items": [
+                            1,
+                            2
+                          ]
+                        },
+                        "masked": {}
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+.error-glyph {
+  background-image: url("/error-icon.png");
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.warning-decoration {
+	background: rgb(155, 158, 2);
+	width: 5px !important;
+	margin-left: 3px;
+  transition: all 0.2s ease-in-out;
+}
+.warning-decoration:hover {
+	width: 7px !important;
+  margin-left: 1px;
+}

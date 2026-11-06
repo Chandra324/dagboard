@@ -1,0 +1,25 @@
+{
+  "$comment": "AI operation of the import_code feature: see common/contracts/ai/README.md for the format.",
+  "name": "analyze_sheet",
+  "title": "Analyse a workbook to import",
+  "description": "Analyse an Excel workbook (.xlsx or .xlsm) that the user gave you to import, alone or in a project's zip, or a CSV file (.csv) given alone, which reads as a workbook with one table, without evaluating it: its sheets, defined names, data tables, inputs (the constants formulas read, with their labels and choices), formula groups (a formula filled down, across or over a block, as one group), which parts read which, its charts with their series, the values Excel saved, and issues. A table's rows and a group's values past the first ten aren't in it. The first call also puts each table's rows in the import's draft as the data file the table names, which a brick reads at data/<dataFile>. It fails for a file it can't read, such as an .xls, an .ods, a password-protected workbook or a CSV file that isn't UTF-8.",
+  "writes": false,
+  "gatewayMethods": [],
+  "implementation": "No gateway call: the engine holds the import's files, and analyses the one named with bridge-core's bridge_core.analysis.analyze_sheet(filename, data, member), which evaluates nothing, where member is the path in a zip that <zip>/<path> names, or None. On the first call for a file, it also writes each table's CSV from bridge_core.analysis.sheet_tables(filename, data, member) into the draft's data files, at the table's dataFile, so that bricks saved in the draft read them. The result is the analysis, as compact JSON. Fail for a file the import doesn't hold, naming the files it does, and with the analyser's message for a file it refuses.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "file": {
+        "type": "string",
+        "description": "The workbook's name, exactly as the import names it, or a workbook of a project's zip as <zip>/<path>, with the path analyze_project gives."
+      }
+    },
+    "required": [
+      "file"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "$ref": "../sheet-analysis.json"
+  }
+}

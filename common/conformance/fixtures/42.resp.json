@@ -1,0 +1,9 @@
+{
+  "functionId": "_private/org.test.echo",
+  "outputs": {
+    "items": [
+      { "name": "", "value": { "scalar": { "string": "Hello world!" } } }
+    ]
+  },
+  "logs": []
+}

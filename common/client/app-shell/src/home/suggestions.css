@@ -1,0 +1,53 @@
+/* The caret after the welcome's typed suggestion (src/home/Suggestions.tsx), which blinks
+   as a text field's does. */
+.prompt-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-inline-start: 1px;
+  vertical-align: text-bottom;
+  background: var(--mantine-primary-color-filled);
+  animation: prompt-caret-blink 1.06s steps(1) infinite;
+}
+
+@keyframes prompt-caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt-caret {
+    animation: none;
+  }
+}
+
+/* ↵ after a suggestion typed whole: it fades in, in the placeholder's colour, and takes the
+   primary colour when hovered. */
+.prompt-use {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  vertical-align: text-bottom;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-placeholder);
+  animation: prompt-use-in 150ms ease-out;
+}
+
+.prompt-use:hover {
+  color: var(--mantine-primary-color-filled);
+}
+
+@keyframes prompt-use-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt-use {
+    animation: none;
+  }
+}

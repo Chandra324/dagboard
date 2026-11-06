@@ -1,0 +1,23 @@
+{
+  "name": "@microquant/backend-worker",
+  "private": true,
+  "type": "module",
+  "description": "The single-user app's backend: the api-core ports over postMessage to the monoserver in a Web Worker, calling the gateway methods backend-http calls, with the user's AI key kept in the window, and the runtime workers the monoserver runs bricks in started in the window.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "node ../../../common/workspace/typecheck.mjs"
+  },
+  "dependencies": {
+    "@microquant/api-core": "*",
+    "@microquant/contracts": "*"
+  },
+  "devDependencies": {
+    "@microquant/monoserver": "*",
+    "@microquant/workspace": "*",
+    "fake-indexeddb": "6.2.7"
+  }
+}

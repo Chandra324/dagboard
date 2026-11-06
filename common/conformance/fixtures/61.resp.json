@@ -1,0 +1,24 @@
+{
+  "metadata": {
+    "inputs": [
+      {
+        "name": "x",
+        "spec": {
+          "dataType": { "scalar": "FLOAT" },
+          "defaultValue": null,
+          "fixture": { "scalar": { "float": 16 } }
+        }
+      }
+    ],
+    "outputs": [{ "name": "", "dataType": { "scalar": "FLOAT" } }],
+    "doc": "\nReturns the square root of a number.\n\n:param x: A number that is zero or more.\n:return: The square root of `x`.\n:raises ValueError: when `x` is negative, because its square root isn't a real number.\n",
+    "runtime": "",
+    "codeHash": "",
+    "org": "",
+    "runtimeEnvId": { "org": "test", "bucket": "shared", "name": "examples" },
+    "kind": "",
+    "secrets": [],
+    "cache": ""
+  },
+  "code": "import examples.math.power as pow\n\ndef handle(x:float) -> float:\n    '''\n    Returns the square root of a number.\n\n    :param x: A number that is zero or more.\n    :return: The square root of `x`.\n    :raises ValueError: when `x` is negative, because its square root isn't a real number.\n    '''\n    if x < 0:\n        raise ValueError(f\"sqrt: the square root of a negative number ({x}) is not a real number\")\n    return pow.handle(x, 1/2)\n\ninput_fixtures = dict(x=16)\n"
+}

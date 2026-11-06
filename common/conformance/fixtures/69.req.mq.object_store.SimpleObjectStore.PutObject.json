@@ -1,0 +1,521 @@
+{
+  "bucket": {
+    "name": "mq",
+    "objectType": "mq.dagboard.Dagboard",
+    "org": "test"
+  },
+  "objectId": "Timeseries Heatmap",
+  "searchMetadata": {
+    "singleValue": {
+      "description": "",
+      "icon": "emojione:bar-chart"
+    },
+    "multiValue": {
+      "tags": {
+        "items": []
+      }
+    }
+  },
+  "object": {
+    "@type": "mq.dagboard.Dagboard",
+    "dag": {
+      "nodes": {
+        "2": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": []
+          }
+        },
+        "4": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "Selections",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "STRING",
+                      "container": "LIST"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": {
+                    "series": {
+                      "index": {
+                        "dimensions": []
+                      },
+                      "values": {
+                        "strings": {
+                          "items": []
+                        },
+                        "masked": {}
+                      },
+                      "sparse": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "STRING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "5": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "from_date",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  }
+                }
+              },
+              {
+                "name": "to_date",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "6": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Values",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "rowsIndex": [],
+                      "colsIndex": [],
+                      "arrays": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Coordinates",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "rowsIndex": [],
+                      "colsIndex": [],
+                      "arrays": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "7": {
+          "function": {
+            "inputs": [
+              {
+                "name": "id",
+                "spec": {
+                  "dataType": {
+                    "scalar": "STRING"
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "start_date",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              },
+              {
+                "name": "end_date",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/feeds.coinbase.hloc_hourly_ts",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "8": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/performance.pct_change",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 4,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 7,
+            "slotKey": "id"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 5,
+            "slotKey": "from_date"
+          },
+          "target": {
+            "nodeId": 7,
+            "slotKey": "start_date"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 5,
+            "slotKey": "to_date"
+          },
+          "target": {
+            "nodeId": 7,
+            "slotKey": "end_date"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 7,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 8,
+            "slotKey": "ts"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 8,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 6,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 8,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": ""
+          }
+        }
+      ],
+      "outputSlotAliases": {}
+    },
+    "inputPanel": {
+      "inputWidgets": [
+        {
+          "widget": {
+            "id": 4,
+            "widgetSubtype": "Single Select",
+            "templateId": "",
+            "jsonSettings": {
+              "Allow Creation of New Selections": true,
+              "CSS": ""
+            },
+            "customCss": "",
+            "label": "Ticker"
+          }
+        },
+        {
+          "widget": {
+            "id": 5,
+            "widgetSubtype": "Date Range",
+            "templateId": "",
+            "jsonSettings": {
+              "CSS": ""
+            },
+            "customCss": "",
+            "label": "Date Range"
+          }
+        }
+      ],
+      "mergeInputsWithParent": false
+    },
+    "tabs": [
+      {
+        "name": "Tab 1",
+        "description": "",
+        "inputPanel": {
+          "inputWidgets": [],
+          "mergeInputsWithParent": false
+        },
+        "outputPanels": [
+          {
+            "title": "",
+            "description": "",
+            "collapsible": false,
+            "inputPanel": {
+              "inputWidgets": [],
+              "mergeInputsWithParent": false
+            },
+            "visualizationWidgets": [
+              {
+                "widget": {
+                  "id": 2,
+                  "widgetSubtype": "Timeseries Heatmap",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "Config": "{}",
+                    "Id Regex": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$"
+                  },
+                  "customCss": "",
+                  "label": ""
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 12,
+                    "height": 6,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 12,
+                    "height": 6,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 12,
+                    "height": 6,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 12,
+                    "height": 6,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 12,
+                    "height": 6,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 6,
+                  "widgetSubtype": "Series Table",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "Column Formats": "{}",
+                    "Hide Columns": [],
+                    "Highlight Selected Cell": true
+                  },
+                  "customCss": "",
+                  "label": ""
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 6,
+                    "column": 0,
+                    "width": 3,
+                    "height": 2,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 6,
+                    "column": 0,
+                    "width": 3,
+                    "height": 2,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 6,
+                    "column": 0,
+                    "width": 3,
+                    "height": 2,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 6,
+                    "column": 0,
+                    "width": 3,
+                    "height": 2,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 12,
+                    "width": 4,
+                    "height": 6,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "layoutModes": null,
+      "customCss": "",
+      "refreshOnInputChange": true,
+      "automaticRefreshTimeout": 0
+    },
+    "defaultValues": {
+      "4": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "scalar": {
+                "string": "LTC-USD"
+              }
+            }
+          }
+        ]
+      },
+      "5": {
+        "items": [
+          {
+            "name": "from_date",
+            "value": {
+              "scalar": {
+                "timestamp": "2024-07-01T04:00:00Z"
+              }
+            }
+          },
+          {
+            "name": "to_date",
+            "value": {
+              "scalar": {
+                "timestamp": "2024-10-01T04:00:00Z"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "tags": []
+}

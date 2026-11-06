@@ -1,0 +1,243 @@
+{
+  "bucket": {
+    "name": "_private",
+    "objectType": "mq.dagboard.Dagboard",
+    "org": "_root"
+  },
+  "objectId": "Scatter Chart Example",
+  "searchMetadata": {
+    "singleValue": {
+      "description": "",
+      "icon": "tabler:layout-dashboard"
+    },
+    "multiValue": {
+      "tags": {
+        "items": []
+      }
+    }
+  },
+  "object": {
+    "@type": "mq.dagboard.Dagboard",
+    "dag": {
+      "nodes": {
+        "2": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "3": {
+          "function": {
+            "inputs": [
+              {
+                "name": "ids",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "STRING",
+                      "container": "LIST"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": {
+                    "series": {
+                      "index": {
+                        "dimensions": []
+                      },
+                      "values": {
+                        "strings": {
+                          "items": ["ETH-USD"]
+                        },
+                        "masked": {}
+                      },
+                      "sparse": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "start_date",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  },
+                  "defaultValue": null,
+                  "fixture": {
+                    "scalar": {
+                      "timestamp": "2023-01-01T05:00:00Z"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "end_date",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  },
+                  "defaultValue": null,
+                  "fixture": {
+                    "scalar": {
+                      "timestamp": "2024-01-01T05:00:00Z"
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/feeds.coinbase.close_ts",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 3,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": ""
+          }
+        }
+      ],
+      "outputSlotAliases": {}
+    },
+    "inputPanel": {
+      "inputWidgets": [],
+      "mergeInputsWithParent": false
+    },
+    "tabs": [
+      {
+        "name": "Tab 1",
+        "description": "",
+        "inputPanel": {
+          "inputWidgets": [],
+          "mergeInputsWithParent": false
+        },
+        "outputPanels": [
+          {
+            "title": "",
+            "description": "",
+            "collapsible": false,
+            "inputPanel": {
+              "inputWidgets": [],
+              "mergeInputsWithParent": false
+            },
+            "visualizationWidgets": [
+              {
+                "widget": {
+                  "id": 2,
+                  "widgetSubtype": "Scatter Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "Config": "{}",
+                    "Legend Format": "{id}"
+                  },
+                  "customCss": "",
+                  "label": ""
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 7,
+                    "height": 6,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "layoutModes": null,
+      "customCss": "",
+      "refreshOnInputChange": true,
+      "automaticRefreshTimeout": 0
+    },
+    "defaultValues": {}
+  },
+  "tags": []
+}

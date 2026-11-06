@@ -1,0 +1,51 @@
+{
+  "name": "@microquant/monoserver",
+  "private": true,
+  "type": "module",
+  "description": "The single-user edition's TypeScript server, which runs in a Web Worker: its DAG engine, a port of dagger's, its IndexedDB object store and function registry, bundles, the assistant with the user's own AI key, the conversion of code into dagboards with that key, the checks of code from outside before the user trusts it, the executor that runs bricks on runtime hosts, the pool of runtime workers, and the port router that serves them over postMessage.",
+  "exports": {
+    "./account-fakes": "./test/store/account-fakes.ts",
+    "./assistant": "./src/assistant/index.ts",
+    "./bundles": "./src/bundles/index.ts",
+    "./code-import": "./src/code-import/index.ts",
+    "./code-review": "./src/code-review/index.ts",
+    "./drive-fakes": "./test/store/drive-fakes.ts",
+    "./engine": "./src/engine/index.ts",
+    "./hosts": "./src/hosts/index.ts",
+    "./node": "./src/node/pyodide-monoserver.ts",
+    "./protojson": "./src/protojson.ts",
+    "./recorded-http": "./src/node/recorded-http.ts",
+    "./registry": "./src/registry/index.ts",
+    "./repo-fakes": "./test/store/repo-fakes.ts",
+    "./router": "./src/router.ts",
+    "./runtimes": "./src/runtimes.ts",
+    "./sources": "./src/sources/index.ts",
+    "./store": "./src/store/index.ts",
+    "./store/database": "./src/store/database.ts",
+    "./worker": "./src/worker.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:pyodide": "npm run fetch --workspace @microquant/r-bridge && TZ=America/New_York vitest run --config vitest.pyodide.config.ts",
+    "typecheck": "node ../../common/workspace/typecheck.mjs"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "2.16.0",
+    "@microquant/bridge-core-pyodide": "*",
+    "@microquant/contracts": "*",
+    "@microquant/model": "*",
+    "@microquant/pyodide-host": "*",
+    "@microquant/r-bridge": "*",
+    "@microquant/webr-host": "*",
+    "@microquant/widget-sdk": "*",
+    "acorn": "8.19.0",
+    "fflate": "0.8.3",
+    "pyodide": "314.0.7"
+  },
+  "devDependencies": {
+    "@microquant/conformance": "*",
+    "@microquant/workspace": "*",
+    "fake-indexeddb": "6.2.7"
+  }
+}

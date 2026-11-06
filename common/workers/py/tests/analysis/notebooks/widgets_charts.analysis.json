@@ -1,0 +1,852 @@
+{
+  "schemaVersion": 1,
+  "language": "python",
+  "source": {
+    "kind": "notebook",
+    "name": "widgets_charts.ipynb",
+    "size": 159178,
+    "sha256": "5459d79fcafbaba389a4520a281e819eca9a298124201ffd336df6f17c96392e",
+    "nbformat": "4.5",
+    "kernel": {
+      "name": "python3",
+      "displayName": "Python 3 (ipykernel)",
+      "language": "python",
+      "languageVersion": "3.13.16"
+    }
+  },
+  "steps": [
+    {
+      "id": "title",
+      "kind": "markdown",
+      "file": "widgets_charts.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 3
+      },
+      "parsed": false,
+      "executionCount": null,
+      "heading": "Explore prices",
+      "tags": [],
+      "defines": [],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "imports",
+      "kind": "code",
+      "file": "widgets_charts.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 9
+      },
+      "parsed": true,
+      "executionCount": 1,
+      "heading": "Explore prices",
+      "tags": [],
+      "defines": [
+        "datetime",
+        "np",
+        "pd",
+        "widgets",
+        "interact",
+        "px",
+        "go",
+        "sns",
+        "plt"
+      ],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "data",
+      "kind": "code",
+      "file": "widgets_charts.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 6
+      },
+      "parsed": true,
+      "executionCount": 2,
+      "heading": "Explore prices",
+      "tags": [],
+      "defines": [
+        "rng",
+        "prices"
+      ],
+      "uses": [
+        "np",
+        "pd"
+      ],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "widgets-heading",
+      "kind": "markdown",
+      "file": "widgets_charts.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 1
+      },
+      "parsed": false,
+      "executionCount": null,
+      "heading": "Pick an asset",
+      "tags": [],
+      "defines": [],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "widgets",
+      "kind": "code",
+      "file": "widgets_charts.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 4
+      },
+      "parsed": true,
+      "executionCount": 3,
+      "heading": "Pick an asset",
+      "tags": [],
+      "defines": [
+        "threshold",
+        "asset",
+        "start"
+      ],
+      "uses": [
+        "widgets",
+        "datetime"
+      ],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "interact",
+      "kind": "code",
+      "file": "widgets_charts.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 7
+      },
+      "parsed": true,
+      "executionCount": 4,
+      "heading": "Pick an asset",
+      "tags": [],
+      "defines": [
+        "plot_asset"
+      ],
+      "uses": [
+        "interact",
+        "asset",
+        "plt",
+        "prices"
+      ],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "charts-heading",
+      "kind": "markdown",
+      "file": "widgets_charts.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 1
+      },
+      "parsed": false,
+      "executionCount": null,
+      "heading": "Charts",
+      "tags": [],
+      "defines": [],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "plotly-line",
+      "kind": "code",
+      "file": "widgets_charts.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 2
+      },
+      "parsed": true,
+      "executionCount": 5,
+      "heading": "Charts",
+      "tags": [],
+      "defines": [
+        "fig"
+      ],
+      "uses": [
+        "px",
+        "prices"
+      ],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "plotly-bar",
+      "kind": "code",
+      "file": "widgets_charts.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 2
+      },
+      "parsed": true,
+      "executionCount": 6,
+      "heading": "Charts",
+      "tags": [],
+      "defines": [
+        "means"
+      ],
+      "uses": [
+        "prices",
+        "px"
+      ],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "plotly-scatter",
+      "kind": "code",
+      "file": "widgets_charts.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 4
+      },
+      "parsed": true,
+      "executionCount": 7,
+      "heading": "Charts",
+      "tags": [],
+      "defines": [
+        "above",
+        "scatter"
+      ],
+      "uses": [
+        "prices",
+        "threshold",
+        "go"
+      ],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "histogram",
+      "kind": "code",
+      "file": "widgets_charts.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 3
+      },
+      "parsed": true,
+      "executionCount": 8,
+      "heading": "Charts",
+      "tags": [],
+      "defines": [],
+      "uses": [
+        "plt",
+        "sns",
+        "prices"
+      ],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "heatmap",
+      "kind": "code",
+      "file": "widgets_charts.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 4
+      },
+      "parsed": true,
+      "executionCount": 9,
+      "heading": "Charts",
+      "tags": [],
+      "defines": [
+        "grid"
+      ],
+      "uses": [
+        "prices",
+        "plt",
+        "sns"
+      ],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "top-days",
+      "kind": "code",
+      "file": "widgets_charts.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 4
+      },
+      "parsed": true,
+      "executionCount": 10,
+      "heading": "Charts",
+      "tags": [],
+      "defines": [
+        "top_days"
+      ],
+      "uses": [
+        "interact",
+        "prices",
+        "widgets"
+      ],
+      "mutates": [],
+      "magics": []
+    }
+  ],
+  "flow": [
+    {
+      "from": "imports",
+      "to": "data",
+      "names": [
+        "np",
+        "pd"
+      ]
+    },
+    {
+      "from": "imports",
+      "to": "widgets",
+      "names": [
+        "datetime",
+        "widgets"
+      ]
+    },
+    {
+      "from": "imports",
+      "to": "interact",
+      "names": [
+        "interact",
+        "plt"
+      ]
+    },
+    {
+      "from": "data",
+      "to": "interact",
+      "names": [
+        "prices"
+      ]
+    },
+    {
+      "from": "widgets",
+      "to": "interact",
+      "names": [
+        "asset"
+      ]
+    },
+    {
+      "from": "imports",
+      "to": "plotly-line",
+      "names": [
+        "px"
+      ]
+    },
+    {
+      "from": "data",
+      "to": "plotly-line",
+      "names": [
+        "prices"
+      ]
+    },
+    {
+      "from": "imports",
+      "to": "plotly-bar",
+      "names": [
+        "px"
+      ]
+    },
+    {
+      "from": "data",
+      "to": "plotly-bar",
+      "names": [
+        "prices"
+      ]
+    },
+    {
+      "from": "imports",
+      "to": "plotly-scatter",
+      "names": [
+        "go"
+      ]
+    },
+    {
+      "from": "data",
+      "to": "plotly-scatter",
+      "names": [
+        "prices"
+      ]
+    },
+    {
+      "from": "widgets",
+      "to": "plotly-scatter",
+      "names": [
+        "threshold"
+      ]
+    },
+    {
+      "from": "imports",
+      "to": "histogram",
+      "names": [
+        "plt",
+        "sns"
+      ]
+    },
+    {
+      "from": "data",
+      "to": "histogram",
+      "names": [
+        "prices"
+      ]
+    },
+    {
+      "from": "imports",
+      "to": "heatmap",
+      "names": [
+        "plt",
+        "sns"
+      ]
+    },
+    {
+      "from": "data",
+      "to": "heatmap",
+      "names": [
+        "prices"
+      ]
+    },
+    {
+      "from": "imports",
+      "to": "top-days",
+      "names": [
+        "interact",
+        "widgets"
+      ]
+    },
+    {
+      "from": "data",
+      "to": "top-days",
+      "names": [
+        "prices"
+      ]
+    }
+  ],
+  "parameters": [
+    {
+      "name": "threshold",
+      "step": "widgets",
+      "line": 1,
+      "kind": "widget",
+      "call": "widgets.FloatSlider",
+      "value": 100.0,
+      "valueType": "float",
+      "input": "number",
+      "options": {
+        "min": 90.0,
+        "max": 110.0,
+        "step": 0.5,
+        "description": "Threshold"
+      }
+    },
+    {
+      "name": "asset",
+      "step": "widgets",
+      "line": 2,
+      "kind": "widget",
+      "call": "widgets.Dropdown",
+      "value": "alpha",
+      "valueType": "str",
+      "input": "choice",
+      "options": {
+        "options": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "description": "Asset"
+      }
+    },
+    {
+      "name": "start",
+      "step": "widgets",
+      "line": 3,
+      "kind": "widget",
+      "call": "widgets.DatePicker",
+      "value": "2024-01-01",
+      "valueType": "date",
+      "input": "date",
+      "options": {
+        "description": "From"
+      }
+    },
+    {
+      "name": "window",
+      "step": "interact",
+      "line": 1,
+      "kind": "widget",
+      "call": "interact",
+      "value": null,
+      "valueType": null,
+      "input": "integer",
+      "options": {
+        "min": 1,
+        "max": 10
+      }
+    },
+    {
+      "name": "smooth",
+      "step": "interact",
+      "line": 1,
+      "kind": "widget",
+      "call": "interact",
+      "value": true,
+      "valueType": "bool",
+      "input": "boolean",
+      "options": null
+    },
+    {
+      "name": "name",
+      "step": "top-days",
+      "line": 4,
+      "kind": "widget",
+      "call": "interact",
+      "value": null,
+      "valueType": null,
+      "input": "choice",
+      "options": {
+        "options": [
+          "alpha",
+          "beta",
+          "gamma"
+        ]
+      }
+    },
+    {
+      "name": "top",
+      "step": "top-days",
+      "line": 4,
+      "kind": "widget",
+      "call": "widgets.IntSlider",
+      "value": 3,
+      "valueType": "int",
+      "input": "integer",
+      "options": {
+        "min": 1,
+        "max": 10
+      }
+    }
+  ],
+  "outputs": [
+    {
+      "step": "interact",
+      "line": 6,
+      "kind": "chart",
+      "call": "series.plot",
+      "names": [
+        "series",
+        "asset"
+      ],
+      "chart": "line",
+      "path": null
+    },
+    {
+      "step": "plotly-line",
+      "line": 1,
+      "kind": "chart",
+      "call": "px.line",
+      "names": [
+        "prices"
+      ],
+      "chart": "line",
+      "path": null
+    },
+    {
+      "step": "plotly-bar",
+      "line": 2,
+      "kind": "chart",
+      "call": "px.bar",
+      "names": [
+        "means"
+      ],
+      "chart": "bar",
+      "path": null
+    },
+    {
+      "step": "plotly-scatter",
+      "line": 2,
+      "kind": "chart",
+      "call": "go.Scatter",
+      "names": [
+        "above"
+      ],
+      "chart": "scatter",
+      "path": null
+    },
+    {
+      "step": "histogram",
+      "line": 2,
+      "kind": "chart",
+      "call": "sns.histplot",
+      "names": [
+        "prices"
+      ],
+      "chart": "histogram",
+      "path": null
+    },
+    {
+      "step": "heatmap",
+      "line": 3,
+      "kind": "chart",
+      "call": "sns.heatmap",
+      "names": [
+        "grid"
+      ],
+      "chart": "heatmap",
+      "path": null
+    }
+  ],
+  "imports": {
+    "modules": [
+      {
+        "module": "datetime",
+        "name": null,
+        "alias": null,
+        "step": "imports",
+        "line": 1
+      },
+      {
+        "module": "numpy",
+        "name": null,
+        "alias": "np",
+        "step": "imports",
+        "line": 2
+      },
+      {
+        "module": "pandas",
+        "name": null,
+        "alias": "pd",
+        "step": "imports",
+        "line": 3
+      },
+      {
+        "module": "ipywidgets",
+        "name": null,
+        "alias": "widgets",
+        "step": "imports",
+        "line": 4
+      },
+      {
+        "module": "ipywidgets",
+        "name": "interact",
+        "alias": null,
+        "step": "imports",
+        "line": 5
+      },
+      {
+        "module": "plotly.express",
+        "name": null,
+        "alias": "px",
+        "step": "imports",
+        "line": 6
+      },
+      {
+        "module": "plotly.graph_objects",
+        "name": null,
+        "alias": "go",
+        "step": "imports",
+        "line": 7
+      },
+      {
+        "module": "seaborn",
+        "name": null,
+        "alias": "sns",
+        "step": "imports",
+        "line": 8
+      },
+      {
+        "module": "matplotlib.pyplot",
+        "name": null,
+        "alias": "plt",
+        "step": "imports",
+        "line": 9
+      }
+    ],
+    "packages": []
+  },
+  "savedOutputs": [
+    {
+      "step": "widgets",
+      "outputs": [
+        {
+          "kind": "display",
+          "name": null,
+          "text": "FloatSlider(value=100.0, description='Threshold', max=110.0, min=90.0, step=0.5)",
+          "truncated": false,
+          "data": [
+            {
+              "mime": "application/vnd.jupyter.widget-view+json",
+              "size": 83,
+              "sha256": "518de51a0cb4cbb836d7664e24f9e17bb89513ffc8df5778e6c2d017dfa21405"
+            }
+          ]
+        },
+        {
+          "kind": "display",
+          "name": null,
+          "text": "Dropdown(description='Asset', options=('alpha', 'beta', 'gamma'), value='alpha')",
+          "truncated": false,
+          "data": [
+            {
+              "mime": "application/vnd.jupyter.widget-view+json",
+              "size": 83,
+              "sha256": "831d42c9804c906c1ac065e41b208e0959f216a11a013bbe11a1234a01d08727"
+            }
+          ]
+        },
+        {
+          "kind": "display",
+          "name": null,
+          "text": "DatePicker(value=datetime.date(2024, 1, 1), description='From', step=1)",
+          "truncated": false,
+          "data": [
+            {
+              "mime": "application/vnd.jupyter.widget-view+json",
+              "size": 83,
+              "sha256": "11d343153e7e17d804fb034fcc8284f7f0d0329b97fbc400a5703da381981434"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": "interact",
+      "outputs": [
+        {
+          "kind": "display",
+          "name": null,
+          "text": "interactive(children=(IntSlider(value=3, description='window', max=10, min=1), Checkbox(value=True, descriptio…",
+          "truncated": false,
+          "data": [
+            {
+              "mime": "application/vnd.jupyter.widget-view+json",
+              "size": 83,
+              "sha256": "cd85f083f4ace7b67f97999c0aa2e92270e299342b2d298c68278a375eed33ee"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": "plotly-line",
+      "outputs": [
+        {
+          "kind": "display",
+          "name": null,
+          "text": null,
+          "truncated": false,
+          "data": [
+            {
+              "mime": "application/vnd.plotly.v1+json",
+              "size": 8879,
+              "sha256": "d152049a47de54280cc63a94669f5f57489faf1e190c618b970f1a881fa3227b"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": "plotly-bar",
+      "outputs": [
+        {
+          "kind": "display",
+          "name": null,
+          "text": null,
+          "truncated": false,
+          "data": [
+            {
+              "mime": "application/vnd.plotly.v1+json",
+              "size": 7085,
+              "sha256": "41bc5d9dfafd3187476e04b0154ab09105adcc104e3c18fed36ed5efe5765193"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": "plotly-scatter",
+      "outputs": [
+        {
+          "kind": "display",
+          "name": null,
+          "text": null,
+          "truncated": false,
+          "data": [
+            {
+              "mime": "application/vnd.plotly.v1+json",
+              "size": 7265,
+              "sha256": "7f98bde31f663d5d9bb3f2c5934c4ac92265fe349ae8a91e26d5158de96d16d7"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": "histogram",
+      "outputs": [
+        {
+          "kind": "display",
+          "name": null,
+          "text": "<Figure size 400x250 with 1 Axes>",
+          "truncated": false,
+          "data": [
+            {
+              "mime": "image/png",
+              "size": 15055,
+              "sha256": "5c9b3611425850442ca9bce02daa9a2380cabf4ccb4a24c6e30c7ca615f53617"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": "heatmap",
+      "outputs": [
+        {
+          "kind": "display",
+          "name": null,
+          "text": "<Figure size 400x250 with 2 Axes>",
+          "truncated": false,
+          "data": [
+            {
+              "mime": "image/png",
+              "size": 12419,
+              "sha256": "c1778b02a4229f120d349cbfee7312f35f1719af16cd8fb221194c8e26b094d4"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": "top-days",
+      "outputs": [
+        {
+          "kind": "display",
+          "name": null,
+          "text": "interactive(children=(Dropdown(description='name', options=('alpha', 'beta', 'gamma'), value='alpha'), IntSlid…",
+          "truncated": false,
+          "data": [
+            {
+              "mime": "application/vnd.jupyter.widget-view+json",
+              "size": 83,
+              "sha256": "b39035e47f0a1d94dfaa7bc7f0e5c927e1bb61dda2fae0e156b2fe68360da853"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

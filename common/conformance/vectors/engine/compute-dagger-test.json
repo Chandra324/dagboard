@@ -1,0 +1,197 @@
+{
+  "about": "dagger's TestCompute: nodes without a functionId have no brick, so their call fails with COMPUTATION_ERROR and their children get PARENT_ERROR",
+  "method": "mq.dag.DagService/Compute",
+  "request": {
+    "dag": {
+      "nodes": {
+        "3": {
+          "function": {
+            "functionId": "",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              },
+              {
+                "name": "y",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "4": {
+          "function": {
+            "functionId": "",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "5": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "z",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "selection",
+                "spec": {
+                  "dataType": {
+                    "scalar": "STRING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "6": {
+          "function": {
+            "functionId": "",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              },
+              {
+                "name": "y",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 3,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 4,
+            "slotKey": "x"
+          }
+        },
+        {
+          "source": {
+            "nodeId": 4,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 5,
+            "slotKey": "z"
+          }
+        }
+      ]
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "error": {
+              "code": "COMPUTATION_ERROR",
+              "details": {},
+              "message": "no such function: "
+            },
+            "id": 3,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          },
+          {
+            "error": {
+              "code": "PARENT_ERROR",
+              "details": {},
+              "message": ""
+            },
+            "id": 4,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          },
+          {
+            "error": {
+              "code": "PARENT_ERROR",
+              "details": {},
+              "message": ""
+            },
+            "id": 5,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          },
+          {
+            "id": 6,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": []
+            },
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

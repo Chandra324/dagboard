@@ -1,0 +1,2271 @@
+{
+  "results": [
+    {
+      "id": 1,
+      "results": {
+        "items": [
+          {
+            "name": "from_date",
+            "value": {
+              "scalar": {
+                "timestamp": "2024-01-01T12:00:00Z"
+              }
+            }
+          },
+          {
+            "name": "to_date",
+            "value": {
+              "scalar": {
+                "timestamp": "2024-12-31T12:00:00Z"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "results": {
+        "items": [
+          {
+            "name": "from_date",
+            "value": {
+              "scalar": {
+                "timestamp": "2025-03-03T12:00:00Z"
+              }
+            }
+          },
+          {
+            "name": "to_date",
+            "value": {
+              "scalar": {
+                "timestamp": "2025-06-30T12:00:00Z"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "inputs": {
+        "items": [
+          {
+            "name": "Selections",
+            "value": {
+              "series": {
+                "index": {},
+                "values": {
+                  "strings": {
+                    "items": [
+                      "Pearson",
+                      "Spearman",
+                      "Kendall"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "results": {
+        "items": [
+          {
+            "value": {
+              "scalar": {
+                "string": "Pearson"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "results": {
+        "items": [
+          {
+            "value": {
+              "scalar": {
+                "bool": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 20,
+      "inputs": {
+        "items": [
+          {
+            "value": {
+              "scalar": {
+                "float": 0.41379310344827586
+              }
+            }
+          }
+        ]
+      },
+      "results": {}
+    },
+    {
+      "id": 21,
+      "inputs": {
+        "items": [
+          {
+            "name": "Arcs",
+            "value": {
+              "dataframe": {
+                "arrays": [
+                  {
+                    "strings": {
+                      "items": [
+                        "BNK1",
+                        "BNK1",
+                        "BNK2",
+                        "BNK2",
+                        "BNK3",
+                        "BNK4",
+                        "NRG1",
+                        "NRG1",
+                        "NRG2",
+                        "NRG3",
+                        "NRG4",
+                        "TEC1",
+                        "TEC1",
+                        "TEC2",
+                        "TEC3",
+                        "TEC3",
+                        "HLT1",
+                        "HLT2",
+                        "HLT2",
+                        "HLT3",
+                        "HLT4",
+                        "UTL1",
+                        "UTL2",
+                        "UTL2",
+                        "UTL4",
+                        "GLD1",
+                        "GLD2",
+                        "GLD3",
+                        "GLD4"
+                      ]
+                    }
+                  },
+                  {
+                    "strings": {
+                      "items": [
+                        "BNK4",
+                        "BNK3",
+                        "BNK3",
+                        "TEC4",
+                        "HLT1",
+                        "BNK5",
+                        "NRG3",
+                        "TEC4",
+                        "NRG4",
+                        "NRG4",
+                        "NRG5",
+                        "TEC4",
+                        "TEC2",
+                        "UTL4",
+                        "TEC4",
+                        "TEC5",
+                        "HLT3",
+                        "HLT4",
+                        "GLD1",
+                        "HLT4",
+                        "HLT5",
+                        "UTL2",
+                        "UTL4",
+                        "UTL3",
+                        "UTL5",
+                        "GLD5",
+                        "GLD3",
+                        "GLD4",
+                        "GLD5"
+                      ]
+                    }
+                  },
+                  {
+                    "doubles": {
+                      "items": [
+                        0.6158820628398977,
+                        0.5904740802754787,
+                        0.5937728989267753,
+                        0.42444263432985574,
+                        0.2915640301450926,
+                        0.5636215362325137,
+                        0.5190014866969047,
+                        0.37086623504092786,
+                        0.5754880868755106,
+                        0.5033147892289651,
+                        0.5994329021316048,
+                        0.6575504823273763,
+                        0.5831104621455371,
+                        0.25409028400967915,
+                        0.6459247868722893,
+                        0.5804008957898369,
+                        0.5195126448505991,
+                        0.5304177895314346,
+                        0.11708496552436054,
+                        0.4946687008054552,
+                        0.5032241623367528,
+                        0.47540538238640095,
+                        0.44276511825292575,
+                        0.42731474044580464,
+                        0.3946794392973426,
+                        0.46385102512345855,
+                        0.4667332125849062,
+                        0.45562164440551733,
+                        0.553648984852
+                      ]
+                    }
+                  }
+                ],
+                "colsIndex": {
+                  "dimensions": [
+                    {
+                      "size": 3,
+                      "values": {
+                        "strings": {
+                          "items": [
+                            "start",
+                            "end",
+                            "weight"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "rowsIndex": {
+                  "dimensions": [
+                    {
+                      "size": 29
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "name": "Nodes",
+            "value": {
+              "dataframe": {
+                "arrays": [
+                  {
+                    "strings": {
+                      "items": [
+                        "BNK1",
+                        "BNK4",
+                        "BNK3",
+                        "BNK2",
+                        "TEC4",
+                        "HLT1",
+                        "BNK5",
+                        "NRG1",
+                        "NRG3",
+                        "NRG2",
+                        "NRG4",
+                        "NRG5",
+                        "TEC1",
+                        "TEC2",
+                        "UTL4",
+                        "TEC3",
+                        "TEC5",
+                        "HLT3",
+                        "HLT2",
+                        "HLT4",
+                        "GLD1",
+                        "HLT5",
+                        "UTL1",
+                        "UTL2",
+                        "UTL3",
+                        "UTL5",
+                        "GLD5",
+                        "GLD2",
+                        "GLD3",
+                        "GLD4"
+                      ]
+                    }
+                  },
+                  {
+                    "doubles": {
+                      "items": [
+                        0.1330049261083744,
+                        0.06896551724137931,
+                        0.5862068965517242,
+                        0.5172413793103449,
+                        0.6625615763546798,
+                        0.4433497536945813,
+                        0,
+                        0.24630541871921183,
+                        0.19211822660098524,
+                        0,
+                        0.1354679802955665,
+                        0,
+                        0.33990147783251234,
+                        0.2955665024630542,
+                        0.2536945812807882,
+                        0.06896551724137931,
+                        0,
+                        0.41379310344827586,
+                        0.2955665024630542,
+                        0.39408866995073893,
+                        0.24630541871921183,
+                        0,
+                        0,
+                        0.1354679802955665,
+                        0,
+                        0,
+                        0.19211822660098524,
+                        0,
+                        0.06896551724137931,
+                        0.1330049261083744
+                      ]
+                    }
+                  },
+                  {
+                    "strings": {
+                      "items": [
+                        "#0072B2",
+                        "#0072B2",
+                        "#0072B2",
+                        "#0072B2",
+                        "#009E73",
+                        "#CC79A7",
+                        "#0072B2",
+                        "#E69F00",
+                        "#E69F00",
+                        "#E69F00",
+                        "#E69F00",
+                        "#E69F00",
+                        "#009E73",
+                        "#009E73",
+                        "#56B4E9",
+                        "#009E73",
+                        "#009E73",
+                        "#CC79A7",
+                        "#CC79A7",
+                        "#CC79A7",
+                        "#D55E00",
+                        "#CC79A7",
+                        "#56B4E9",
+                        "#56B4E9",
+                        "#56B4E9",
+                        "#56B4E9",
+                        "#D55E00",
+                        "#D55E00",
+                        "#D55E00",
+                        "#D55E00"
+                      ]
+                    }
+                  }
+                ],
+                "colsIndex": {
+                  "dimensions": [
+                    {
+                      "size": 3,
+                      "values": {
+                        "strings": {
+                          "items": [
+                            "id",
+                            "size",
+                            "color"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "rowsIndex": {
+                  "dimensions": [
+                    {
+                      "size": 30
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "results": {}
+    },
+    {
+      "id": 22,
+      "inputs": {
+        "items": [
+          {
+            "name": "Arcs",
+            "value": {
+              "dataframe": {
+                "arrays": [
+                  {
+                    "strings": {
+                      "items": [
+                        "BNK1",
+                        "BNK1",
+                        "BNK1",
+                        "BNK1",
+                        "BNK2",
+                        "BNK3",
+                        "BNK4",
+                        "NRG1",
+                        "NRG1",
+                        "NRG1",
+                        "NRG2",
+                        "NRG3",
+                        "NRG4",
+                        "TEC1",
+                        "TEC1",
+                        "TEC2",
+                        "TEC3",
+                        "TEC4",
+                        "HLT1",
+                        "HLT2",
+                        "HLT3",
+                        "HLT4",
+                        "UTL2",
+                        "UTL3",
+                        "UTL3",
+                        "GLD1",
+                        "GLD1",
+                        "GLD1",
+                        "GLD2"
+                      ]
+                    }
+                  },
+                  {
+                    "strings": {
+                      "items": [
+                        "BNK5",
+                        "BNK4",
+                        "BNK2",
+                        "TEC1",
+                        "NRG1",
+                        "BNK4",
+                        "UTL1",
+                        "NRG4",
+                        "UTL3",
+                        "GLD4",
+                        "NRG4",
+                        "NRG4",
+                        "NRG5",
+                        "TEC4",
+                        "HLT4",
+                        "TEC3",
+                        "TEC4",
+                        "TEC5",
+                        "HLT4",
+                        "HLT4",
+                        "HLT4",
+                        "HLT5",
+                        "UTL3",
+                        "UTL4",
+                        "UTL5",
+                        "GLD3",
+                        "GLD5",
+                        "GLD4",
+                        "GLD3"
+                      ]
+                    }
+                  },
+                  {
+                    "doubles": {
+                      "items": [
+                        0.9261227491506772,
+                        0.9209222943953433,
+                        0.912087944371647,
+                        0.8872023390496617,
+                        0.8783870086984905,
+                        0.9128932921213507,
+                        0.6830373486819381,
+                        0.8973819444636493,
+                        0.7311841127300753,
+                        0.4968886140161427,
+                        0.8942220866326912,
+                        0.8953932211871438,
+                        0.8703966156950911,
+                        0.9380104696967834,
+                        0.8451613786804744,
+                        0.9314988817888644,
+                        0.9578307915658857,
+                        0.9349790810489673,
+                        0.8651442990936336,
+                        0.855173022051025,
+                        0.8395407115316076,
+                        0.8397667889073018,
+                        0.6870877914140154,
+                        0.7389815690123904,
+                        0.721686343002472,
+                        0.5775590960718329,
+                        0.5041468796280633,
+                        0.48969080133630816,
+                        0.5002038016292036
+                      ]
+                    }
+                  }
+                ],
+                "colsIndex": {
+                  "dimensions": [
+                    {
+                      "size": 3,
+                      "values": {
+                        "strings": {
+                          "items": [
+                            "start",
+                            "end",
+                            "weight"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "rowsIndex": {
+                  "dimensions": [
+                    {
+                      "size": 29
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "name": "Nodes",
+            "value": {
+              "dataframe": {
+                "arrays": [
+                  {
+                    "strings": {
+                      "items": [
+                        "BNK1",
+                        "BNK5",
+                        "BNK4",
+                        "BNK2",
+                        "TEC1",
+                        "NRG1",
+                        "BNK3",
+                        "UTL1",
+                        "NRG4",
+                        "UTL3",
+                        "GLD4",
+                        "NRG2",
+                        "NRG3",
+                        "NRG5",
+                        "TEC4",
+                        "HLT4",
+                        "TEC2",
+                        "TEC3",
+                        "TEC5",
+                        "HLT1",
+                        "HLT2",
+                        "HLT3",
+                        "HLT5",
+                        "UTL2",
+                        "UTL4",
+                        "UTL5",
+                        "GLD1",
+                        "GLD3",
+                        "GLD5",
+                        "GLD2"
+                      ]
+                    }
+                  },
+                  {
+                    "doubles": {
+                      "items": [
+                        0.6231527093596059,
+                        0,
+                        0.1354679802955665,
+                        0.5172413793103449,
+                        0.49261083743842365,
+                        0.6502463054187192,
+                        0,
+                        0,
+                        0.19950738916256158,
+                        0.19950738916256158,
+                        0.24630541871921183,
+                        0,
+                        0,
+                        0,
+                        0.19704433497536947,
+                        0.26108374384236455,
+                        0,
+                        0.06896551724137931,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0.19704433497536947,
+                        0.06896551724137931,
+                        0,
+                        0
+                      ]
+                    }
+                  },
+                  {
+                    "strings": {
+                      "items": [
+                        "#0072B2",
+                        "#0072B2",
+                        "#0072B2",
+                        "#0072B2",
+                        "#009E73",
+                        "#E69F00",
+                        "#0072B2",
+                        "#56B4E9",
+                        "#E69F00",
+                        "#56B4E9",
+                        "#D55E00",
+                        "#E69F00",
+                        "#E69F00",
+                        "#E69F00",
+                        "#009E73",
+                        "#CC79A7",
+                        "#009E73",
+                        "#009E73",
+                        "#009E73",
+                        "#CC79A7",
+                        "#CC79A7",
+                        "#CC79A7",
+                        "#CC79A7",
+                        "#56B4E9",
+                        "#56B4E9",
+                        "#56B4E9",
+                        "#D55E00",
+                        "#D55E00",
+                        "#D55E00",
+                        "#D55E00"
+                      ]
+                    }
+                  }
+                ],
+                "colsIndex": {
+                  "dimensions": [
+                    {
+                      "size": 3,
+                      "values": {
+                        "strings": {
+                          "items": [
+                            "id",
+                            "size",
+                            "color"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "rowsIndex": {
+                  "dimensions": [
+                    {
+                      "size": 30
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "results": {}
+    },
+    {
+      "id": 23,
+      "inputs": {
+        "items": [
+          {
+            "value": {
+              "dataframe": {
+                "arrays": [
+                  {
+                    "strings": {
+                      "items": [
+                        "TEC4",
+                        "BNK3",
+                        "BNK2",
+                        "HLT1",
+                        "HLT3",
+                        "HLT4",
+                        "TEC1",
+                        "TEC2",
+                        "HLT2",
+                        "UTL4",
+                        "NRG1",
+                        "GLD1",
+                        "NRG3",
+                        "GLD5",
+                        "NRG4",
+                        "UTL2",
+                        "BNK1",
+                        "GLD4",
+                        "BNK4",
+                        "TEC3",
+                        "GLD3",
+                        "BNK5",
+                        "NRG2",
+                        "NRG5",
+                        "TEC5",
+                        "HLT5",
+                        "UTL1",
+                        "UTL3",
+                        "UTL5",
+                        "GLD2"
+                      ]
+                    }
+                  },
+                  {
+                    "strings": {
+                      "items": [
+                        "Technology",
+                        "Banks",
+                        "Banks",
+                        "Health care",
+                        "Health care",
+                        "Health care",
+                        "Technology",
+                        "Technology",
+                        "Health care",
+                        "Utilities",
+                        "Energy",
+                        "Gold miners",
+                        "Energy",
+                        "Gold miners",
+                        "Energy",
+                        "Utilities",
+                        "Banks",
+                        "Gold miners",
+                        "Banks",
+                        "Technology",
+                        "Gold miners",
+                        "Banks",
+                        "Energy",
+                        "Energy",
+                        "Technology",
+                        "Health care",
+                        "Utilities",
+                        "Utilities",
+                        "Utilities",
+                        "Gold miners"
+                      ]
+                    }
+                  },
+                  {
+                    "ints": {
+                      "items": [
+                        "4",
+                        "3",
+                        "2",
+                        "2",
+                        "2",
+                        "3",
+                        "2",
+                        "2",
+                        "2",
+                        "3",
+                        "2",
+                        "2",
+                        "2",
+                        "2",
+                        "3",
+                        "3",
+                        "2",
+                        "2",
+                        "2",
+                        "2",
+                        "2",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1"
+                      ]
+                    }
+                  },
+                  {
+                    "doubles": {
+                      "items": [
+                        0.6625615763546798,
+                        0.5862068965517242,
+                        0.5172413793103449,
+                        0.4433497536945813,
+                        0.41379310344827586,
+                        0.39408866995073893,
+                        0.33990147783251234,
+                        0.2955665024630542,
+                        0.2955665024630542,
+                        0.2536945812807882,
+                        0.24630541871921183,
+                        0.24630541871921183,
+                        0.19211822660098524,
+                        0.19211822660098524,
+                        0.1354679802955665,
+                        0.1354679802955665,
+                        0.1330049261083744,
+                        0.1330049261083744,
+                        0.06896551724137931,
+                        0.06896551724137931,
+                        0.06896551724137931,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                      ]
+                    }
+                  }
+                ],
+                "colsIndex": {
+                  "dimensions": [
+                    {
+                      "size": 4,
+                      "values": {
+                        "strings": {
+                          "items": [
+                            "id",
+                            "sector",
+                            "degree",
+                            "betweenness"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "rowsIndex": {
+                  "dimensions": [
+                    {
+                      "size": 30
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "results": {}
+    },
+    {
+      "id": 24,
+      "inputs": {
+        "items": [
+          {
+            "value": {
+              "dataframe": {
+                "arrays": [
+                  {
+                    "strings": {
+                      "items": [
+                        "NRG1",
+                        "BNK1",
+                        "BNK2",
+                        "TEC1",
+                        "HLT4",
+                        "GLD4",
+                        "NRG4",
+                        "UTL3",
+                        "TEC4",
+                        "GLD1",
+                        "BNK4",
+                        "TEC3",
+                        "GLD3",
+                        "BNK5",
+                        "BNK3",
+                        "UTL1",
+                        "NRG2",
+                        "NRG3",
+                        "NRG5",
+                        "TEC2",
+                        "TEC5",
+                        "HLT1",
+                        "HLT2",
+                        "HLT3",
+                        "HLT5",
+                        "UTL2",
+                        "UTL4",
+                        "UTL5",
+                        "GLD5",
+                        "GLD2"
+                      ]
+                    }
+                  },
+                  {
+                    "strings": {
+                      "items": [
+                        "Energy",
+                        "Banks",
+                        "Banks",
+                        "Technology",
+                        "Health care",
+                        "Gold miners",
+                        "Energy",
+                        "Utilities",
+                        "Technology",
+                        "Gold miners",
+                        "Banks",
+                        "Technology",
+                        "Gold miners",
+                        "Banks",
+                        "Banks",
+                        "Utilities",
+                        "Energy",
+                        "Energy",
+                        "Energy",
+                        "Technology",
+                        "Technology",
+                        "Health care",
+                        "Health care",
+                        "Health care",
+                        "Health care",
+                        "Utilities",
+                        "Utilities",
+                        "Utilities",
+                        "Gold miners",
+                        "Gold miners"
+                      ]
+                    }
+                  },
+                  {
+                    "ints": {
+                      "items": [
+                        "4",
+                        "4",
+                        "2",
+                        "3",
+                        "5",
+                        "2",
+                        "4",
+                        "4",
+                        "3",
+                        "3",
+                        "3",
+                        "2",
+                        "2",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1",
+                        "1"
+                      ]
+                    }
+                  },
+                  {
+                    "doubles": {
+                      "items": [
+                        0.6502463054187192,
+                        0.6231527093596059,
+                        0.5172413793103449,
+                        0.49261083743842365,
+                        0.26108374384236455,
+                        0.24630541871921183,
+                        0.19950738916256158,
+                        0.19950738916256158,
+                        0.19704433497536947,
+                        0.19704433497536947,
+                        0.1354679802955665,
+                        0.06896551724137931,
+                        0.06896551724137931,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                      ]
+                    }
+                  }
+                ],
+                "colsIndex": {
+                  "dimensions": [
+                    {
+                      "size": 4,
+                      "values": {
+                        "strings": {
+                          "items": [
+                            "id",
+                            "sector",
+                            "degree",
+                            "betweenness"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "rowsIndex": {
+                  "dimensions": [
+                    {
+                      "size": 30
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "results": {}
+    },
+    {
+      "id": 25,
+      "inputs": {
+        "items": [
+          {
+            "value": {
+              "dataframe": {
+                "arrays": [
+                  {
+                    "strings": {
+                      "items": [
+                        "BNK1",
+                        "NRG2",
+                        "NRG3",
+                        "NRG4",
+                        "TEC1",
+                        "TEC3",
+                        "HLT2",
+                        "HLT3",
+                        "HLT4",
+                        "UTL2",
+                        "GLD1",
+                        "GLD2",
+                        "BNK1",
+                        "BNK2",
+                        "BNK2",
+                        "BNK3",
+                        "BNK4",
+                        "NRG1",
+                        "NRG1",
+                        "TEC1",
+                        "TEC2",
+                        "TEC3",
+                        "HLT1",
+                        "GLD1",
+                        "UTL1",
+                        "UTL2",
+                        "UTL4",
+                        "GLD3",
+                        "GLD4",
+                        "BNK1",
+                        "BNK1",
+                        "BNK1",
+                        "BNK2",
+                        "BNK3",
+                        "BNK4",
+                        "NRG1",
+                        "NRG1",
+                        "GLD4",
+                        "HLT4",
+                        "TEC2",
+                        "TEC4",
+                        "HLT1",
+                        "UTL3",
+                        "UTL3",
+                        "GLD1",
+                        "GLD1"
+                      ]
+                    }
+                  },
+                  {
+                    "strings": {
+                      "items": [
+                        "BNK4",
+                        "NRG4",
+                        "NRG4",
+                        "NRG5",
+                        "TEC4",
+                        "TEC4",
+                        "HLT4",
+                        "HLT4",
+                        "HLT5",
+                        "UTL3",
+                        "GLD5",
+                        "GLD3",
+                        "BNK3",
+                        "BNK3",
+                        "TEC4",
+                        "HLT1",
+                        "BNK5",
+                        "NRG3",
+                        "TEC4",
+                        "TEC2",
+                        "UTL4",
+                        "TEC5",
+                        "HLT3",
+                        "HLT2",
+                        "UTL2",
+                        "UTL4",
+                        "UTL5",
+                        "GLD4",
+                        "GLD5",
+                        "BNK5",
+                        "BNK2",
+                        "TEC1",
+                        "NRG1",
+                        "BNK4",
+                        "UTL1",
+                        "NRG4",
+                        "UTL3",
+                        "NRG1",
+                        "TEC1",
+                        "TEC3",
+                        "TEC5",
+                        "HLT4",
+                        "UTL4",
+                        "UTL5",
+                        "GLD3",
+                        "GLD4"
+                      ]
+                    }
+                  },
+                  {
+                    "strings": {
+                      "items": [
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no"
+                      ]
+                    }
+                  },
+                  {
+                    "strings": {
+                      "items": [
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "no",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes",
+                        "yes"
+                      ]
+                    }
+                  }
+                ],
+                "colsIndex": {
+                  "dimensions": [
+                    {
+                      "size": 4,
+                      "values": {
+                        "strings": {
+                          "items": [
+                            "start",
+                            "end",
+                            "in the first",
+                            "in the second"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "rowsIndex": {
+                  "dimensions": [
+                    {
+                      "size": 46
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "results": {}
+    },
+    {
+      "id": 27,
+      "inputs": {
+        "items": [
+          {
+            "value": {
+              "series": {
+                "index": {
+                  "dimensions": [
+                    {
+                      "name": "timestamp",
+                      "size": 463,
+                      "values": {
+                        "timestamps": {
+                          "items": [
+                            "2024-03-25T00:00:00Z",
+                            "2024-03-26T00:00:00Z",
+                            "2024-03-27T00:00:00Z",
+                            "2024-03-28T00:00:00Z",
+                            "2024-03-29T00:00:00Z",
+                            "2024-04-01T00:00:00Z",
+                            "2024-04-02T00:00:00Z",
+                            "2024-04-03T00:00:00Z",
+                            "2024-04-04T00:00:00Z",
+                            "2024-04-05T00:00:00Z",
+                            "2024-04-08T00:00:00Z",
+                            "2024-04-09T00:00:00Z",
+                            "2024-04-10T00:00:00Z",
+                            "2024-04-11T00:00:00Z",
+                            "2024-04-12T00:00:00Z",
+                            "2024-04-15T00:00:00Z",
+                            "2024-04-16T00:00:00Z",
+                            "2024-04-17T00:00:00Z",
+                            "2024-04-18T00:00:00Z",
+                            "2024-04-19T00:00:00Z",
+                            "2024-04-22T00:00:00Z",
+                            "2024-04-23T00:00:00Z",
+                            "2024-04-24T00:00:00Z",
+                            "2024-04-25T00:00:00Z",
+                            "2024-04-26T00:00:00Z",
+                            "2024-04-29T00:00:00Z",
+                            "2024-04-30T00:00:00Z",
+                            "2024-05-01T00:00:00Z",
+                            "2024-05-02T00:00:00Z",
+                            "2024-05-03T00:00:00Z",
+                            "2024-05-06T00:00:00Z",
+                            "2024-05-07T00:00:00Z",
+                            "2024-05-08T00:00:00Z",
+                            "2024-05-09T00:00:00Z",
+                            "2024-05-10T00:00:00Z",
+                            "2024-05-13T00:00:00Z",
+                            "2024-05-14T00:00:00Z",
+                            "2024-05-15T00:00:00Z",
+                            "2024-05-16T00:00:00Z",
+                            "2024-05-17T00:00:00Z",
+                            "2024-05-20T00:00:00Z",
+                            "2024-05-21T00:00:00Z",
+                            "2024-05-22T00:00:00Z",
+                            "2024-05-23T00:00:00Z",
+                            "2024-05-24T00:00:00Z",
+                            "2024-05-27T00:00:00Z",
+                            "2024-05-28T00:00:00Z",
+                            "2024-05-29T00:00:00Z",
+                            "2024-05-30T00:00:00Z",
+                            "2024-05-31T00:00:00Z",
+                            "2024-06-03T00:00:00Z",
+                            "2024-06-04T00:00:00Z",
+                            "2024-06-05T00:00:00Z",
+                            "2024-06-06T00:00:00Z",
+                            "2024-06-07T00:00:00Z",
+                            "2024-06-10T00:00:00Z",
+                            "2024-06-11T00:00:00Z",
+                            "2024-06-12T00:00:00Z",
+                            "2024-06-13T00:00:00Z",
+                            "2024-06-14T00:00:00Z",
+                            "2024-06-17T00:00:00Z",
+                            "2024-06-18T00:00:00Z",
+                            "2024-06-19T00:00:00Z",
+                            "2024-06-20T00:00:00Z",
+                            "2024-06-21T00:00:00Z",
+                            "2024-06-24T00:00:00Z",
+                            "2024-06-25T00:00:00Z",
+                            "2024-06-26T00:00:00Z",
+                            "2024-06-27T00:00:00Z",
+                            "2024-06-28T00:00:00Z",
+                            "2024-07-01T00:00:00Z",
+                            "2024-07-02T00:00:00Z",
+                            "2024-07-03T00:00:00Z",
+                            "2024-07-04T00:00:00Z",
+                            "2024-07-05T00:00:00Z",
+                            "2024-07-08T00:00:00Z",
+                            "2024-07-09T00:00:00Z",
+                            "2024-07-10T00:00:00Z",
+                            "2024-07-11T00:00:00Z",
+                            "2024-07-12T00:00:00Z",
+                            "2024-07-15T00:00:00Z",
+                            "2024-07-16T00:00:00Z",
+                            "2024-07-17T00:00:00Z",
+                            "2024-07-18T00:00:00Z",
+                            "2024-07-19T00:00:00Z",
+                            "2024-07-22T00:00:00Z",
+                            "2024-07-23T00:00:00Z",
+                            "2024-07-24T00:00:00Z",
+                            "2024-07-25T00:00:00Z",
+                            "2024-07-26T00:00:00Z",
+                            "2024-07-29T00:00:00Z",
+                            "2024-07-30T00:00:00Z",
+                            "2024-07-31T00:00:00Z",
+                            "2024-08-01T00:00:00Z",
+                            "2024-08-02T00:00:00Z",
+                            "2024-08-05T00:00:00Z",
+                            "2024-08-06T00:00:00Z",
+                            "2024-08-07T00:00:00Z",
+                            "2024-08-08T00:00:00Z",
+                            "2024-08-09T00:00:00Z",
+                            "2024-08-12T00:00:00Z",
+                            "2024-08-13T00:00:00Z",
+                            "2024-08-14T00:00:00Z",
+                            "2024-08-15T00:00:00Z",
+                            "2024-08-16T00:00:00Z",
+                            "2024-08-19T00:00:00Z",
+                            "2024-08-20T00:00:00Z",
+                            "2024-08-21T00:00:00Z",
+                            "2024-08-22T00:00:00Z",
+                            "2024-08-23T00:00:00Z",
+                            "2024-08-26T00:00:00Z",
+                            "2024-08-27T00:00:00Z",
+                            "2024-08-28T00:00:00Z",
+                            "2024-08-29T00:00:00Z",
+                            "2024-08-30T00:00:00Z",
+                            "2024-09-02T00:00:00Z",
+                            "2024-09-03T00:00:00Z",
+                            "2024-09-04T00:00:00Z",
+                            "2024-09-05T00:00:00Z",
+                            "2024-09-06T00:00:00Z",
+                            "2024-09-09T00:00:00Z",
+                            "2024-09-10T00:00:00Z",
+                            "2024-09-11T00:00:00Z",
+                            "2024-09-12T00:00:00Z",
+                            "2024-09-13T00:00:00Z",
+                            "2024-09-16T00:00:00Z",
+                            "2024-09-17T00:00:00Z",
+                            "2024-09-18T00:00:00Z",
+                            "2024-09-19T00:00:00Z",
+                            "2024-09-20T00:00:00Z",
+                            "2024-09-23T00:00:00Z",
+                            "2024-09-24T00:00:00Z",
+                            "2024-09-25T00:00:00Z",
+                            "2024-09-26T00:00:00Z",
+                            "2024-09-27T00:00:00Z",
+                            "2024-09-30T00:00:00Z",
+                            "2024-10-01T00:00:00Z",
+                            "2024-10-02T00:00:00Z",
+                            "2024-10-03T00:00:00Z",
+                            "2024-10-04T00:00:00Z",
+                            "2024-10-07T00:00:00Z",
+                            "2024-10-08T00:00:00Z",
+                            "2024-10-09T00:00:00Z",
+                            "2024-10-10T00:00:00Z",
+                            "2024-10-11T00:00:00Z",
+                            "2024-10-14T00:00:00Z",
+                            "2024-10-15T00:00:00Z",
+                            "2024-10-16T00:00:00Z",
+                            "2024-10-17T00:00:00Z",
+                            "2024-10-18T00:00:00Z",
+                            "2024-10-21T00:00:00Z",
+                            "2024-10-22T00:00:00Z",
+                            "2024-10-23T00:00:00Z",
+                            "2024-10-24T00:00:00Z",
+                            "2024-10-25T00:00:00Z",
+                            "2024-10-28T00:00:00Z",
+                            "2024-10-29T00:00:00Z",
+                            "2024-10-30T00:00:00Z",
+                            "2024-10-31T00:00:00Z",
+                            "2024-11-01T00:00:00Z",
+                            "2024-11-04T00:00:00Z",
+                            "2024-11-05T00:00:00Z",
+                            "2024-11-06T00:00:00Z",
+                            "2024-11-07T00:00:00Z",
+                            "2024-11-08T00:00:00Z",
+                            "2024-11-11T00:00:00Z",
+                            "2024-11-12T00:00:00Z",
+                            "2024-11-13T00:00:00Z",
+                            "2024-11-14T00:00:00Z",
+                            "2024-11-15T00:00:00Z",
+                            "2024-11-18T00:00:00Z",
+                            "2024-11-19T00:00:00Z",
+                            "2024-11-20T00:00:00Z",
+                            "2024-11-21T00:00:00Z",
+                            "2024-11-22T00:00:00Z",
+                            "2024-11-25T00:00:00Z",
+                            "2024-11-26T00:00:00Z",
+                            "2024-11-27T00:00:00Z",
+                            "2024-11-28T00:00:00Z",
+                            "2024-11-29T00:00:00Z",
+                            "2024-12-02T00:00:00Z",
+                            "2024-12-03T00:00:00Z",
+                            "2024-12-04T00:00:00Z",
+                            "2024-12-05T00:00:00Z",
+                            "2024-12-06T00:00:00Z",
+                            "2024-12-09T00:00:00Z",
+                            "2024-12-10T00:00:00Z",
+                            "2024-12-11T00:00:00Z",
+                            "2024-12-12T00:00:00Z",
+                            "2024-12-13T00:00:00Z",
+                            "2024-12-16T00:00:00Z",
+                            "2024-12-17T00:00:00Z",
+                            "2024-12-18T00:00:00Z",
+                            "2024-12-19T00:00:00Z",
+                            "2024-12-20T00:00:00Z",
+                            "2024-12-23T00:00:00Z",
+                            "2024-12-24T00:00:00Z",
+                            "2024-12-25T00:00:00Z",
+                            "2024-12-26T00:00:00Z",
+                            "2024-12-27T00:00:00Z",
+                            "2024-12-30T00:00:00Z",
+                            "2024-12-31T00:00:00Z",
+                            "2025-01-01T00:00:00Z",
+                            "2025-01-02T00:00:00Z",
+                            "2025-01-03T00:00:00Z",
+                            "2025-01-06T00:00:00Z",
+                            "2025-01-07T00:00:00Z",
+                            "2025-01-08T00:00:00Z",
+                            "2025-01-09T00:00:00Z",
+                            "2025-01-10T00:00:00Z",
+                            "2025-01-13T00:00:00Z",
+                            "2025-01-14T00:00:00Z",
+                            "2025-01-15T00:00:00Z",
+                            "2025-01-16T00:00:00Z",
+                            "2025-01-17T00:00:00Z",
+                            "2025-01-20T00:00:00Z",
+                            "2025-01-21T00:00:00Z",
+                            "2025-01-22T00:00:00Z",
+                            "2025-01-23T00:00:00Z",
+                            "2025-01-24T00:00:00Z",
+                            "2025-01-27T00:00:00Z",
+                            "2025-01-28T00:00:00Z",
+                            "2025-01-29T00:00:00Z",
+                            "2025-01-30T00:00:00Z",
+                            "2025-01-31T00:00:00Z",
+                            "2025-02-03T00:00:00Z",
+                            "2025-02-04T00:00:00Z",
+                            "2025-02-05T00:00:00Z",
+                            "2025-02-06T00:00:00Z",
+                            "2025-02-07T00:00:00Z",
+                            "2025-02-10T00:00:00Z",
+                            "2025-02-11T00:00:00Z",
+                            "2025-02-12T00:00:00Z",
+                            "2025-02-13T00:00:00Z",
+                            "2025-02-14T00:00:00Z",
+                            "2025-02-17T00:00:00Z",
+                            "2025-02-18T00:00:00Z",
+                            "2025-02-19T00:00:00Z",
+                            "2025-02-20T00:00:00Z",
+                            "2025-02-21T00:00:00Z",
+                            "2025-02-24T00:00:00Z",
+                            "2025-02-25T00:00:00Z",
+                            "2025-02-26T00:00:00Z",
+                            "2025-02-27T00:00:00Z",
+                            "2025-02-28T00:00:00Z",
+                            "2025-03-03T00:00:00Z",
+                            "2025-03-04T00:00:00Z",
+                            "2025-03-05T00:00:00Z",
+                            "2025-03-06T00:00:00Z",
+                            "2025-03-07T00:00:00Z",
+                            "2025-03-10T00:00:00Z",
+                            "2025-03-11T00:00:00Z",
+                            "2025-03-12T00:00:00Z",
+                            "2025-03-13T00:00:00Z",
+                            "2025-03-14T00:00:00Z",
+                            "2025-03-17T00:00:00Z",
+                            "2025-03-18T00:00:00Z",
+                            "2025-03-19T00:00:00Z",
+                            "2025-03-20T00:00:00Z",
+                            "2025-03-21T00:00:00Z",
+                            "2025-03-24T00:00:00Z",
+                            "2025-03-25T00:00:00Z",
+                            "2025-03-26T00:00:00Z",
+                            "2025-03-27T00:00:00Z",
+                            "2025-03-28T00:00:00Z",
+                            "2025-03-31T00:00:00Z",
+                            "2025-04-01T00:00:00Z",
+                            "2025-04-02T00:00:00Z",
+                            "2025-04-03T00:00:00Z",
+                            "2025-04-04T00:00:00Z",
+                            "2025-04-07T00:00:00Z",
+                            "2025-04-08T00:00:00Z",
+                            "2025-04-09T00:00:00Z",
+                            "2025-04-10T00:00:00Z",
+                            "2025-04-11T00:00:00Z",
+                            "2025-04-14T00:00:00Z",
+                            "2025-04-15T00:00:00Z",
+                            "2025-04-16T00:00:00Z",
+                            "2025-04-17T00:00:00Z",
+                            "2025-04-18T00:00:00Z",
+                            "2025-04-21T00:00:00Z",
+                            "2025-04-22T00:00:00Z",
+                            "2025-04-23T00:00:00Z",
+                            "2025-04-24T00:00:00Z",
+                            "2025-04-25T00:00:00Z",
+                            "2025-04-28T00:00:00Z",
+                            "2025-04-29T00:00:00Z",
+                            "2025-04-30T00:00:00Z",
+                            "2025-05-01T00:00:00Z",
+                            "2025-05-02T00:00:00Z",
+                            "2025-05-05T00:00:00Z",
+                            "2025-05-06T00:00:00Z",
+                            "2025-05-07T00:00:00Z",
+                            "2025-05-08T00:00:00Z",
+                            "2025-05-09T00:00:00Z",
+                            "2025-05-12T00:00:00Z",
+                            "2025-05-13T00:00:00Z",
+                            "2025-05-14T00:00:00Z",
+                            "2025-05-15T00:00:00Z",
+                            "2025-05-16T00:00:00Z",
+                            "2025-05-19T00:00:00Z",
+                            "2025-05-20T00:00:00Z",
+                            "2025-05-21T00:00:00Z",
+                            "2025-05-22T00:00:00Z",
+                            "2025-05-23T00:00:00Z",
+                            "2025-05-26T00:00:00Z",
+                            "2025-05-27T00:00:00Z",
+                            "2025-05-28T00:00:00Z",
+                            "2025-05-29T00:00:00Z",
+                            "2025-05-30T00:00:00Z",
+                            "2025-06-02T00:00:00Z",
+                            "2025-06-03T00:00:00Z",
+                            "2025-06-04T00:00:00Z",
+                            "2025-06-05T00:00:00Z",
+                            "2025-06-06T00:00:00Z",
+                            "2025-06-09T00:00:00Z",
+                            "2025-06-10T00:00:00Z",
+                            "2025-06-11T00:00:00Z",
+                            "2025-06-12T00:00:00Z",
+                            "2025-06-13T00:00:00Z",
+                            "2025-06-16T00:00:00Z",
+                            "2025-06-17T00:00:00Z",
+                            "2025-06-18T00:00:00Z",
+                            "2025-06-19T00:00:00Z",
+                            "2025-06-20T00:00:00Z",
+                            "2025-06-23T00:00:00Z",
+                            "2025-06-24T00:00:00Z",
+                            "2025-06-25T00:00:00Z",
+                            "2025-06-26T00:00:00Z",
+                            "2025-06-27T00:00:00Z",
+                            "2025-06-30T00:00:00Z",
+                            "2025-07-01T00:00:00Z",
+                            "2025-07-02T00:00:00Z",
+                            "2025-07-03T00:00:00Z",
+                            "2025-07-04T00:00:00Z",
+                            "2025-07-07T00:00:00Z",
+                            "2025-07-08T00:00:00Z",
+                            "2025-07-09T00:00:00Z",
+                            "2025-07-10T00:00:00Z",
+                            "2025-07-11T00:00:00Z",
+                            "2025-07-14T00:00:00Z",
+                            "2025-07-15T00:00:00Z",
+                            "2025-07-16T00:00:00Z",
+                            "2025-07-17T00:00:00Z",
+                            "2025-07-18T00:00:00Z",
+                            "2025-07-21T00:00:00Z",
+                            "2025-07-22T00:00:00Z",
+                            "2025-07-23T00:00:00Z",
+                            "2025-07-24T00:00:00Z",
+                            "2025-07-25T00:00:00Z",
+                            "2025-07-28T00:00:00Z",
+                            "2025-07-29T00:00:00Z",
+                            "2025-07-30T00:00:00Z",
+                            "2025-07-31T00:00:00Z",
+                            "2025-08-01T00:00:00Z",
+                            "2025-08-04T00:00:00Z",
+                            "2025-08-05T00:00:00Z",
+                            "2025-08-06T00:00:00Z",
+                            "2025-08-07T00:00:00Z",
+                            "2025-08-08T00:00:00Z",
+                            "2025-08-11T00:00:00Z",
+                            "2025-08-12T00:00:00Z",
+                            "2025-08-13T00:00:00Z",
+                            "2025-08-14T00:00:00Z",
+                            "2025-08-15T00:00:00Z",
+                            "2025-08-18T00:00:00Z",
+                            "2025-08-19T00:00:00Z",
+                            "2025-08-20T00:00:00Z",
+                            "2025-08-21T00:00:00Z",
+                            "2025-08-22T00:00:00Z",
+                            "2025-08-25T00:00:00Z",
+                            "2025-08-26T00:00:00Z",
+                            "2025-08-27T00:00:00Z",
+                            "2025-08-28T00:00:00Z",
+                            "2025-08-29T00:00:00Z",
+                            "2025-09-01T00:00:00Z",
+                            "2025-09-02T00:00:00Z",
+                            "2025-09-03T00:00:00Z",
+                            "2025-09-04T00:00:00Z",
+                            "2025-09-05T00:00:00Z",
+                            "2025-09-08T00:00:00Z",
+                            "2025-09-09T00:00:00Z",
+                            "2025-09-10T00:00:00Z",
+                            "2025-09-11T00:00:00Z",
+                            "2025-09-12T00:00:00Z",
+                            "2025-09-15T00:00:00Z",
+                            "2025-09-16T00:00:00Z",
+                            "2025-09-17T00:00:00Z",
+                            "2025-09-18T00:00:00Z",
+                            "2025-09-19T00:00:00Z",
+                            "2025-09-22T00:00:00Z",
+                            "2025-09-23T00:00:00Z",
+                            "2025-09-24T00:00:00Z",
+                            "2025-09-25T00:00:00Z",
+                            "2025-09-26T00:00:00Z",
+                            "2025-09-29T00:00:00Z",
+                            "2025-09-30T00:00:00Z",
+                            "2025-10-01T00:00:00Z",
+                            "2025-10-02T00:00:00Z",
+                            "2025-10-03T00:00:00Z",
+                            "2025-10-06T00:00:00Z",
+                            "2025-10-07T00:00:00Z",
+                            "2025-10-08T00:00:00Z",
+                            "2025-10-09T00:00:00Z",
+                            "2025-10-10T00:00:00Z",
+                            "2025-10-13T00:00:00Z",
+                            "2025-10-14T00:00:00Z",
+                            "2025-10-15T00:00:00Z",
+                            "2025-10-16T00:00:00Z",
+                            "2025-10-17T00:00:00Z",
+                            "2025-10-20T00:00:00Z",
+                            "2025-10-21T00:00:00Z",
+                            "2025-10-22T00:00:00Z",
+                            "2025-10-23T00:00:00Z",
+                            "2025-10-24T00:00:00Z",
+                            "2025-10-27T00:00:00Z",
+                            "2025-10-28T00:00:00Z",
+                            "2025-10-29T00:00:00Z",
+                            "2025-10-30T00:00:00Z",
+                            "2025-10-31T00:00:00Z",
+                            "2025-11-03T00:00:00Z",
+                            "2025-11-04T00:00:00Z",
+                            "2025-11-05T00:00:00Z",
+                            "2025-11-06T00:00:00Z",
+                            "2025-11-07T00:00:00Z",
+                            "2025-11-10T00:00:00Z",
+                            "2025-11-11T00:00:00Z",
+                            "2025-11-12T00:00:00Z",
+                            "2025-11-13T00:00:00Z",
+                            "2025-11-14T00:00:00Z",
+                            "2025-11-17T00:00:00Z",
+                            "2025-11-18T00:00:00Z",
+                            "2025-11-19T00:00:00Z",
+                            "2025-11-20T00:00:00Z",
+                            "2025-11-21T00:00:00Z",
+                            "2025-11-24T00:00:00Z",
+                            "2025-11-25T00:00:00Z",
+                            "2025-11-26T00:00:00Z",
+                            "2025-11-27T00:00:00Z",
+                            "2025-11-28T00:00:00Z",
+                            "2025-12-01T00:00:00Z",
+                            "2025-12-02T00:00:00Z",
+                            "2025-12-03T00:00:00Z",
+                            "2025-12-04T00:00:00Z",
+                            "2025-12-05T00:00:00Z",
+                            "2025-12-08T00:00:00Z",
+                            "2025-12-09T00:00:00Z",
+                            "2025-12-10T00:00:00Z",
+                            "2025-12-11T00:00:00Z",
+                            "2025-12-12T00:00:00Z",
+                            "2025-12-15T00:00:00Z",
+                            "2025-12-16T00:00:00Z",
+                            "2025-12-17T00:00:00Z",
+                            "2025-12-18T00:00:00Z",
+                            "2025-12-19T00:00:00Z",
+                            "2025-12-22T00:00:00Z",
+                            "2025-12-23T00:00:00Z",
+                            "2025-12-24T00:00:00Z",
+                            "2025-12-25T00:00:00Z",
+                            "2025-12-26T00:00:00Z",
+                            "2025-12-29T00:00:00Z",
+                            "2025-12-30T00:00:00Z",
+                            "2025-12-31T00:00:00Z"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "name": "id",
+                      "size": 1,
+                      "values": {
+                        "strings": {
+                          "items": [
+                            "average correlation"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "values": {
+                  "doubles": {
+                    "items": [
+                      0.2615758915268269,
+                      0.25768718459434153,
+                      0.25068053509541305,
+                      0.2506799076663321,
+                      0.24979506061906756,
+                      0.2493010880427494,
+                      0.24373021072756526,
+                      0.245826014841226,
+                      0.24529032370092455,
+                      0.24332205247122327,
+                      0.22844530028537513,
+                      0.22804435724606603,
+                      0.2290160506276953,
+                      0.23166712581060675,
+                      0.23091284536735396,
+                      0.22928842130888447,
+                      0.2295202203069817,
+                      0.2242889660479419,
+                      0.22384661352634344,
+                      0.22365732800703955,
+                      0.228606719038994,
+                      0.22281765610298393,
+                      0.21837100191600975,
+                      0.2167198146116885,
+                      0.21487021888958313,
+                      0.2348815322779341,
+                      0.23593620706866847,
+                      0.20930163166315702,
+                      0.21399788305891035,
+                      0.21116848985615247,
+                      0.2119814286259825,
+                      0.21388939296011691,
+                      0.214571864176733,
+                      0.21689344190527093,
+                      0.18727542251002327,
+                      0.19038361714705454,
+                      0.19822624679813652,
+                      0.2047988102981952,
+                      0.20185895347268995,
+                      0.19745125252194554,
+                      0.1854002541998199,
+                      0.17991286537624487,
+                      0.17311693589978708,
+                      0.17811372042803497,
+                      0.17823338154477913,
+                      0.18150293588465016,
+                      0.1905125546101093,
+                      0.19306058559262468,
+                      0.19631340024744212,
+                      0.19946820473586915,
+                      0.19879473125153346,
+                      0.19507782631486156,
+                      0.19925655210922605,
+                      0.19315832922533166,
+                      0.19321513956618802,
+                      0.205885302121418,
+                      0.20674372101253166,
+                      0.20178721154451687,
+                      0.19379642836850752,
+                      0.19269776668929792,
+                      0.19194479599269404,
+                      0.19811375640130957,
+                      0.1963166242810466,
+                      0.1965838163455791,
+                      0.19920936957893381,
+                      0.19845416747853234,
+                      0.20150729141396995,
+                      0.1982838868008999,
+                      0.19835932168826603,
+                      0.19968903363211465,
+                      0.19310713805399388,
+                      0.194638404992694,
+                      0.19149985165685662,
+                      0.19829401324426793,
+                      0.20202972094398197,
+                      0.2029083110456272,
+                      0.20361886214942296,
+                      0.2073508992148238,
+                      0.20110243596014865,
+                      0.20364095551141106,
+                      0.20027203327781345,
+                      0.19944885309483817,
+                      0.19797531678297925,
+                      0.2007148889710564,
+                      0.20102816223130718,
+                      0.18253512105079323,
+                      0.18044085444635777,
+                      0.1815129511854424,
+                      0.19492821990709577,
+                      0.19804194926363475,
+                      0.20056830948323598,
+                      0.19745106705933949,
+                      0.19877497373115458,
+                      0.2012617692319181,
+                      0.19945285712062952,
+                      0.1973294793766554,
+                      0.19687558709329547,
+                      0.19000580237621773,
+                      0.1894171317456619,
+                      0.18682862274434336,
+                      0.20446174357190552,
+                      0.21016339679608934,
+                      0.2057744595408409,
+                      0.196686155700414,
+                      0.1985011117854781,
+                      0.1900337756301512,
+                      0.17447602085580588,
+                      0.18140869898328088,
+                      0.1807672114145399,
+                      0.18077653352552278,
+                      0.18038788959436888,
+                      0.18172123848737715,
+                      0.17545658100704342,
+                      0.17515967205563268,
+                      0.17984656119403877,
+                      0.16587027388464862,
+                      0.16438936452420047,
+                      0.16181751111327472,
+                      0.16637368679121833,
+                      0.1724352118052997,
+                      0.1727840295264768,
+                      0.17050409557234927,
+                      0.18002490139684202,
+                      0.17868084072333718,
+                      0.17819482435388218,
+                      0.1851342981772545,
+                      0.1861229744754235,
+                      0.1858907828398993,
+                      0.18544308147521207,
+                      0.18522466116743813,
+                      0.18715188167468796,
+                      0.18894642822533436,
+                      0.1900475849756493,
+                      0.1827701312375936,
+                      0.18482019428035681,
+                      0.18519670705691954,
+                      0.1833617715261756,
+                      0.18407733871140458,
+                      0.18818713194382647,
+                      0.1873918172605528,
+                      0.18563069693507245,
+                      0.184473564830006,
+                      0.18914655572430678,
+                      0.18842592919411105,
+                      0.18623260961739665,
+                      0.18588507596440443,
+                      0.19065427417152503,
+                      0.1879119322441992,
+                      0.17185350287123888,
+                      0.16952084796137784,
+                      0.1757525536960275,
+                      0.17664395866611265,
+                      0.1771016784770194,
+                      0.173099990703565,
+                      0.16981229610766355,
+                      0.1676253064828596,
+                      0.16855766526172755,
+                      0.16752533420023427,
+                      0.17588576988378765,
+                      0.18127059163234224,
+                      0.16367678865275984,
+                      0.15248908870666547,
+                      0.15285758293153046,
+                      0.1467397117587565,
+                      0.14631788760874945,
+                      0.14592976678172498,
+                      0.14572286238179077,
+                      0.14189153466113907,
+                      0.14061785984134942,
+                      0.14034480847431607,
+                      0.14024833602547365,
+                      0.1315172995216473,
+                      0.13334822080058595,
+                      0.13449393715575703,
+                      0.13175122910247627,
+                      0.12571157368524666,
+                      0.12201059863766296,
+                      0.1407122694125487,
+                      0.13633237048122968,
+                      0.13818238145496142,
+                      0.13951071865722,
+                      0.14066766953291832,
+                      0.13447057602030893,
+                      0.1329684558307722,
+                      0.13653327422532843,
+                      0.1318561476767529,
+                      0.13325055476801856,
+                      0.13005087260643966,
+                      0.14284692916227346,
+                      0.14308367699025562,
+                      0.15535080715900482,
+                      0.15506379458253206,
+                      0.1509228770674078,
+                      0.15007134051900786,
+                      0.1531433362477917,
+                      0.1521908871480747,
+                      0.1529821202831198,
+                      0.16406626097907148,
+                      0.1617981745760268,
+                      0.1626956381830801,
+                      0.16643252981805978,
+                      0.1659975491742759,
+                      0.16502328434589114,
+                      0.1654937279670888,
+                      0.18018561181445364,
+                      0.18030256298280523,
+                      0.1760832144776495,
+                      0.185642585023194,
+                      0.182036431435309,
+                      0.18399448586145023,
+                      0.18740830031630953,
+                      0.1887902919038881,
+                      0.18670838654941616,
+                      0.1902945734713151,
+                      0.1917495535854308,
+                      0.19909818897289788,
+                      0.1920240385426411,
+                      0.19448732188256995,
+                      0.1886537876752488,
+                      0.18697427177125892,
+                      0.188479847890904,
+                      0.19069597813660807,
+                      0.197423399571683,
+                      0.20035523720348047,
+                      0.19847154661054564,
+                      0.20052089074634627,
+                      0.19961034289012203,
+                      0.19828225870675373,
+                      0.19886771995045685,
+                      0.19682076937631623,
+                      0.20680368881155536,
+                      0.20260990726503833,
+                      0.2025963563345332,
+                      0.20276966743214372,
+                      0.20180874964215967,
+                      0.20255363088668615,
+                      0.20232419737814608,
+                      0.1898612897465728,
+                      0.19729076629808623,
+                      0.1865049682084303,
+                      0.1893004486006396,
+                      0.189184379171243,
+                      0.19705721766182818,
+                      0.19881785962794565,
+                      0.19361520913017033,
+                      0.27622236622080876,
+                      0.2837311447653892,
+                      0.28606081734332345,
+                      0.2886723846042169,
+                      0.31509815031565985,
+                      0.3364967875205814,
+                      0.33761571427313103,
+                      0.35680018248365364,
+                      0.35588092813182365,
+                      0.3632055581772982,
+                      0.3670710448507407,
+                      0.3887917364348244,
+                      0.4092936316314233,
+                      0.41760889374081966,
+                      0.4165891940370889,
+                      0.4148030046324058,
+                      0.42154360950914765,
+                      0.4257298191167217,
+                      0.4255207014812362,
+                      0.42336523487864364,
+                      0.429385744950846,
+                      0.44584967391130376,
+                      0.44119115268213543,
+                      0.4537872811346974,
+                      0.4518755438357768,
+                      0.4510891993479397,
+                      0.4494962226895217,
+                      0.45304238370004285,
+                      0.4510426453240406,
+                      0.4559083668556292,
+                      0.46367441145767685,
+                      0.4642695941614416,
+                      0.4828734795612013,
+                      0.4856144108044441,
+                      0.4846547416435945,
+                      0.48726274958744553,
+                      0.4878980259116366,
+                      0.48574472898722726,
+                      0.48926250456031606,
+                      0.4924763897642239,
+                      0.4950608595736131,
+                      0.498149526089855,
+                      0.5072427461226598,
+                      0.5104107931716528,
+                      0.5092108931854262,
+                      0.5314806669149674,
+                      0.5333623692968161,
+                      0.5340676969698328,
+                      0.5348374726677521,
+                      0.5388200287291869,
+                      0.5380441974014165,
+                      0.5373487693643225,
+                      0.54188562619463,
+                      0.5400119955937919,
+                      0.5453699643338286,
+                      0.5419191620570193,
+                      0.540179368713426,
+                      0.5462630415042091,
+                      0.5454140118238026,
+                      0.5615402487800175,
+                      0.5549645360512121,
+                      0.5581450110956626,
+                      0.5565772119561797,
+                      0.5515304824235361,
+                      0.5594777664614612,
+                      0.5539882916736528,
+                      0.553590315768356,
+                      0.5645072277547861,
+                      0.5657169865495453,
+                      0.5757447508143362,
+                      0.5752214073329412,
+                      0.5690578504184817,
+                      0.584660867021821,
+                      0.583031934102391,
+                      0.5839669343854275,
+                      0.5850405549106529,
+                      0.5800064204656492,
+                      0.5789145586196983,
+                      0.5818903196335087,
+                      0.5800952174298349,
+                      0.5751439564750576,
+                      0.5609227595101006,
+                      0.5686705502638261,
+                      0.565664992569771,
+                      0.5702163082042754,
+                      0.573711151398468,
+                      0.5732947841222469,
+                      0.5746116865884571,
+                      0.576637912917216,
+                      0.5782188564749088,
+                      0.5748896676336471,
+                      0.5743773952508471,
+                      0.5598875152708115,
+                      0.5630792247909925,
+                      0.563876184562225,
+                      0.5603969772770667,
+                      0.5609185856418797,
+                      0.5615550806505992,
+                      0.5583108937679646,
+                      0.5560886540766404,
+                      0.5504587132971358,
+                      0.5543554367385334,
+                      0.5470201369888981,
+                      0.5475846803112853,
+                      0.5488030157562998,
+                      0.5275137452593434,
+                      0.5282879075756941,
+                      0.5309556171487975,
+                      0.5313684981049839,
+                      0.5268621650114228,
+                      0.5323574791277542,
+                      0.5356784491502438,
+                      0.5346299210773983,
+                      0.5327749596821341,
+                      0.5301646607544048,
+                      0.5302427373314811,
+                      0.530210295663153,
+                      0.5236336509830063,
+                      0.523248919137313,
+                      0.4999056176800551,
+                      0.48932071976482777,
+                      0.4875568292395585,
+                      0.4883590107850572,
+                      0.4876840080843971,
+                      0.4736799156138413,
+                      0.46106538203002445,
+                      0.4613048346123983,
+                      0.4133272027234383,
+                      0.41172385816702595,
+                      0.3908686710721102,
+                      0.3836553974571208,
+                      0.3812435427965379,
+                      0.28778958378271063,
+                      0.2822447170823398,
+                      0.28243203347861934,
+                      0.25298427109964816,
+                      0.25408547110965135,
+                      0.2529851514784039,
+                      0.255870898914063,
+                      0.2514116972244638,
+                      0.2410152413426527,
+                      0.24241064167558984,
+                      0.20762406161925873,
+                      0.20742987175998784,
+                      0.1800990532477631,
+                      0.16729495238969525,
+                      0.16651729378109398,
+                      0.15987706768938725,
+                      0.1581742569500645,
+                      0.15346477192603983,
+                      0.1609720796172454,
+                      0.15244851679837773,
+                      0.14982416231748674,
+                      0.13830114138433447,
+                      0.14046397159601082,
+                      0.15123875038145412,
+                      0.15431446552520092,
+                      0.15698516918932756,
+                      0.16183329643045213,
+                      0.1626124953323138,
+                      0.16045696277108126,
+                      0.15741621182208007,
+                      0.1583087308829566,
+                      0.1661030389949926,
+                      0.15460269181873995,
+                      0.16282596026035445,
+                      0.16464591152077152,
+                      0.16522002584349138,
+                      0.16582300817469336,
+                      0.17143983234608215,
+                      0.1669472486881922,
+                      0.16277283333411177,
+                      0.16651057881037065,
+                      0.17307380876010175,
+                      0.1726550804226903,
+                      0.16964920020740848,
+                      0.16865910880711507,
+                      0.15825772501980553,
+                      0.16031048841462797,
+                      0.16003046912231883,
+                      0.15631745122958135,
+                      0.16362344573440324,
+                      0.1623787799553814,
+                      0.16438534805270907,
+                      0.16371061697723804,
+                      0.1650539475987233,
+                      0.16548236323390042,
+                      0.1641544120510216,
+                      0.16628360939228445,
+                      0.1625281061987759,
+                      0.16224419506387386,
+                      0.16427356097389764,
+                      0.1638270166530137,
+                      0.1672026707519405,
+                      0.16573525185267068,
+                      0.17217889472438133,
+                      0.1691777408130821,
+                      0.1682722385800123,
+                      0.16550308432527314,
+                      0.16516274248106455,
+                      0.16648842078928147,
+                      0.16656923104505617,
+                      0.1752620214638989,
+                      0.17454959777920112,
+                      0.16671459964170754,
+                      0.16621442054471589,
+                      0.17222174054688744,
+                      0.17573015535005487,
+                      0.17522913802169943,
+                      0.18296236172978836,
+                      0.1847752049986991,
+                      0.18621667696842714,
+                      0.1909934907902758,
+                      0.19003963491775852,
+                      0.18883903275095432,
+                      0.17856831813113136,
+                      0.18128332313108003,
+                      0.17381053966074994
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "results": {}
+    }
+  ]
+}

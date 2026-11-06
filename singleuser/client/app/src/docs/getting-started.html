@@ -1,0 +1,58 @@
+<h1>Getting started</h1>
+<p>
+  A dagboard is a dashboard built from bricks: Input Bricks feed Python or R Logic Bricks, whose results show in Viz
+  Bricks, and it recomputes as you change its inputs. dagboard.ai runs it in your browser: there's no account to
+  create, and what you make is kept in your browser (<a href="storage.html">Where your work is kept</a>).
+</p>
+
+<h2>Open the app</h2>
+<p>
+  <a href="/">Open the app</a> at %APP_HOST%. While you have no dagboard of your own, it opens on the welcome
+  page: a prompt to describe what you want to see, ways to start from a notebook, a Python app or a spreadsheet,
+  or from scratch, and the samples under Or open a sample. Once you have a dagboard, the home lists your
+  dagboards under the prompt. The sidebar has Make, Search and Samples, and Learn more, with these docs.
+</p>
+
+<h2>Open a sample</h2>
+<p>
+  Pick a sample on the welcome page, or on the <a href="/samples">Samples</a> page, which the sidebar's Samples
+  opens. It opens with the results it was saved with, while Python starts in the background. Change one of its
+  inputs, and it computes again in your browser. It is then yours to change: Edit, in the dagboard's toolbar,
+  makes it editable, and Graph shows how its bricks are wired.
+</p>
+
+<h2>Make your own dagboard</h2>
+<ol>
+  <li>
+    Choose <a href="app:make">Make</a>, in the sidebar, then Dagboard, and Start blank with nothing described.
+    It opens empty, ready to edit.
+  </li>
+  <li>Its <strong>+</strong> adds an Input Brick, a Logic Brick, a Link Brick or a Viz Brick, such as a chart.</li>
+  <li>
+    Wire them together in the graph, which Graph shows above the dagboard: the Input Brick into the Logic Brick,
+    and the Logic Brick into the chart.
+  </li>
+  <li>Save keeps it.</li>
+</ol>
+<p><a href="dagboards.html">Dagboards</a> says more about each step.</p>
+
+<h2>Write a Logic Brick</h2>
+<p>
+  Choose Make, then Logic Brick, write a Python or R function named <code>handle</code>, and save it. Then try it
+  with sample inputs, and add it to a dagboard. <a href="bricks.html">Logic Bricks</a> shows how.
+</p>
+
+<h2>Ask the assistant</h2>
+<p>
+  With your own API key from Anthropic, OpenAI, Google or xAI, the assistant can build a dagboard or a Logic Brick from what you describe,
+  and turn a notebook, a Python app or a spreadsheet into a dagboard
+  (<a href="convert.html">Converting code and spreadsheets</a>). <a href="assistant.html">The assistant and your
+  key</a> says where the key is kept and where it goes.
+</p>
+
+<h2>Keep a copy</h2>
+<p>
+  Your work is kept only in this browser, unless you keep it in a folder too, so export it now and then as a
+  bundle, which the app imports in any browser (<a href="bundles.html">Bundles and export</a>). To share a
+  dagboard, share it from a folder or a git repo (<a href="sources.html">Sources and sharing</a>).
+</p>

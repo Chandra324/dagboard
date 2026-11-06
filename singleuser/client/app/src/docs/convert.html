@@ -1,0 +1,91 @@
+<h1>Converting code and spreadsheets</h1>
+<p>
+  Bring the work you already have, and the assistant turns it into a dagboard: Logic Bricks for its logic, Input
+  Bricks for its parameters, and Viz Bricks, such as charts and tables, for its results. You review the dagboard
+  before anything is saved. Converting needs the assistant, linked with your own AI key
+  (<a href="assistant.html">The assistant and your key</a>).
+</p>
+
+<h2>What it takes</h2>
+<ul>
+  <li>
+    <strong>A notebook</strong>, <code>.ipynb</code>, or <strong>a Python module</strong>, <code>.py</code>, with
+    up to 10 data files that its code reads.
+  </li>
+  <li><strong>A project's zip</strong>, with its code and the data files it reads.</li>
+  <li>
+    <strong>A public GitHub repo's URL</strong>, or the URL of a folder in it, whose project the app reads from
+    GitHub. The review names the repo and the commit it read.
+  </li>
+  <li>
+    <strong>An Excel workbook</strong>, <code>.xlsx</code> or <code>.xlsm</code>, which holds its data: each of
+    its tables becomes a data file that the Logic Bricks read.
+  </li>
+  <li>
+    <strong>A CSV file</strong>, which is the data: it becomes a data file, and what you ask of the conversion says
+    what to make of it.
+  </li>
+</ul>
+<p>
+  You can also say what you want of the conversion, such as one region at a time, with a chart of the weekly
+  totals.
+</p>
+
+<h2>Start one</h2>
+<ul>
+  <li>
+    On the welcome page, which the app opens on until you have a dagboard, choose
+    <strong>Upgrade a notebook</strong>, <strong>Port a Python app</strong> or <strong>Upgrade a
+    spreadsheet</strong>, under the prompt.
+  </li>
+  <li>
+    Or add a file to the home's prompt with its <strong>+</strong>, drop one on it, or paste a repo's URL, and
+    choose Go. The conversion then runs in the assistant's panel.
+  </li>
+  <li>
+    Or choose <strong>Convert a notebook or code</strong> under the prompt in <a href="app:make">Make</a>'s
+    dialog.
+  </li>
+</ul>
+<p>
+  Until an AI is linked, the conversion opens on the form that links one, and goes on once you have.
+</p>
+
+<h2>What goes to the AI provider</h2>
+<p>The conversion's form says what it sends, with your key, before you choose Convert:</p>
+<ul>
+  <li>
+    for code, your code, the data files the assistant reads, what you ask and the Logic Bricks' results;
+  </li>
+  <li>
+    for a workbook, its formulas and layout, its inputs, the first 10 rows of each table, what you ask and the
+    first 10 rows of the Logic Bricks' results;
+  </li>
+  <li>
+    for a CSV file, its columns and first 10 rows, what you ask and the first 10 rows of the Logic Bricks'
+    results.
+  </li>
+</ul>
+<p>The rest of a workbook's or a CSV file's data stays in this browser.</p>
+
+<h2>Review and import</h2>
+<ul>
+  <li>
+    While it converts, the assistant reads the code or the workbook, writes Logic Bricks and checks them, and
+    builds the dagboard, all in a draft apart from your workspace. Each step shows as it runs, and
+    <strong>Cancel</strong> stops it.
+  </li>
+  <li>
+    The review then shows a summary, what each part of the code or the workbook became, and how the dagboard's
+    results compare with the outputs the notebook or the values the workbook saved. It names any Python package
+    the app doesn't have.
+  </li>
+  <li>
+    It lists what importing would save. When some of it is already in your workspace, keep yours or replace it,
+    as an import does (<a href="bundles.html">Bundles and export</a>).
+  </li>
+  <li>
+    Nothing is saved until <strong>Import</strong>, which saves the dagboard and opens it. When the assistant made
+    no dagboard, or the conversion failed, <strong>Try again</strong> keeps your files and what you asked.
+  </li>
+</ul>

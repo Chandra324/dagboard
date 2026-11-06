@@ -1,0 +1,31 @@
+/* Both drawers: docked on a wide screen; on a phone a full-height sheet over the page and its
+   header, as wide as leaves a strip of the scrim to tap, which swipes sideways to close */
+.drawer {
+  outline: none;
+}
+
+/* Just under 48em, as NARROW in drawer-store.ts, where Mantine's AppShell docks them */
+@media (max-width: 47.99em) {
+  .drawer {
+    top: 0;
+    height: 100dvh;
+    width: min(calc(100vw - 48px), 400px);
+    z-index: 201;
+    touch-action: pan-y;
+  }
+}
+
+/* Its close button, at its outer top corner */
+.close {
+  position: absolute;
+  top: 12px;
+  z-index: 3;
+}
+
+.close[data-side="left"] {
+  left: 12px;
+}
+
+.close[data-side="right"] {
+  right: 12px;
+}

@@ -1,0 +1,48 @@
+{
+  "$comment": "AI operation: see common/contracts/ai/README.md for the format.",
+  "name": "save_dagboard",
+  "title": "Save a dagboard",
+  "description": "Save a complete dagboard. Use this only when the user clearly asks you to create, copy, update, save or persist a dagboard. resource_id decides where it's saved: a bare name, such as \"prices\", for one of the user's own dagboards, the only place for one that uses their own bricks, or \"<org>/<bucket>/<name>\" for an org's. Pass the complete dagboard JSON. Call validate_dagboard first and save only if it succeeds; save_dagboard validates too and refuses an invalid DAG. Saving to an existing resource ID replaces that dagboard.",
+  "writes": true,
+  "gatewayMethods": [
+    "mq.dag.DagService/Validate",
+    "mq.object_store.SimpleObjectStore/GetMetadata",
+    "mq.object_store.SimpleObjectStore/PutObject"
+  ],
+  "implementation": "Refuse a _private bucket under any org but _root. Validate the dagboard's dag and refuse to save if any node is bad. Then read the dagboard's metadata with GetMetadata {bucket: {objectType: \"mq.dagboard.Dagboard\", org, name: <bucket>}, ref: {objectId}}, and request PutObject {bucket, objectId, object: <the dagboard as an Any>, searchMetadata: <the stored searchMetadata>}, so that a saved dagboard keeps its description, icon and tags; a new dagboard (NOT_FOUND), or one with no searchMetadata, gets {singleValue: {description: \"\", icon: \"tabler:layout-dashboard\"}}. Read resource_id as a dagboard's ref and the function nodes' ids as functions' refs, and return resource_id as the dagboard's ref (Refs in README.md).",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "resource_id": {
+        "type": "string",
+        "description": "The dagboard's name, as people see it: a bare name, such as prices, for one of the user's own, or <org>/<bucket>/<name> for an org's."
+      },
+      "dagboard_json": {
+        "type": "string",
+        "description": "The complete mq.dagboard.Dagboard as protobuf JSON, as the Dagboards instructions describe."
+      }
+    },
+    "required": [
+      "resource_id",
+      "dagboard_json"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "const": "saved"
+      },
+      "resource_id": {
+        "type": "string",
+        "description": "Where the dagboard was saved: its name."
+      }
+    },
+    "required": [
+      "status",
+      "resource_id"
+    ]
+  }
+}

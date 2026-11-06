@@ -1,0 +1,314 @@
+/* The dagboard.ai site's one stylesheet, for its docs, legal pages and gallery: system
+   fonts, the app's colours, light or dark by the system's setting, and no image or font of its own. */
+:root {
+  color-scheme: light dark;
+  --text: #1d2b36;
+  --muted: #5b6b78;
+  --background: #ffffff;
+  --surface: #f4f6f8;
+  --border: #dde3e8;
+  /* The logo's teal, darker for text on white */
+  --accent: #24767a;
+  --accent-text: #ffffff;
+  --placeholder: #fff3bf;
+  /* A card's border on hover, the home's cards' */
+  --card-hover-line: #9cc9cb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e8edf1;
+    --muted: #a4b1bc;
+    --background: #12191f;
+    --surface: #1b242c;
+    --border: #2c3944;
+    --accent: #6ac4c9;
+    --accent-text: #12191f;
+    --placeholder: #5c4a00;
+    --card-hover-line: #2f6f73;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 64rem;
+  padding: 0 1.25rem;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  line-height: 1.55;
+  color: var(--text);
+  background: var(--background);
+}
+
+a {
+  color: var(--accent);
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+
+.site-header,
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem 0;
+}
+
+.site-header nav,
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  align-items: center;
+}
+
+/* On a phone, the header keeps only the logo and Open the app */
+@media (max-width: 40rem) {
+  .site-header nav a:not(.button) {
+    display: none;
+  }
+}
+
+.site-footer {
+  margin-top: 4rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.brand img {
+  display: block;
+  height: 28px;
+  width: auto;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+/* Open the app, and a page's own call to action, such as Your data's Open Settings → Account */
+.site-header .button,
+.button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+/* The gallery's cards, as the home's dagboard cards draw theirs: three a row on a wide screen */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+}
+
+/* The whole card is one link, with a hairline border that tints on hover and a ring on focus */
+.card-link {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.card-link:hover {
+  border-color: var(--card-hover-line);
+}
+
+.card-link:hover h2 {
+  color: var(--accent);
+}
+
+.card-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The picture of its first chart, on a tile of the panels' grey */
+.card-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 8rem;
+  padding: 0.5rem;
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.card-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.card h2 {
+  margin: 0;
+  padding: 0.65rem 0.25rem 0.15rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.card-line {
+  margin: 0;
+  padding: 0.15rem 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* Its category, language and data, in the monospace font of the home's card lines */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  padding: 0 0.25rem 0.5rem;
+  list-style: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+/* A dot between them, at the end of a line where they wrap, which screen readers skip */
+.facts li:not(:last-child)::after {
+  content: '·';
+  content: '·' / '';
+  margin-left: 0.5rem;
+}
+
+.credit {
+  margin: auto 0 0;
+  padding: 0.5rem 0.25rem 0.25rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.prose {
+  max-width: 44rem;
+  padding-top: 1.5rem;
+}
+
+/* A legal page's Termly document, in a frame as tall as most of the window */
+.legal-frame {
+  display: block;
+  width: 100%;
+  height: 75vh;
+  min-height: 30rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: #ffffff;
+}
+
+.legal-link {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* A placeholder that a human fills before the release build, which fails while one is left */
+[data-placeholder] {
+  background: var(--placeholder);
+  outline: 1px dashed var(--muted);
+}
+
+/* The docs: the menu beside the page on a wide screen, above it on a narrow one */
+.docs {
+  display: grid;
+  /* minmax(0, ...), so a long line of code scrolls in its block rather than widening the page */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem 3rem;
+  padding-top: 1.5rem;
+}
+
+@media (min-width: 52rem) {
+  .docs {
+    grid-template-columns: 13rem minmax(0, 44rem);
+  }
+}
+
+.docs .prose {
+  padding-top: 0;
+}
+
+.docs .prose h1 {
+  margin-top: 0;
+}
+
+/* In a row that wraps on a narrow screen, and a column beside the page on a wide one */
+.docs-menu ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  margin: 0;
+  padding: 0 0 1rem;
+  border-bottom: 1px solid var(--border);
+  list-style: none;
+}
+
+@media (min-width: 52rem) {
+  .docs-menu ul {
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0;
+    border-bottom: 0;
+  }
+}
+
+.docs-menu a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.docs-menu a[aria-current='page'] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.prose code {
+  font-size: 0.95em;
+}
+
+.prose pre {
+  overflow-x: auto;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+}
+
+/* A code block takes the focus, so the keyboard can scroll it */
+.prose pre:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.next {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}

@@ -1,0 +1,7 @@
+.root {
+  [class*="MRT_TableBody-module_root-no-rows"] {
+    td {
+      width: 100% !important;
+    }
+  }
+}

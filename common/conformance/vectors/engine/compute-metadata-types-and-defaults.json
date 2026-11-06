@@ -1,0 +1,179 @@
+{
+  "about": "dagger's TestComputeUsesFunctionMetadata: the brick's slot types and defaults win over the node's, and only the node's fixtures count",
+  "tags": [
+    "Q-metadata"
+  ],
+  "method": "mq.dag.DagService/Compute",
+  "bricks": {
+    "f/meta": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "x",
+            "spec": {
+              "dataType": {
+                "scalar": "INT"
+              }
+            }
+          },
+          {
+            "name": "y",
+            "spec": {
+              "dataType": {
+                "scalar": "INT"
+              },
+              "defaultValue": {
+                "scalar": {
+                  "int": "1"
+                }
+              }
+            }
+          },
+          {
+            "name": "z",
+            "spec": {
+              "dataType": {
+                "scalar": "INT"
+              },
+              "defaultValue": {
+                "scalar": {
+                  "int": "10"
+                }
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "",
+            "dataType": {
+              "scalar": "INT"
+            }
+          }
+        ]
+      },
+      "result": {
+        "echo": true
+      }
+    }
+  },
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "function": {
+            "functionId": "f/meta",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "STRING"
+                  },
+                  "fixture": {
+                    "scalar": {
+                      "int": "2"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "y",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  },
+                  "defaultValue": {
+                    "scalar": {
+                      "int": "100"
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": []
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "int": "2"
+                    }
+                  }
+                },
+                {
+                  "name": "y",
+                  "value": {
+                    "scalar": {
+                      "int": "1"
+                    }
+                  }
+                },
+                {
+                  "name": "z",
+                  "value": {
+                    "scalar": {
+                      "int": "10"
+                    }
+                  }
+                }
+              ]
+            },
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "int": "2"
+                    }
+                  }
+                },
+                {
+                  "name": "y",
+                  "value": {
+                    "scalar": {
+                      "int": "1"
+                    }
+                  }
+                },
+                {
+                  "name": "z",
+                  "value": {
+                    "scalar": {
+                      "int": "10"
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

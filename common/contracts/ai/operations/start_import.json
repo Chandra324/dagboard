@@ -1,0 +1,96 @@
+{
+  "$comment": "AI operation of the import_code feature, which only an MCP app that holds the import's files offers: see common/contracts/ai/README.md for the format.",
+  "name": "start_import",
+  "title": "Start an import",
+  "description": "Start importing what the user gives you as a dagboard: a notebook, a Python module or a project as a zip, with the data files it reads, or an Excel workbook, or a CSV file alone. Call it first, once per import. With files null, the app asks the user to pick the files, which costs you nothing and takes a zip or a workbook; pass files only for a short notebook, module or CSV file whose text you hold, such as code or data the user pasted. Its output names the files as the import's other tools read them, gives each data file's path in the workspace's data files, and gives the instructions for importing them, which you follow.",
+  "writes": false,
+  "gatewayMethods": [],
+  "implementation": "No gateway call: the app that runs the import's operations keeps the files for them, in place of the last import's, from the user's pick when files is null, or else from the text given, as UTF-8, once the user confirms that data files go in the workspace. The code file comes first: a .ipynb, .py or .csv file, or a .zip, .xlsx or .xlsm when picked. Then up to 10 data files, none for a workbook or a CSV file, every name unique and without a folder, each file at most 20 MB. The data files go in the workspace's data files under the code file's name without its extension, as <folder>/<name>, replacing any there, as a workbook's or a CSV file's tables do once analyze_sheet reads it. The result names each file with its size and, for a data file, its path, the code file's specialist, and the instructions: import-client, every chat's sections, then the specialist's section and those of the specialists it hands files to, then import. Fail when the user declines, saying so, and for files that break these rules, saying which.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "files": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "description": "null for the user to pick the files in the app. Or the files' text: the code file first, a notebook (.ipynb) or a Python module (.py), then the data files it reads; or a CSV file (.csv) alone.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "The file's name, such as sales.ipynb or prices.csv, without a folder."
+            },
+            "text": {
+              "type": "string",
+              "description": "The file's whole text, exactly as the file holds it: a notebook's JSON, a module's source, or a data file's text."
+            }
+          },
+          "required": [
+            "name",
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "files"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "files": {
+        "type": "array",
+        "description": "The import's files, the code file first, by the names the import's other tools take.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "The file's name."
+            },
+            "bytes": {
+              "type": "integer",
+              "description": "Its size in bytes."
+            },
+            "path": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Where a brick reads it, under the workspace's data/, such as sales_report/sales.csv; null for the code file."
+            }
+          },
+          "required": [
+            "name",
+            "bytes",
+            "path"
+          ]
+        }
+      },
+      "specialist": {
+        "type": "string",
+        "description": "The specialist whose section the instructions give for the code file: notebook, python, spreadsheet or project.",
+        "enum": [
+          "notebook",
+          "python",
+          "spreadsheet",
+          "project"
+        ]
+      },
+      "instructions": {
+        "type": "string",
+        "description": "How to import these files, in Markdown: follow it."
+      }
+    },
+    "required": [
+      "files",
+      "specialist",
+      "instructions"
+    ]
+  }
+}

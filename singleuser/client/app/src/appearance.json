@@ -1,0 +1,682 @@
+[
+  {
+    "label": "Primary Color",
+    "name": "primaryColor",
+    "type": "color",
+    "container": "scalar",
+    "validation": "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})|rgb(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*)|rgba(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(0|0?.d+|1(.0)?)s*)",
+    "defaultValue": "#1F7A7F",
+    "swatchVariant": "multi",
+    "section": "Colors",
+    "template": {
+      "theme.colors.customPrimary": "normalColorPalette($val)"
+    }
+  },
+  {
+    "label": "Primary Color Shade",
+    "name": "primaryShadeDark",
+    "type": "intSlider",
+    "container": "scalar",
+    "min": 0,
+    "max": 9,
+    "step": 1,
+    "defaultValue": 9,
+    "section": "Colors",
+    "group": "Dark Mode",
+    "template": {
+      "theme.primaryShade.dark": "$val"
+    }
+  },
+  {
+    "label": "Background Color",
+    "name": "darkBgColor",
+    "type": "color",
+    "container": "scalar",
+    "validation": "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})|rgb(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*)|rgba(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(0|0?.d+|1(.0)?)s*)",
+    "defaultValue": "#161E22",
+    "swatchVariant": "dark",
+    "section": "Colors",
+    "group": "Dark Mode",
+    "template": {
+      "theme.colors.dark": "darkColorPalette($val)"
+    }
+  },
+  {
+    "label": "Header Background Color",
+    "name": "darkHeaderBackgroundColor",
+    "type": "color",
+    "container": "scalar",
+    "validation": "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})|rgb(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*)|rgba(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(0|0?.d+|1(.0)?)s*)",
+    "defaultValue": "#1A2328",
+    "swatchVariant": "dark",
+    "section": "Colors",
+    "group": "Dark Mode",
+    "template": {
+      "resolver.dark.--mantine-color-header-background": "$val"
+    }
+  },
+  {
+    "label": "Border Color",
+    "name": "darkBorderColor",
+    "type": "color",
+    "container": "scalar",
+    "validation": "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})|rgb(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*)|rgba(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(0|0?.d+|1(.0)?)s*)",
+    "defaultValue": "#2E3E46",
+    "swatchVariant": "dark",
+    "section": "Colors",
+    "group": "Dark Mode",
+    "template": {
+      "resolver.dark.--mantine-color-default-border": "$val"
+    }
+  },
+  {
+    "label": "Text Color",
+    "name": "darkModeTextColor",
+    "type": "color",
+    "container": "scalar",
+    "validation": "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})|rgb(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*)|rgba(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(0|0?.d+|1(.0)?)s*)",
+    "defaultValue": "#DCE4E6",
+    "swatchVariant": "gray",
+    "section": "Colors",
+    "group": "Dark Mode",
+    "template": {
+      "resolver.dark.--mantine-color-text": "$val"
+    }
+  },
+  {
+    "label": "Secondary Text Color",
+    "name": "darkSecondaryTextColor",
+    "type": "color",
+    "container": "scalar",
+    "validation": "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})|rgb(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*)|rgba(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(0|0?.d+|1(.0)?)s*)",
+    "defaultValue": "#93A4AA",
+    "swatchVariant": "gray",
+    "section": "Colors",
+    "group": "Dark Mode",
+    "template": {
+      "resolver.dark.--mantine-color-dimmed": "$val"
+    }
+  },
+  {
+    "label": "Button Color",
+    "name": "darkButtonColor",
+    "type": "color",
+    "container": "scalar",
+    "validation": "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})|rgb(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*)|rgba(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(0|0?.d+|1(.0)?)s*)",
+    "defaultValue": "#1F7A7F",
+    "swatchVariant": "multi",
+    "section": "Colors",
+    "group": "Dark Mode",
+    "template": {
+      "resolver.dark.--mantine-color-ink-filled": "$val",
+      "resolver.dark.--mantine-color-ink-filled-hover": "'color-mix(in srgb, ' || $val || ', black 15%)'"
+    }
+  },
+  {
+    "label": "Primary Color Shade",
+    "name": "primaryShadeLight",
+    "type": "intSlider",
+    "container": "scalar",
+    "min": 0,
+    "max": 9,
+    "step": 1,
+    "defaultValue": 9,
+    "section": "Colors",
+    "group": "Light Mode",
+    "template": {
+      "theme.primaryShade.light": "$val"
+    }
+  },
+  {
+    "label": "Background Color",
+    "name": "whiteColor",
+    "type": "color",
+    "container": "scalar",
+    "validation": "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})|rgb(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*)|rgba(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(0|0?.d+|1(.0)?)s*)",
+    "defaultValue": "#ffffff",
+    "swatchVariant": "gray",
+    "section": "Colors",
+    "group": "Light Mode",
+    "template": {
+      "theme.white": "$val"
+    }
+  },
+  {
+    "label": "Header Background Color",
+    "name": "lightHeaderBackgroundColor",
+    "type": "color",
+    "container": "scalar",
+    "validation": "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})|rgb(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*)|rgba(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(0|0?.d+|1(.0)?)s*)",
+    "defaultValue": "#ffffff",
+    "swatchVariant": "gray",
+    "section": "Colors",
+    "group": "Light Mode",
+    "template": {
+      "resolver.light.--mantine-color-header-background": "$val"
+    }
+  },
+  {
+    "label": "Border Color",
+    "name": "lightBorderColor",
+    "type": "color",
+    "container": "scalar",
+    "validation": "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})|rgb(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*)|rgba(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(0|0?.d+|1(.0)?)s*)",
+    "defaultValue": "#DCE4E6",
+    "swatchVariant": "gray",
+    "section": "Colors",
+    "group": "Light Mode",
+    "template": {
+      "resolver.light.--mantine-color-default-border": "$val"
+    }
+  },
+  {
+    "label": "Text Color",
+    "name": "blackColor",
+    "type": "color",
+    "container": "scalar",
+    "validation": "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})|rgb(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*)|rgba(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(0|0?.d+|1(.0)?)s*)",
+    "defaultValue": "#10212A",
+    "swatchVariant": "dark",
+    "section": "Colors",
+    "group": "Light Mode",
+    "template": {
+      "theme.black": "$val"
+    }
+  },
+  {
+    "label": "Secondary Text Color",
+    "name": "lightSecondaryTextColor",
+    "type": "color",
+    "container": "scalar",
+    "validation": "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})|rgb(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*)|rgba(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(0|0?.d+|1(.0)?)s*)",
+    "defaultValue": "#55676E",
+    "swatchVariant": "gray",
+    "section": "Colors",
+    "group": "Light Mode",
+    "template": {
+      "resolver.light.--mantine-color-dimmed": "$val"
+    }
+  },
+  {
+    "label": "Button Color",
+    "name": "lightButtonColor",
+    "type": "color",
+    "container": "scalar",
+    "validation": "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})|rgb(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*)|rgba(s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])s*,s*(0|0?.d+|1(.0)?)s*)",
+    "defaultValue": "#10212A",
+    "swatchVariant": "dark",
+    "section": "Colors",
+    "group": "Light Mode",
+    "template": {
+      "theme.colors.ink": "normalColorPalette($val)",
+      "theme.components.Button.defaultProps.color": "'ink'",
+      "resolver.light.--mantine-color-ink-filled": "$val",
+      "resolver.light.--mantine-color-ink-filled-hover": "'color-mix(in srgb, ' || $val || ', white 15%)'"
+    }
+  },
+  {
+    "label": "Font",
+    "name": "fontFamily",
+    "type": "select",
+    "container": "scalar",
+    "options": [
+      {
+        "label": "Geist",
+        "value": "Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+      },
+      {
+        "label": "Arial",
+        "value": "Arial"
+      },
+      {
+        "label": "Verdana",
+        "value": "Verdana"
+      },
+      {
+        "label": "Helvetica",
+        "value": "Helvetica"
+      },
+      {
+        "label": "Times New Roman",
+        "value": "Times New Roman"
+      },
+      {
+        "label": "Times",
+        "value": "Times"
+      },
+      {
+        "label": "serif",
+        "value": "serif"
+      },
+      {
+        "label": "Courier New",
+        "value": "Courier New"
+      },
+      {
+        "label": "Courier",
+        "value": "Courier"
+      },
+      {
+        "label": "monospace",
+        "value": "monospace"
+      },
+      {
+        "label": "Georgia",
+        "value": "Georgia"
+      },
+      {
+        "label": "Palatino",
+        "value": "Palatino"
+      },
+      {
+        "label": "Garamond",
+        "value": "Garamond"
+      },
+      {
+        "label": "Comic Sans MS",
+        "value": "Comic Sans MS"
+      },
+      {
+        "label": "Trebuchet MS",
+        "value": "Trebuchet MS"
+      },
+      {
+        "label": "Lucida Sans Unicode",
+        "value": "Lucida Sans Unicode"
+      },
+      {
+        "label": "Tahoma",
+        "value": "Tahoma"
+      },
+      {
+        "label": "Geneva",
+        "value": "Geneva"
+      },
+      {
+        "label": "sans-serif",
+        "value": "sans-serif"
+      },
+      {
+        "label": "System Default",
+        "value": "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+      }
+    ],
+    "defaultValue": "Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji",
+    "section": "Fonts",
+    "group": "Normal Text",
+    "template": {
+      "theme.fontFamily": "$val"
+    }
+  },
+  {
+    "label": "Size",
+    "name": "fontScale",
+    "type": "floatSlider",
+    "container": "scalar",
+    "min": 0.5,
+    "max": 1.5,
+    "step": 0.1,
+    "defaultValue": 1,
+    "section": "Fonts",
+    "group": "Normal Text",
+    "template": {
+      "theme.fontSizes.xs": "rem($val * 0.75)",
+      "theme.fontSizes.sm": "rem($val * 0.875)",
+      "theme.fontSizes.md": "rem($val * 1)",
+      "theme.fontSizes.lg": "rem($val * 1.125)",
+      "theme.fontSizes.xl": "rem($val * 1.25)"
+    }
+  },
+  {
+    "label": "Font",
+    "name": "headingFontFamily",
+    "type": "select",
+    "container": "scalar",
+    "options": [
+      {
+        "label": "Geist",
+        "value": "Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+      },
+      {
+        "label": "Arial",
+        "value": "Arial"
+      },
+      {
+        "label": "Verdana",
+        "value": "Verdana"
+      },
+      {
+        "label": "Helvetica",
+        "value": "Helvetica"
+      },
+      {
+        "label": "Times New Roman",
+        "value": "Times New Roman"
+      },
+      {
+        "label": "Times",
+        "value": "Times"
+      },
+      {
+        "label": "serif",
+        "value": "serif"
+      },
+      {
+        "label": "Courier New",
+        "value": "Courier New"
+      },
+      {
+        "label": "Courier",
+        "value": "Courier"
+      },
+      {
+        "label": "monospace",
+        "value": "monospace"
+      },
+      {
+        "label": "Georgia",
+        "value": "Georgia"
+      },
+      {
+        "label": "Palatino",
+        "value": "Palatino"
+      },
+      {
+        "label": "Garamond",
+        "value": "Garamond"
+      },
+      {
+        "label": "Comic Sans MS",
+        "value": "Comic Sans MS"
+      },
+      {
+        "label": "Trebuchet MS",
+        "value": "Trebuchet MS"
+      },
+      {
+        "label": "Lucida Sans Unicode",
+        "value": "Lucida Sans Unicode"
+      },
+      {
+        "label": "Tahoma",
+        "value": "Tahoma"
+      },
+      {
+        "label": "Geneva",
+        "value": "Geneva"
+      },
+      {
+        "label": "sans-serif",
+        "value": "sans-serif"
+      },
+      {
+        "label": "System Default",
+        "value": "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+      }
+    ],
+    "defaultValue": "Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji",
+    "section": "Fonts",
+    "group": "Heading Text",
+    "template": {
+      "theme.headings.fontFamily": "$val"
+    }
+  },
+  {
+    "label": "Size",
+    "name": "headingFontScale",
+    "type": "floatSlider",
+    "container": "scalar",
+    "min": 0.5,
+    "max": 1.5,
+    "step": 0.1,
+    "defaultValue": 1,
+    "section": "Fonts",
+    "group": "Heading Text",
+    "template": {
+      "theme.headings.sizes.h1.fontSize": "rem($val * 2.125)",
+      "theme.headings.sizes.h2.fontSize": "rem($val * 1.625)",
+      "theme.headings.sizes.h3.fontSize": "rem($val * 1.375)",
+      "theme.headings.sizes.h4.fontSize": "rem($val * 1.125)",
+      "theme.headings.sizes.h5.fontSize": "rem($val * 1)",
+      "theme.headings.sizes.h6.fontSize": "rem($val * 0.875)",
+      "theme.headings.sizes.h1.lineHeight": "1.3",
+      "theme.headings.sizes.h2.lineHeight": "1.35",
+      "theme.headings.sizes.h3.lineHeight": "1.4",
+      "theme.headings.sizes.h4.lineHeight": "1.45",
+      "theme.headings.sizes.h5.lineHeight": "1.5",
+      "theme.headings.sizes.h6.lineHeight": "1.5"
+    }
+  },
+  {
+    "label": "Font",
+    "name": "monoFontFamily",
+    "type": "select",
+    "container": "scalar",
+    "options": [
+      {
+        "label": "Geist Mono",
+        "value": "Geist Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace"
+      },
+      {
+        "label": "Courier New",
+        "value": "Courier New"
+      },
+      {
+        "label": "Courier",
+        "value": "Courier"
+      },
+      {
+        "label": "monospace",
+        "value": "monospace"
+      },
+      {
+        "label": "System Default",
+        "value": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace"
+      }
+    ],
+    "defaultValue": "Geist Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace",
+    "section": "Fonts",
+    "group": "Code Text",
+    "template": {
+      "theme.fontFamilyMonospace": "$val"
+    }
+  },
+  {
+    "label": "Spacing",
+    "name": "spacingScale",
+    "type": "floatSlider",
+    "container": "scalar",
+    "min": 0,
+    "max": 2,
+    "step": 0.1,
+    "defaultValue": 1,
+    "section": "Borders",
+    "template": {
+      "theme.spacing.xs": "rem($val * 0.625)",
+      "theme.spacing.sm": "rem($val * 0.75)",
+      "theme.spacing.md": "rem($val * 0.9)",
+      "theme.spacing.lg": "rem($val * 1.1)",
+      "theme.spacing.xl": "rem($val * 1.25)"
+    }
+  },
+  {
+    "label": "Radius",
+    "name": "radiusScale",
+    "type": "floatSlider",
+    "container": "scalar",
+    "min": 0,
+    "max": 2,
+    "step": 0.05,
+    "defaultValue": 0.4,
+    "section": "Borders",
+    "template": {
+      "theme.radius.xs": "rem($val * 0.125 * 3)",
+      "theme.radius.sm": "rem($val * 0.25 * 3)",
+      "theme.radius.md": "rem($val * 0.5 * 3)",
+      "theme.radius.lg": "rem($val * 0.75 * 3)",
+      "theme.radius.xl": "rem($val * 1 * 3)",
+      "theme.defaultRadius": "'md'",
+      "theme.components.Card.defaultProps.radius": "'lg'",
+      "theme.components.Modal.defaultProps.radius": "'xl'",
+      "theme.components.Checkbox.defaultProps.radius": "'sm'"
+    }
+  },
+  {
+    "label": "Shadows",
+    "name": "shadowScale",
+    "type": "floatSlider",
+    "container": "scalar",
+    "min": 0,
+    "max": 6,
+    "step": 0.1,
+    "defaultValue": 1,
+    "section": "Borders",
+    "template": {
+      "theme.shadows.xs": "scaleShadow($val, '0 0.0625rem 0.1875rem rgba(16, 33, 42, 0.05), 0 0.0625rem 0.125rem rgba(16, 33, 42, 0.1)')",
+      "theme.shadows.sm": "scaleShadow($val, '0 0.0625rem 0.1875rem rgba(16, 33, 42, 0.05), rgba(16, 33, 42, 0.05) 0 0.625rem 0.9375rem -0.3125rem, rgba(16, 33, 42, 0.04) 0 0.4375rem 0.4375rem -0.3125rem')",
+      "theme.shadows.md": "scaleShadow($val, '0 0.0625rem 0.1875rem rgba(16, 33, 42, 0.05), rgba(16, 33, 42, 0.05) 0 1.25rem 1.5625rem -0.3125rem, rgba(16, 33, 42, 0.04) 0 0.625rem 0.625rem -0.3125rem')",
+      "theme.shadows.lg": "scaleShadow($val, '0 0.0625rem 0.1875rem rgba(16, 33, 42, 0.05), rgba(16, 33, 42, 0.05) 0 1.75rem 1.4375rem -0.4375rem, rgba(16, 33, 42, 0.04) 0 0.75rem 0.75rem -0.4375rem')",
+      "theme.shadows.xl": "scaleShadow($val, '0 0.0625rem 0.1875rem rgba(16, 33, 42, 0.05), rgba(16, 33, 42, 0.05) 0 2.25rem 1.75rem -0.4375rem, rgba(16, 33, 42, 0.04) 0 1.0625rem 1.0625rem -0.4375rem')"
+    }
+  },
+  {
+    "label": "Show Borders",
+    "name": "showBorders",
+    "type": "bool",
+    "container": "scalar",
+    "defaultValue": true,
+    "section": "Borders",
+    "template": {
+      "theme.other.showBorders": "$val"
+    }
+  },
+  {
+    "label": "Show Shadows",
+    "name": "showShadows",
+    "type": "bool",
+    "container": "scalar",
+    "defaultValue": true,
+    "section": "Borders",
+    "template": {
+      "theme.other.showShadows": "$val"
+    }
+  },
+  {
+    "label": "Chart Colors",
+    "name": "graphColors",
+    "type": "color",
+    "container": "array",
+    "labelInfoProps": {
+      "info": {
+        "description": "Select colors for the graphs within dashboards. When all colors are used, new colors are pulled from the start again."
+      }
+    },
+    "defaultValue": [
+      "#2F8F94",
+      "#D9822B",
+      "#5D7CC4",
+      "#B85C82",
+      "#5FB3B7",
+      "#E5A04A",
+      "#98AEDE",
+      "#155E62",
+      "#9A5B0C",
+      "#3D5A9E"
+    ],
+    "section": "Charts",
+    "template": {
+      "dashboard-theme.colors": "$val"
+    }
+  },
+  {
+    "label": "Graph Heatmap Colors",
+    "name": "graphHighMidLowColors",
+    "type": "color",
+    "container": "array",
+    "max": 3,
+    "min": 3,
+    "labelInfoProps": {
+      "info": {
+        "description": "Select colors for the low, mid, and high values in the graphs and table heatmaps within dashboards. Order matters."
+      }
+    },
+    "defaultValue": [
+      "#228BE6",
+      "#FFFFFF",
+      "#8B0000"
+    ],
+    "section": "Charts",
+    "template": {
+      "dashboard-theme.colorAxis.stops": "mat([0, 0.5, 1], $val)",
+      "dashboard-theme.colorAxis.minColor": "first($val)",
+      "dashboard-theme.colorAxis.maxColor": "last($val)"
+    }
+  },
+  {
+    "label": "Candle Colors",
+    "name": "candleColors",
+    "type": "color",
+    "container": "array",
+    "max": 2,
+    "min": 2,
+    "labelInfoProps": {
+      "info": {
+        "description": "Select colors for the rising and falling candles of stock charts within dashboards. Order matters."
+      }
+    },
+    "defaultValue": [
+      "#1F7A7F",
+      "#D9822B"
+    ],
+    "section": "Charts",
+    "template": {
+      "dashboard-theme.plotOptions.candlestick.upColor": "first($val)",
+      "dashboard-theme.plotOptions.candlestick.upLineColor": "first($val)",
+      "dashboard-theme.plotOptions.candlestick.color": "last($val)",
+      "dashboard-theme.plotOptions.candlestick.lineColor": "last($val)"
+    }
+  },
+  {
+    "label": "Show Descriptions",
+    "name": "showDashboardCardDescriptions",
+    "type": "bool",
+    "container": "scalar",
+    "defaultValue": true,
+    "section": "Homepage",
+    "group": "Cards",
+    "template": {
+      "homepage.showDashboardCardDescriptions": "$val"
+    }
+  },
+  {
+    "label": "Dagboard Tags",
+    "name": "dashboardTags",
+    "type": "select",
+    "container": "scalar",
+    "options": [
+      {
+        "label": "Chips with a filter",
+        "value": "chips"
+      },
+      {
+        "label": "Grouped by tag",
+        "value": "grouped"
+      },
+      {
+        "label": "Hidden",
+        "value": "hidden"
+      }
+    ],
+    "labelInfoProps": {
+      "info": {
+        "description": "How the Dagboards page shows the dagboards' tags: as chips next to each dagboard, which filter the list, as a section for each tag, or not at all. A toggle on the page switches between the first two for a session."
+      }
+    },
+    "defaultValue": "chips",
+    "section": "Homepage",
+    "group": "Cards",
+    "template": {
+      "homepage.dashboardTags": "$val"
+    }
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "extends": "@microquant/workspace/tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    // CSS modules and assets, as Vite loads them, and Node for the build's config
+    "types": ["vite/client", "node"],
+    "allowJs": true
+  },
+  "include": ["browser", "build", "e2e", "src", "test", "vite", "vite.config.ts", "vitest.config.ts", "vitest.pyodide.config.ts"],
+  // The workers run with the worker's globals: tsconfig.worker.json checks them
+  "exclude": ["src/monoserver.worker.ts", "src/pyodide.worker.ts", "src/webr.worker.ts"]
+}

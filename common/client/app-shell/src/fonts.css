@@ -1,0 +1,23 @@
+/*
+ * The app's look's fonts: Geist and Geist Mono, from Fontsource's variable packages,
+ * whose Latin files cover every weight in one file each. Vite copies them into the build's assets,
+ * so they load offline and from the app's own origin, under the page's CSP, where font-src falls
+ * back to default-src 'self' (the single-user app's vite/headers.ts). An appearance whose fonts name
+ * them, as dagboard.ai's does, puts them before the system's, which show text outside Latin and
+ * wherever a file doesn't load. The edition that imports this file installs the two packages.
+ */
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2') format('woff2');
+}

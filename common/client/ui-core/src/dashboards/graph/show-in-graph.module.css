@@ -1,0 +1,18 @@
+/* A failed box's one pulse as Show in graph brings it into view: a red ring that grows and fades */
+.pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: shown-pulse 0.9s ease-out 1;
+}
+
+@keyframes shown-pulse {
+  from {
+    box-shadow: 0 0 0 0
+      color-mix(in srgb, var(--mantine-color-red-6) 60%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}

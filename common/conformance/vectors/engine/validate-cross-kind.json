@@ -1,0 +1,261 @@
+{
+  "about": "Slots of different kinds, and untyped slots",
+  "method": "mq.dag.DagService/Validate",
+  "request": {
+    "nodes": {
+      "10": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "o",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "11": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "o",
+              "spec": {
+                "dataType": {
+                  "series": {
+                    "index": [],
+                    "values": "FLOAT",
+                    "container": "SERIES"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "12": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "o",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "13": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "o",
+              "spec": {
+                "dataType": {
+                  "dataframe": {}
+                }
+              }
+            }
+          ]
+        }
+      },
+      "14": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "o",
+              "spec": {
+                "dataType": {}
+              }
+            }
+          ]
+        }
+      },
+      "15": {
+        "widget": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "o",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "20": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {
+                  "series": {
+                    "index": [],
+                    "values": "FLOAT",
+                    "container": "SERIES"
+                  }
+                }
+              }
+            }
+          ],
+          "outputs": []
+        }
+      },
+      "21": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ],
+          "outputs": []
+        }
+      },
+      "22": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {
+                  "dataframe": {}
+                }
+              }
+            }
+          ],
+          "outputs": []
+        }
+      },
+      "23": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ],
+          "outputs": []
+        }
+      },
+      "24": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ],
+          "outputs": []
+        }
+      },
+      "25": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {}
+              }
+            }
+          ],
+          "outputs": []
+        }
+      }
+    },
+    "arcs": [
+      {
+        "source": {
+          "nodeId": 10,
+          "slotKey": "o"
+        },
+        "target": {
+          "nodeId": 20,
+          "slotKey": "i"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 11,
+          "slotKey": "o"
+        },
+        "target": {
+          "nodeId": 21,
+          "slotKey": "i"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 12,
+          "slotKey": "o"
+        },
+        "target": {
+          "nodeId": 22,
+          "slotKey": "i"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 13,
+          "slotKey": "o"
+        },
+        "target": {
+          "nodeId": 23,
+          "slotKey": "i"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 14,
+          "slotKey": "o"
+        },
+        "target": {
+          "nodeId": 24,
+          "slotKey": "i"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 15,
+          "slotKey": "o"
+        },
+        "target": {
+          "nodeId": 25,
+          "slotKey": "i"
+        }
+      }
+    ]
+  },
+  "answers": [
+    {
+      "response": {
+        "items": {}
+      }
+    }
+  ]
+}

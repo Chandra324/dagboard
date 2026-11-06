@@ -1,0 +1,102 @@
+{
+  "about": "Arcs from and to slots the nodes lack",
+  "method": "mq.dag.DagService/Validate",
+  "request": {
+    "nodes": {
+      "1": {
+        "function": {
+          "functionId": "f/id",
+          "inputs": [
+            {
+              "name": "x",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "name": "x",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "2": {
+        "function": {
+          "functionId": "f/id",
+          "inputs": [
+            {
+              "name": "x",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "name": "x",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "arcs": [
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": "nope"
+        },
+        "target": {
+          "nodeId": 2,
+          "slotKey": "x"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": "x"
+        },
+        "target": {
+          "nodeId": 2,
+          "slotKey": "nope"
+        }
+      }
+    ]
+  },
+  "answers": [
+    {
+      "response": {
+        "items": {
+          "1": {
+            "code": "MISSING_OUTPUT",
+            "details": {
+              "slot": "\"nope\""
+            },
+            "message": "Arc with non-existing source slot"
+          },
+          "2": {
+            "code": "MISSING_INPUT",
+            "details": {
+              "slot": "\"nope\""
+            },
+            "message": "Arc with non-existing target slot"
+          }
+        }
+      }
+    }
+  ]
+}

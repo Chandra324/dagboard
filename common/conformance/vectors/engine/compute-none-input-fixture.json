@@ -1,0 +1,155 @@
+{
+  "about": "An input fixture of None is the input, where a None from a parent falls back on the default",
+  "method": "mq.dag.DagService/Compute",
+  "bricks": {
+    "f/defaults": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "x",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              },
+              "defaultValue": {
+                "scalar": {
+                  "float": 7
+                }
+              }
+            }
+          },
+          {
+            "name": "y",
+            "spec": {
+              "dataType": {
+                "scalar": "STRING"
+              },
+              "defaultValue": {
+                "scalar": {
+                  "string": "d"
+                }
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "x",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          },
+          {
+            "name": "y",
+            "dataType": {
+              "scalar": "STRING"
+            }
+          }
+        ]
+      },
+      "result": {
+        "echo": true
+      }
+    }
+  },
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "function": {
+            "functionId": "f/defaults",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  },
+                  "fixture": {
+                    "none": {}
+                  }
+                }
+              },
+              {
+                "name": "y",
+                "spec": {
+                  "dataType": {
+                    "scalar": "STRING"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              },
+              {
+                "name": "y",
+                "spec": {
+                  "dataType": {
+                    "scalar": "STRING"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": []
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "none": {}
+                  }
+                },
+                {
+                  "name": "y",
+                  "value": {
+                    "scalar": {
+                      "string": "d"
+                    }
+                  }
+                }
+              ]
+            },
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "none": {}
+                  }
+                },
+                {
+                  "name": "y",
+                  "value": {
+                    "scalar": {
+                      "string": "d"
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

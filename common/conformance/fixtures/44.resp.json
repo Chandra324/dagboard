@@ -1,0 +1,211 @@
+{
+  "results": [
+    {
+      "id": 1,
+      "inputs": {
+        "items": [
+          {
+            "name": "multiplier",
+            "value": {
+              "scalar": {
+                "float": 2
+              }
+            }
+          },
+          {
+            "name": "s",
+            "value": {
+              "series": {
+                "index": {
+                  "dimensions": [
+                    {
+                      "name": "id",
+                      "values": {
+                        "strings": {
+                          "items": ["a", "b"]
+                        },
+                        "masked": {}
+                      },
+                      "size": 2
+                    },
+                    {
+                      "name": "field",
+                      "values": {
+                        "strings": {
+                          "items": ["high", "low"]
+                        },
+                        "masked": {}
+                      },
+                      "size": 2
+                    }
+                  ]
+                },
+                "values": {
+                  "floats": {
+                    "items": [4, 3, 2, 1]
+                  },
+                  "masked": {}
+                },
+                "sparse": []
+              }
+            }
+          }
+        ]
+      },
+      "results": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "series": {
+                "index": {
+                  "dimensions": [
+                    {
+                      "name": "id",
+                      "values": {
+                        "strings": {
+                          "items": ["a", "b"]
+                        },
+                        "masked": {}
+                      },
+                      "size": 2
+                    },
+                    {
+                      "name": "field",
+                      "values": {
+                        "strings": {
+                          "items": ["high", "low"]
+                        },
+                        "masked": {}
+                      },
+                      "size": 2
+                    }
+                  ]
+                },
+                "values": {
+                  "floats": {
+                    "items": [8, 6, 4, 2]
+                  },
+                  "masked": {}
+                },
+                "sparse": []
+              }
+            }
+          }
+        ]
+      },
+      "version": "",
+      "computationUuid": "",
+      "logs": []
+    },
+    {
+      "id": 2,
+      "inputs": {
+        "items": [
+          {
+            "name": "levels",
+            "value": {
+              "none": {}
+            }
+          },
+          {
+            "name": "series",
+            "value": {
+              "series": {
+                "index": {
+                  "dimensions": [
+                    {
+                      "name": "id",
+                      "values": {
+                        "strings": {
+                          "items": ["a", "b"]
+                        },
+                        "masked": {}
+                      },
+                      "size": 2
+                    },
+                    {
+                      "name": "field",
+                      "values": {
+                        "strings": {
+                          "items": ["high", "low"]
+                        },
+                        "masked": {}
+                      },
+                      "size": 2
+                    }
+                  ]
+                },
+                "values": {
+                  "floats": {
+                    "items": [8, 6, 4, 2]
+                  },
+                  "masked": {}
+                },
+                "sparse": []
+              }
+            }
+          }
+        ]
+      },
+      "results": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "dataframe": {
+                "rowsIndex": {
+                  "dimensions": [
+                    {
+                      "name": "id",
+                      "values": {
+                        "strings": {
+                          "items": ["a", "b"]
+                        },
+                        "masked": {}
+                      },
+                      "size": 2
+                    }
+                  ]
+                },
+                "colsIndex": {
+                  "dimensions": [
+                    {
+                      "name": "field",
+                      "values": {
+                        "strings": {
+                          "items": ["high", "low"]
+                        },
+                        "masked": {}
+                      },
+                      "size": 2
+                    }
+                  ]
+                },
+                "arrays": [
+                  {
+                    "floats": {
+                      "items": [8, 4]
+                    },
+                    "masked": {}
+                  },
+                  {
+                    "floats": {
+                      "items": [6, 2]
+                    },
+                    "masked": {}
+                  }
+                ],
+                "sparse": []
+              }
+            }
+          }
+        ]
+      },
+      "version": "",
+      "computationUuid": "",
+      "logs": []
+    }
+  ],
+  "computationUuid": ""
+}

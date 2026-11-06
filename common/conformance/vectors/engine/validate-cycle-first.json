@@ -1,0 +1,102 @@
+{
+  "about": "A cycle wins over missing slots",
+  "method": "mq.dag.DagService/Validate",
+  "request": {
+    "nodes": {
+      "1": {
+        "function": {
+          "functionId": "f/id",
+          "inputs": [
+            {
+              "name": "x",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "name": "x",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "2": {
+        "function": {
+          "functionId": "f/id",
+          "inputs": [
+            {
+              "name": "x",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "name": "x",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "arcs": [
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": "x"
+        },
+        "target": {
+          "nodeId": 2,
+          "slotKey": "x"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 2,
+          "slotKey": "x"
+        },
+        "target": {
+          "nodeId": 1,
+          "slotKey": "missing"
+        }
+      }
+    ]
+  },
+  "answers": [
+    {
+      "response": {
+        "items": {
+          "1": {
+            "code": "CYCLE",
+            "details": {
+              "nodes": "[1,2]"
+            },
+            "message": ""
+          },
+          "2": {
+            "code": "CYCLE",
+            "details": {
+              "nodes": "[1,2]"
+            },
+            "message": ""
+          }
+        }
+      }
+    }
+  ]
+}

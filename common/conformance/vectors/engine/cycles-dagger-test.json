@@ -1,0 +1,79 @@
+{
+  "about": "dagger's TestCycles",
+  "method": "mq.dag.DagService/FindCycles",
+  "request": {
+    "nodes": {
+      "1": {},
+      "2": {},
+      "3": {},
+      "4": {}
+    },
+    "arcs": [
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 2,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 2,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 3,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 3,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 4,
+          "slotKey": "a"
+        }
+      },
+      {
+        "source": {
+          "nodeId": 3,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 1,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 4,
+          "slotKey": "b"
+        }
+      }
+    ]
+  },
+  "answers": [
+    {
+      "response": {
+        "items": [
+          {
+            "items": [
+              1,
+              2,
+              3
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

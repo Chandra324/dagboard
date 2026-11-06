@@ -1,0 +1,85 @@
+<h1>The assistant and your key</h1>
+<p>
+  The assistant builds and changes dagboards and Logic Bricks for you, and answers questions about them. In the
+  Logic Brick editor, Suggest Code also asks it for a Logic Brick's code from what you describe. It answers with
+  your own API key from Anthropic, OpenAI, Google (Gemini) or xAI (Grok), which you get from your account with that
+  provider. Its use counts toward that account.
+</p>
+
+<h2>Set up your key</h2>
+<p>
+  Choose <strong>Set up AI</strong>, at the foot of the sidebar while no AI is set up, or open
+  <a href="app:settings/dagboard-to-ai">Settings → AI</a>. The assistant opens from the button at the end of a
+  dagboard's or a Logic Brick's top bar, or with ⌘ + I, and shows a Set up AI card in place of its questions until
+  an AI is set up. Under <strong>dagboard.ai → AI</strong>, choose <strong>Own key</strong>, which asks for:
+</p>
+<ul>
+  <li>
+    the provider: Anthropic, OpenAI, Google Gemini or xAI Grok. The assistant is tuned on Anthropic's Claude, so
+    with another provider its answers, conversions and reviews may be less reliable;
+  </li>
+  <li>your API key, in a password field, which takes a new key and never shows the stored one back;</li>
+  <li><strong>Remember on this device</strong>, which is on by default.</li>
+</ul>
+<p>
+  Then pick the <strong>Model</strong>, which has a default until you change it. <strong>Save</strong> keeps the
+  key, and <strong>Remove key</strong> deletes it. Changing the provider asks for that provider's key, and saving
+  it replaces the key you had, so a key never goes to another provider. With a dagboard.ai plan, <strong>AI credits</strong> is listed
+  first, with the plan's models: the source you choose is used, and the other stays saved, each with its own model.
+</p>
+
+<h2 id="where-the-key-is-kept">Where the key is kept</h2>
+<ul>
+  <li>
+    The app keeps the key in your browser for the tab's session. While Remember on this device is on, it keeps
+    a copy in the browser's storage for %APP_HOST% too, so that a new tab has it.
+  </li>
+  <li>
+    With Remember off, the key lasts until the tab's session ends. Turning Remember off removes the device's
+    copy only.
+  </li>
+  <li>
+    Remove key deletes both copies, and your other tabs of the app drop theirs too. Clearing the site's
+    data in your browser deletes both as well.
+  </li>
+</ul>
+<p>
+  The key isn't part of your workspace: it never goes into a bundle, and your Logic Bricks never see it.
+</p>
+
+<h2>Who can read it</h2>
+<p>
+  Any script that runs on the app's page can read the key from the browser's storage. That's the app's own
+  code, and browser extensions that can read the pages you visit. The app loads scripts only from its own
+  files, and its security policy stops the page from running scripts from anywhere else. The device's copy
+  is kept unencrypted in your browser profile, so don't turn Remember on in a browser that others use.
+</p>
+
+<h2>Where the key goes</h2>
+<p>
+  When you ask the assistant something, ask it for a Logic Brick's code, or convert code or a spreadsheet, the
+  app sends the request from your browser straight to the API of the provider you chose, with your key:
+  api.anthropic.com, api.openai.com, generativelanguage.googleapis.com or api.x.ai. The
+  request carries your question, the conversation so far, and what the assistant reads from your workspace to
+  answer, such as your dagboards and Logic Bricks. A conversion's form says what it sends
+  (<a href="convert.html">Converting code and spreadsheets</a>). Before you trust code from outside your
+  workspace, the app can also ask that provider to review it, once you agree to send that code. The key goes
+  nowhere else.
+</p>
+
+<h2>What it does in your workspace</h2>
+<ul>
+  <li>
+    It works through the same steps as the app: it reads your dagboards and the Logic Bricks, writes and runs
+    Logic Bricks, checks their code, and saves dagboards.
+  </li>
+  <li>
+    It saves the Logic Bricks and dagboards it makes as it goes, without asking first, and the app can open
+    them.
+  </li>
+  <li>
+    A conversation is kept while the app is open. After a reload, the app sends the conversation's text again,
+    and the assistant carries on from it.
+  </li>
+  <li>If the provider refuses your key, the key can't use the model, or your account with it is out of credit, the assistant says so.</li>
+</ul>

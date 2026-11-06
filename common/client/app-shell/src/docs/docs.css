@@ -1,0 +1,7 @@
+/* The docs' pages (src/routes/DocsRoute.tsx): a code block's lines sit on the block's own
+   background, rather than each on an inline code's. */
+.docs-page pre code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}

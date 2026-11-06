@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "name": "sales_book.zip",
+    "size": 8668,
+    "sha256": "737628d822bdbdd8d5181819eb554d8e632f72f88a17b49ec2b09bb1de89fb8f",
+    "files": 3,
+    "unpacked": 8280
+  },
+  "root": "sales_book/",
+  "files": [
+    {
+      "path": "sales_book/README.md",
+      "kind": "text",
+      "size": 82,
+      "title": "Sales book",
+      "entry": false,
+      "test": false,
+      "imports": [],
+      "importedBy": [],
+      "packages": [],
+      "reads": [],
+      "dataFile": null,
+      "issue": null
+    },
+    {
+      "path": "sales_book/data/regions.xlsx",
+      "kind": "data",
+      "size": 2466,
+      "title": null,
+      "entry": false,
+      "test": false,
+      "imports": [],
+      "importedBy": [],
+      "packages": [],
+      "reads": [],
+      "dataFile": null,
+      "issue": null
+    },
+    {
+      "path": "sales_book/sales.xlsx",
+      "kind": "workbook",
+      "size": 5732,
+      "title": null,
+      "entry": true,
+      "test": false,
+      "imports": [],
+      "importedBy": [],
+      "packages": [],
+      "reads": [],
+      "dataFile": null,
+      "issue": null
+    }
+  ],
+  "packages": [],
+  "requirements": [],
+  "skipped": []
+}

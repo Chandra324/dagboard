@@ -1,0 +1,677 @@
+{
+  "schemaVersion": 1,
+  "language": "python",
+  "source": {
+    "kind": "notebook",
+    "name": "magics.ipynb",
+    "size": 7375,
+    "sha256": "6a9d83c43c5dc45a4c3721e76b76a03d24a26c694c7ba3428a91560721974de3",
+    "nbformat": "4.4",
+    "kernel": {
+      "name": "python3",
+      "displayName": "Python 3 (ipykernel)",
+      "language": "python",
+      "languageVersion": "3.13.16"
+    }
+  },
+  "steps": [
+    {
+      "id": "cell-1",
+      "kind": "markdown",
+      "file": "magics.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 3
+      },
+      "parsed": false,
+      "executionCount": null,
+      "heading": "Magics",
+      "tags": [],
+      "defines": [],
+      "uses": [],
+      "mutates": [],
+      "magics": []
+    },
+    {
+      "id": "cell-2",
+      "kind": "code",
+      "file": "magics.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 3
+      },
+      "parsed": true,
+      "executionCount": 1,
+      "heading": "Magics",
+      "tags": [],
+      "defines": [],
+      "uses": [],
+      "mutates": [],
+      "magics": [
+        {
+          "line": 1,
+          "kind": "line-magic",
+          "name": "matplotlib",
+          "text": "%matplotlib inline"
+        },
+        {
+          "line": 2,
+          "kind": "line-magic",
+          "name": "load_ext",
+          "text": "%load_ext autoreload"
+        },
+        {
+          "line": 3,
+          "kind": "line-magic",
+          "name": "autoreload",
+          "text": "%autoreload 2"
+        }
+      ]
+    },
+    {
+      "id": "cell-3",
+      "kind": "code",
+      "file": "magics.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 2
+      },
+      "parsed": true,
+      "executionCount": 2,
+      "heading": "Magics",
+      "tags": [],
+      "defines": [],
+      "uses": [],
+      "mutates": [],
+      "magics": [
+        {
+          "line": 1,
+          "kind": "line-magic",
+          "name": "pip",
+          "text": "%pip install --quiet seaborn"
+        },
+        {
+          "line": 2,
+          "kind": "shell",
+          "name": "pip",
+          "text": "!pip install -q \"plotly>=5\""
+        }
+      ]
+    },
+    {
+      "id": "cell-4",
+      "kind": "code",
+      "file": "magics.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 4
+      },
+      "parsed": true,
+      "executionCount": 3,
+      "heading": "Magics",
+      "tags": [],
+      "defines": [
+        "math",
+        "files"
+      ],
+      "uses": [],
+      "mutates": [],
+      "magics": [
+        {
+          "line": 2,
+          "kind": "shell",
+          "name": "ls",
+          "text": "files = !ls"
+        },
+        {
+          "line": 3,
+          "kind": "shell",
+          "name": "echo",
+          "text": "!echo \"hello from the shell\""
+        }
+      ]
+    },
+    {
+      "id": "cell-5",
+      "kind": "code",
+      "file": "magics.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 2
+      },
+      "parsed": true,
+      "executionCount": 4,
+      "heading": "Magics",
+      "tags": [],
+      "defines": [
+        "total"
+      ],
+      "uses": [],
+      "mutates": [],
+      "magics": [
+        {
+          "line": 1,
+          "kind": "cell-magic",
+          "name": "time",
+          "text": "%%time"
+        }
+      ]
+    },
+    {
+      "id": "cell-6",
+      "kind": "code",
+      "file": "magics.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 2
+      },
+      "parsed": true,
+      "executionCount": 5,
+      "heading": "Magics",
+      "tags": [],
+      "defines": [],
+      "uses": [
+        "math",
+        "total"
+      ],
+      "mutates": [],
+      "magics": [
+        {
+          "line": 1,
+          "kind": "cell-magic",
+          "name": "timeit",
+          "text": "%%timeit -n 1 -r 1"
+        }
+      ]
+    },
+    {
+      "id": "cell-7",
+      "kind": "code",
+      "file": "magics.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 2
+      },
+      "parsed": true,
+      "executionCount": 6,
+      "heading": "Magics",
+      "tags": [],
+      "defines": [
+        "captured"
+      ],
+      "uses": [],
+      "mutates": [],
+      "magics": [
+        {
+          "line": 1,
+          "kind": "cell-magic",
+          "name": "capture",
+          "text": "%%capture captured"
+        }
+      ]
+    },
+    {
+      "id": "cell-8",
+      "kind": "code",
+      "file": "magics.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 3
+      },
+      "parsed": false,
+      "executionCount": 7,
+      "heading": "Magics",
+      "tags": [],
+      "defines": [],
+      "uses": [],
+      "mutates": [],
+      "magics": [
+        {
+          "line": 1,
+          "kind": "cell-magic",
+          "name": "writefile",
+          "text": "%%writefile helper.py"
+        }
+      ]
+    },
+    {
+      "id": "cell-9",
+      "kind": "code",
+      "file": "magics.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 2
+      },
+      "parsed": true,
+      "executionCount": 8,
+      "heading": "Magics",
+      "tags": [],
+      "defines": [],
+      "uses": [
+        "double"
+      ],
+      "mutates": [],
+      "magics": [
+        {
+          "line": 1,
+          "kind": "line-magic",
+          "name": "run",
+          "text": "%run helper.py"
+        }
+      ]
+    },
+    {
+      "id": "cell-10",
+      "kind": "code",
+      "file": "magics.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 2
+      },
+      "parsed": false,
+      "executionCount": 9,
+      "heading": "Magics",
+      "tags": [],
+      "defines": [],
+      "uses": [],
+      "mutates": [],
+      "magics": [
+        {
+          "line": 1,
+          "kind": "cell-magic",
+          "name": "bash",
+          "text": "%%bash"
+        }
+      ]
+    },
+    {
+      "id": "cell-11",
+      "kind": "code",
+      "file": "magics.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 1
+      },
+      "parsed": true,
+      "executionCount": 10,
+      "heading": "Magics",
+      "tags": [],
+      "defines": [],
+      "uses": [],
+      "mutates": [],
+      "magics": [
+        {
+          "line": 1,
+          "kind": "help",
+          "name": "math.sqrt",
+          "text": "math.sqrt?"
+        }
+      ]
+    },
+    {
+      "id": "cell-12",
+      "kind": "code",
+      "file": "magics.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 6
+      },
+      "parsed": true,
+      "executionCount": 11,
+      "heading": "Magics",
+      "tags": [],
+      "defines": [
+        "result",
+        "names",
+        "name"
+      ],
+      "uses": [
+        "math"
+      ],
+      "mutates": [],
+      "magics": [
+        {
+          "line": 1,
+          "kind": "line-magic",
+          "name": "time",
+          "text": "%time result = math.factorial(10)"
+        },
+        {
+          "line": 2,
+          "kind": "line-magic",
+          "name": "who_ls",
+          "text": "names = %who_ls"
+        },
+        {
+          "line": 4,
+          "kind": "shell",
+          "name": "echo",
+          "text": "!echo {name}"
+        },
+        {
+          "line": 5,
+          "kind": "kernel",
+          "name": "get_ipython",
+          "text": "get_ipython().run_line_magic(\"who\", \"\")"
+        }
+      ]
+    },
+    {
+      "id": "cell-13",
+      "kind": "code",
+      "file": "magics.ipynb",
+      "lines": {
+        "start": 1,
+        "end": 2
+      },
+      "parsed": true,
+      "executionCount": 12,
+      "heading": "Magics",
+      "tags": [],
+      "defines": [],
+      "uses": [
+        "captured",
+        "total",
+        "names"
+      ],
+      "mutates": [],
+      "magics": []
+    }
+  ],
+  "flow": [
+    {
+      "from": "cell-4",
+      "to": "cell-6",
+      "names": [
+        "math"
+      ]
+    },
+    {
+      "from": "cell-5",
+      "to": "cell-6",
+      "names": [
+        "total"
+      ]
+    },
+    {
+      "from": "cell-4",
+      "to": "cell-12",
+      "names": [
+        "math"
+      ]
+    },
+    {
+      "from": "cell-5",
+      "to": "cell-13",
+      "names": [
+        "total"
+      ]
+    },
+    {
+      "from": "cell-7",
+      "to": "cell-13",
+      "names": [
+        "captured"
+      ]
+    },
+    {
+      "from": "cell-12",
+      "to": "cell-13",
+      "names": [
+        "names"
+      ]
+    }
+  ],
+  "parameters": [],
+  "outputs": [
+    {
+      "step": "cell-4",
+      "line": 4,
+      "kind": "print",
+      "call": "print",
+      "names": [
+        "files"
+      ],
+      "chart": null,
+      "path": null
+    },
+    {
+      "step": "cell-7",
+      "line": 2,
+      "kind": "print",
+      "call": "print",
+      "names": [],
+      "chart": null,
+      "path": null
+    },
+    {
+      "step": "cell-9",
+      "line": 2,
+      "kind": "print",
+      "call": "print",
+      "names": [
+        "double"
+      ],
+      "chart": null,
+      "path": null
+    },
+    {
+      "step": "cell-12",
+      "line": 6,
+      "kind": "value",
+      "call": null,
+      "names": [
+        "result"
+      ],
+      "chart": null,
+      "path": null
+    },
+    {
+      "step": "cell-13",
+      "line": 2,
+      "kind": "print",
+      "call": "print",
+      "names": [
+        "total",
+        "names"
+      ],
+      "chart": null,
+      "path": null
+    }
+  ],
+  "imports": {
+    "modules": [
+      {
+        "module": "math",
+        "name": null,
+        "alias": null,
+        "step": "cell-4",
+        "line": 1
+      }
+    ],
+    "packages": [
+      {
+        "name": "seaborn",
+        "spec": "seaborn",
+        "manager": "pip",
+        "line": 1,
+        "step": "cell-3"
+      },
+      {
+        "name": "plotly",
+        "spec": "plotly>=5",
+        "manager": "pip",
+        "line": 2,
+        "step": "cell-3"
+      }
+    ]
+  },
+  "savedOutputs": [
+    {
+      "step": "cell-3",
+      "outputs": [
+        {
+          "kind": "stream",
+          "name": "stdout",
+          "text": "Note: you may need to restart the kernel to use updated packages.\n",
+          "truncated": false,
+          "data": []
+        }
+      ]
+    },
+    {
+      "step": "cell-4",
+      "outputs": [
+        {
+          "kind": "stream",
+          "name": "stdout",
+          "text": "hello from the shell\r\n",
+          "truncated": false,
+          "data": []
+        },
+        {
+          "kind": "stream",
+          "name": "stdout",
+          "text": "SList\n",
+          "truncated": false,
+          "data": []
+        }
+      ]
+    },
+    {
+      "step": "cell-5",
+      "outputs": [
+        {
+          "kind": "stream",
+          "name": "stdout",
+          "text": "CPU times: user 50 μs, sys: 5 μs, total: 55 μs\nWall time: 57.9 μs\n",
+          "truncated": false,
+          "data": []
+        }
+      ]
+    },
+    {
+      "step": "cell-6",
+      "outputs": [
+        {
+          "kind": "stream",
+          "name": "stdout",
+          "text": "2.96 μs ± 0 ns per loop (mean ± std. dev. of 1 run, 1 loop each)\n",
+          "truncated": false,
+          "data": []
+        }
+      ]
+    },
+    {
+      "step": "cell-8",
+      "outputs": [
+        {
+          "kind": "stream",
+          "name": "stdout",
+          "text": "Writing helper.py\n",
+          "truncated": false,
+          "data": []
+        }
+      ]
+    },
+    {
+      "step": "cell-9",
+      "outputs": [
+        {
+          "kind": "stream",
+          "name": "stdout",
+          "text": "42\n",
+          "truncated": false,
+          "data": []
+        }
+      ]
+    },
+    {
+      "step": "cell-10",
+      "outputs": [
+        {
+          "kind": "stream",
+          "name": "stdout",
+          "text": "a bash cell\n",
+          "truncated": false,
+          "data": []
+        }
+      ]
+    },
+    {
+      "step": "cell-12",
+      "outputs": [
+        {
+          "kind": "stream",
+          "name": "stdout",
+          "text": "CPU times: user 4 μs, sys: 1 μs, total: 5 μs\nWall time: 5.25 μs\na\r\n",
+          "truncated": false,
+          "data": []
+        },
+        {
+          "kind": "stream",
+          "name": "stdout",
+          "text": "b\r\n",
+          "truncated": false,
+          "data": []
+        },
+        {
+          "kind": "stream",
+          "name": "stdout",
+          "text": "captured\t double\t files\t math\t name\t names\t result\t total\t \n",
+          "truncated": false,
+          "data": []
+        },
+        {
+          "kind": "result",
+          "name": null,
+          "text": "3628800",
+          "truncated": false,
+          "data": []
+        }
+      ]
+    },
+    {
+      "step": "cell-13",
+      "outputs": [
+        {
+          "kind": "stream",
+          "name": "stdout",
+          "text": "hidden\n",
+          "truncated": false,
+          "data": []
+        },
+        {
+          "kind": "stream",
+          "name": "stdout",
+          "text": "332833500 6\n",
+          "truncated": false,
+          "data": []
+        }
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "code": "unsupported-cell-magic",
+      "message": "The cell runs under %%writefile, so it isn't read as Python",
+      "step": "cell-8",
+      "line": 1,
+      "column": null
+    },
+    {
+      "code": "unresolved-run",
+      "message": "%run helper.py runs another file, which the analysis doesn't read",
+      "step": "cell-9",
+      "line": 1,
+      "column": null
+    },
+    {
+      "code": "unsupported-cell-magic",
+      "message": "The cell runs under %%bash, so it isn't read as Python",
+      "step": "cell-10",
+      "line": 1,
+      "column": null
+    }
+  ]
+}

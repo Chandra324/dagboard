@@ -1,0 +1,201 @@
+# dagboard.ai's MCP server
+
+The MCP server of the single-user edition, as the npm package `@microquant/mcp`.
+It runs on the user's own machine: a local AI client starts it over stdio.
+microQuant hosts no MCP endpoint but one, inside the subscription service: `https://api.dagboard.ai/mcp`, for the clients that connect only to servers on the internet, such as claude.ai's and ChatGPT's.
+It serves this package's endpoint, so the same tools, prompts and resources, once the user signs in to their dagboard.ai account through OAuth, with each tool's scope checked.
+It also keeps the user's dagboards in their account, with tools of its own, which this server doesn't have, since it keeps no user data.
+When the model calls one of its tools, a client that shows MCP apps shows the single-user app in a frame of the conversation, and the app runs the call on the workspace in the user's browser ([the app's README](../client/app/README.md#in-an-ai-clients-frame)).
+While the user's own app tab is connected to the server's relay, the call runs in that tab instead, on the user's own workspace, and the answer is its outcome ([below](#the-relay-to-your-tab)).
+
+The server keeps no user data and no secrets, asks for no sign-in, and calls no server.
+Its one state is the hash of the paired tab's token, in one file.
+Every other answer comes from the build: the contracts' AI files and the app's page.
+
+## Add it to a client
+
+The package's command is `dagboard-mcp`, which `npx @microquant/mcp` runs.
+It needs Node 20 or later, except in Claude Desktop's extension, which runs on Claude Desktop's own Node.
+
+**Claude Code:**
+
+```bash
+claude mcp add dagboard-ai -- npx -y @microquant/mcp
+```
+
+Add `--scope user` to have it in every project, or `--scope project` to share it in the project's `.mcp.json`.
+
+**Claude Desktop:** open `dagboard-ai.mcpb`, the extension, with Claude Desktop, and confirm the install.
+Or add the server to `claude_desktop_config.json` (Settings → Developer → Edit Config), then restart Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "dagboard-ai": { "command": "npx", "args": ["-y", "@microquant/mcp"] }
+  }
+}
+```
+
+**Other local clients,** such as VS Code or Cursor, take the same command and arguments in their own MCP settings.
+A client that speaks only HTTP gets it on this machine with `npx @microquant/mcp --http`, at `http://127.0.0.1:8080/mcp`, such as `claude mcp add --transport http dagboard-ai http://127.0.0.1:8080/mcp`.
+
+**From the source,** before the package is published: `npm run build --workspace @microquant/mcp`, then give the client `node <repo>/singleuser/mcp/dist/server.mjs` as the command.
+
+## What each client gets
+
+| Client | With the relay: the user's tab open, sharing on and paired | With no tab connected |
+|---|---|---|
+| Claude Desktop | The tools act on the user's own workspace in their tab, and a frame Claude shows for a call says it ran there, and runs nothing | The app in a frame of the conversation, which runs each call, as Claude's MCP Apps docs describe for local servers. Claude allows no fixed frame origin (`ui.domain`) for a local server, so the frame's origin, and with it the workspace in its storage, is whichever Claude gives it |
+| Claude Code | The tools act on the user's own workspace in their tab ([below](#claude-code-on-your-workspace)) | No app: it shows no MCP app. A tool's answer tells the model that nothing ran and to send the user to the app at `MCP_APP_BASE`, whose own assistant does the same |
+| Cursor, VS Code and other local clients | The tools act on the user's own workspace in their tab | The app where the client shows MCP apps; otherwise what Claude Code gets |
+| claude.ai on the web, Claude's mobile apps and ChatGPT | Nothing: they run in the cloud, and can't reach a server on the user's machine | Nothing: they use the hosted listing instead |
+
+`read_instructions`, the prompts and the resources are the server's own, and work the same in every local client.
+
+A client that says in `initialize` that it shows MCP apps, with the MCP Apps extension's `io.modelcontextprotocol/ui` capability, gets answers with no word on where the app is.
+Any other client gets that word in both the answer's text and its `structuredContent` (`note`), since Claude Code gives the model the `structuredContent` in place of the text.
+
+## The relay to your tab
+
+Beside stdio or `--http`, the server listens on `ws://127.0.0.1:8787/relay`.
+The user's open app tab connects to it once the user lets local AI apps use the workspace in the app's settings, since a page can't listen on a port itself.
+Then each tool call that needs the workspace goes to that tab, which runs it as the frame does, asks the user to confirm a write, and sends back what the model gets.
+`read_instructions` stays the server's own.
+With no tab connected, every tool answers as it does with no relay: the frame in a client that shows apps, or where the app is.
+
+**Pairing,** once per machine:
+
+1. When it starts, the server prints a one-time pairing code, such as `7K2Q-M9XD`, in its log on stderr, with the relay's address.
+2. The user enters the code in the app's tab, which sends it once and gets a token back.
+3. The server keeps the token's SHA-256 in `~/.config/dagboard-mcp/relay.json`, readable by the user alone, and the tab keeps the token, which it sends each time it connects.
+
+Every copy of the server on the machine reads the same file, so a tab paired once works with each client that starts the server.
+Pairing again replaces the token, and the tab paired before has to pair again.
+A code works once, and the server prints the next one; after 5 wrong codes, it changes the code and prints the new one too.
+
+**Who may connect:** a request whose `Host` is this machine, against DNS rebinding as for `--http`, from a page whose `Origin` is the app's (`MCP_APP_BASE`), with the relay's subprotocol, `dagboard-relay.v1`.
+Then only the paired tab, and only one at a time: a second is refused while one is connected.
+If another program has the port, such as the server that another client started, this one serves with no relay.
+
+**Calls:** one at a time per tool, each stopped in the tab after 5 minutes, or when the client cancels it.
+If the tab disconnects mid-call, the call answers an error that says it may or may not have run.
+The messages, their version and the close codes are in `@microquant/contracts/mcp-relay` ([its README](../../common/contracts/README.md)).
+
+**Safety:**
+
+- The relay listens on `127.0.0.1` only, so nothing off the machine reaches it.
+- It accepts only a page whose `Origin` is the app's, and then only the paired tab.
+- While sharing is on, reads go through without a prompt, and each write, such as saving a dagboard, waits until the user confirms it in the tab.
+- The tab shows while an AI app is connected.
+- Its Disconnect, or turning off Settings → AI → Let local AI apps use this workspace, drops the connection, and the tools answer as with no tab.
+- `--relay-port off`, or `MCP_RELAY_PORT=off`, starts the server with no relay at all.
+
+### Claude Code on your workspace
+
+1. Add the server, as [above](#add-it-to-a-client): `claude mcp add dagboard-ai -- npx -y @microquant/mcp`.
+2. Pair once, with Claude Code and any other client that starts the server closed, since Claude Code doesn't show the server's log:
+   - in a terminal, run `npx -y @microquant/mcp`, which prints the relay's address and the pairing code, such as `7K2Q-M9XD`;
+   - open the app at `dagboard.ai`, and turn on Settings → AI → Let local AI apps use this workspace;
+   - enter the code there, and Pair: the section says Connected;
+   - stop the server in the terminal, with Ctrl+C.
+3. Start Claude Code.
+   Its own copy of the server reads the same pairing, and the tab connects to it within 30 seconds, showing that an AI app is connected.
+4. Ask Claude Code to list your dagboards, to open one, which the tab shows, and to compute it.
+   These go through with no prompt.
+5. Ask it to change the dagboard and save it.
+   The tab asks you to confirm the save; once you do, the change shows in the tab at once.
+6. Disconnect in the tab when you're done, or close the tab.
+
+The port is `8787` unless both the server's `--relay-port` and the app's setting say another.
+
+### Later: WebMCP
+
+WebMCP, where a page registers tools for an AI agent that runs in the browser, could let a browser agent, such as Claude in Chrome, use the open tab with no local server.
+Checked in October 2026: it's a W3C Community Group draft, which Chrome offers as an origin trial, as `document.modelContext`, and other browsers have announced no timeline.
+The app doesn't register WebMCP tools yet.
+
+## What it reads and writes
+
+- **The server** reads nothing but its own bundle, its settings and the relay's token file, and writes only that file, when a tab pairs. It opens no connection: over stdio it reads the client's messages on stdin and answers on stdout. Its log, on stderr, never holds a message's body.
+- **The relay** listens on `127.0.0.1` only, for the app's page alone. It sends the tab the model's arguments and gets back what the model gets. Its log says when a tab connects or leaves and why a connection was refused, never a call's arguments or outcome, and never a token.
+- **With `--http`** it listens on `127.0.0.1` only. It refuses a request whose `Host` names another machine, or that comes from a page on another, as MCP asks of a local server against DNS rebinding.
+- **The app in the frame** loads its files from `MCP_APP_BASE`, `https://dagboard.ai/` by default, and keeps the workspace in the frame's own storage. It runs a write, such as `save_dagboard`, only once the user confirms it there. A brick in the frame reaches only the app's origin and `MCP_CONNECT_DOMAINS`.
+
+## Settings
+
+`--http` serves MCP's Streamable HTTP in place of stdio, with `--port`, by default `8080`.
+When another program has that port, the server stops and says so: pick another `--port`, or `0` for any free one.
+`--port` can't be the relay's port.
+`--relay-port` is the relay's port, by default `8787`, or `off` for no relay.
+The rest come from the environment, and none is secret:
+
+| Variable | Default | What |
+|---|---|---|
+| `MCP_APP_BASE` | `https://dagboard.ai/` | The app's files, from which the frame loads `mcp-app/app.js` and `mcp-app/app.css`, and where a client with no app sends the user. It's a folder: `http://localhost:4173/app` reads as `http://localhost:4173/app/` |
+| `MCP_CONNECT_DOMAINS` | none | Origins the frame may call beside the app's, comma-separated, such as `https://api.github.com`. A brick in the frame reaches only these and the app's origin |
+| `MCP_RELAY_PORT` | `8787` | The relay's port, or `off`, as `--relay-port`, which wins |
+| `MCP_RELAY_TIMEOUT` | `300` | How long a call may take in the tab, the user's confirmation included, in seconds, at most `2147483` (about 24 days), which a timer can hold |
+| `MCP_RELAY_FILE` | `$XDG_CONFIG_HOME/dagboard-mcp/relay.json`, or `~/.config/…` | The file that keeps the paired token's hash |
+
+`MCP_APP_BASE` and `MCP_CONNECT_DOMAINS` must be `https`, except on this machine.
+
+## Build
+
+From the repo root:
+
+```bash
+npm start --workspace @microquant/mcp                # over stdio, from the source
+npm run build --workspace @microquant/mcp            # the bundle, singleuser/mcp/dist/server.mjs, which is the package's command
+npm run build:mcpb --workspace @microquant/mcp       # Claude Desktop's extension, singleuser/mcp/dist/dagboard-ai.mcpb
+npm pack --workspace @microquant/mcp                 # the npm package, with only the bundle, this README and package.json
+npm test --workspace @microquant/mcp
+```
+
+The bundle holds the server and the contracts it reads, so the package has no dependencies.
+The extension is an MCP Bundle: its manifest (`build/mcpb.ts`) and the bundle, packed with Anthropic's `mcpb`, which checks the manifest.
+Publishing the package and the extension under microQuant's accounts is a person's step.
+
+## What it serves
+
+`src/endpoint.ts` answers MCP's JSON-RPC, at the revisions `2025-11-25`, `2025-06-18` and `2025-03-26`:
+
+- **`initialize`:** the revision asked for, or the latest. Its capabilities are tools, prompts and resources, none of which change. The instructions are the contracts' "Using the operations" section, with a line on where the tools run, and one that says an import, of code, of a workbook or of a CSV file, starts with `start_import`.
+  Another line says to call `read_instructions` once in a conversation before making or changing a brick or a dagboard, and another where the app is if no app shows.
+  It notes whether the client shows MCP apps, for the rest of the connection, and leaves that last line out for one that does.
+- **`tools/list`:** `read_instructions`, then the 13 AI operations of `common/contracts/ai/`, then the 7 of `import_code` that an MCP app offers, from `start_import` to `import_bundle`, then the 3 of `create_widgets`, as [its README](../../common/contracts/ai/README.md) maps them to MCP tools (`ENDPOINT_OPERATIONS`).
+  Each tool but `read_instructions` names the app's UI resource in `_meta.ui.resourceUri`.
+  ChatGPT reads the same key, and each of those tools also has its status lines, `openai/toolInvocation/invoking` and `openai/toolInvocation/invoked` (`CHATGPT_TOOL_META`), which MCP Apps has no key for and other clients ignore.
+  None has an `outputSchema`, since the answer isn't the operation's output.
+- **`tools/call`:** a short answer, saying that the call runs in the app shown with it, once the user confirms it if it's a write other than `import_bundle`, or picks the files for `start_import` unless the model passed them, and confirms the data files it passed, and that the app reports the outcome. Its `structuredContent` names the operation and a new random id for the call (`EndpointAnswer` in `@microquant/contracts/mcp-app`). The app reads both, and the id keeps a replayed call from running twice. Nothing of the arguments comes back, and an unknown tool is a JSON-RPC error.
+  `read_instructions` is the exception: the server answers it itself, with no app, and its one text item is the Markdown of the sections it names, or of every one for null (`clientInstructions`), or why it can't give them, with `isError`.
+  While a tab is connected to the relay, the answer is the call's outcome there instead: its text, `isError`, and a `structuredContent` with `ranInTab` and the same text as `output`, so a frame the client shows runs nothing. The client's `notifications/cancelled` stops the call in the tab, and then it gets no answer.
+- **`resources/read` of `ui://dagboard.ai/app`** (`text/html;profile=mcp-app`): the page that loads the app's entry and CSS from `MCP_APP_BASE` (`appResourceHtml`), with `_meta.ui.csp`:
+  - `resourceDomains`: the app's origin, for its modules, styles, fonts and images;
+  - `connectDomains`: the app's origin, for its own files, with `MCP_CONNECT_DOMAINS`.
+
+  And `_meta`'s `openai/widgetDescription`, which tells ChatGPT's model what the app is, so it doesn't describe what the app shows.
+  There's no `openai/outputTemplate` or `text/html+skybridge` resource: ChatGPT shows MCP Apps' resources from their own keys.
+- **Prompts and resources:** the instructions' sections, as prompts named by their ids and as `microquant://instructions/<id>`, and the widget catalogue as `microquant://widget-catalog`. Every microQuant MCP server serves the same names.
+- **Other methods:** `ping` and `resources/templates/list` (none). Any other method gets "method not found". Notifications get no answer.
+
+`src/endpoint.ts` is the module the hosted endpoint shares, which the account service imports as `@microquant/mcp/endpoint`, from the workspace: the published package holds only the bundle.
+Its tool tests, in `src/endpoint-testing.ts` (`@microquant/mcp/endpoint-testing`), run on the endpoint here, and over HTTP against the hosted one, so both serve the same.
+
+`src/stdio.ts` serves it over stdio: one message, or a batch, per line of stdin, and one answer per line of stdout, with nothing else there.
+An answer goes once it's ready, so a call in the tab may answer after a later request.
+
+`src/http.ts` serves it over Streamable HTTP for `--http`, with no sessions and no streams:
+
+- each POST to `/mcp` carries one message or a batch, and gets JSON back, or `202` when it holds only notifications;
+- `GET` and `DELETE` get `405`, since there's no stream to open or session to end;
+- a body over 1 MiB gets `413`, JSON that doesn't parse gets `400`, and so does an `MCP-Protocol-Version` header it doesn't speak;
+- a `Host` or `Origin` not on this machine gets `403`, CORS lets in only pages on this machine, such as an MCP inspector's, and every answer is `no-store`;
+- a call in the tab stops when the client goes away before its answer;
+- the log has each request's method, status and time, never a body.
+
+`src/relay.ts` is the relay, on the little of WebSocket it needs, in `src/websocket.ts`, so the package keeps no dependencies:
+
+- a plain request gets `426` on `/relay` and `404` elsewhere, and a `Host` not on this machine gets `403`, as does an `Origin` that isn't the app's;
+- a handshake without the subprotocol `dagboard-relay.v1` gets `400`;
+- a connection with no `pair` or `hello` in 10 seconds is closed, and so is one that sends a binary message or a message over 32 MiB;
+- it pings the tab every 30 seconds, and drops one that doesn't answer.

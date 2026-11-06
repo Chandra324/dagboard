@@ -1,0 +1,242 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The overview of a project to import, uploaded as a zip: see common/contracts/ai/README.md. bridge_core.analysis writes it.",
+  "title": "Project analysis",
+  "type": "object",
+  "description": "What a project's zip holds, read without running any of it: each file with its kind, size and title, whether it's an entry point or a test, the project's files it imports, the packages it imports, the files its code names and where the import puts the data files it reads, then the packages the requirements files list and what was left out. It holds no code: analyze_code and read_code read a file of it by its path, and analyze_sheet and read_sheet a workbook of it.",
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1,
+      "description": "This schema's version."
+    },
+    "source": {
+      "type": "object",
+      "description": "The zip read.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The zip's name."
+        },
+        "size": {
+          "type": "integer",
+          "description": "Its size, in bytes."
+        },
+        "sha256": {
+          "type": "string",
+          "description": "The SHA-256 of its bytes, in hex."
+        },
+        "files": {
+          "type": "integer",
+          "description": "How many files the project keeps, those in files."
+        },
+        "unpacked": {
+          "type": "integer",
+          "description": "Their size unpacked, in bytes."
+        }
+      },
+      "required": [
+        "name",
+        "size",
+        "sha256",
+        "files",
+        "unpacked"
+      ],
+      "additionalProperties": false
+    },
+    "root": {
+      "type": "string",
+      "description": "The folder every file is in, ending in /, such as sales/ for a zip of a folder, or empty when they aren't all in one."
+    },
+    "files": {
+      "type": "array",
+      "description": "The files the project keeps, in path order.",
+      "items": {
+        "type": "object",
+        "description": "A file.",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Its path in the zip, such as sales/report.ipynb: a file of the project is named <zip>/<path> to read it."
+          },
+          "kind": {
+            "type": "string",
+            "description": "notebook, a Jupyter notebook; module, a Python file; workbook, an Excel workbook (.xlsx or .xlsm) whose cells hold formulas, which converts as a workbook uploaded alone does; data, such as a CSV, or a workbook with no formulas; text, such as a README or a requirements file; or other.",
+            "enum": [
+              "notebook",
+              "module",
+              "workbook",
+              "data",
+              "text",
+              "other"
+            ]
+          },
+          "size": {
+            "type": "integer",
+            "description": "Its size unpacked, in bytes."
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A notebook's first Markdown heading, a module's docstring's first line, or a README's or a Markdown or reStructuredText file's first heading; or null."
+          },
+          "entry": {
+            "type": "boolean",
+            "description": "Whether it's an entry point, which a user runs or opens: a notebook, a workbook to convert, or a module with a main block, a __main__.py, or one whose top-level code calls something or loops. A test is never one."
+          },
+          "test": {
+            "type": "boolean",
+            "description": "Whether it's a test: in a tests or test folder, or named test_*.py, *_test.py or conftest.py."
+          },
+          "imports": {
+            "type": "array",
+            "description": "The project's files it imports, and those a notebook's %run runs, resolved from the importer's folder up, in path order.",
+            "items": {
+              "type": "string",
+              "description": "A file's path in the zip."
+            }
+          },
+          "importedBy": {
+            "type": "array",
+            "description": "The project's files that import it, in path order.",
+            "items": {
+              "type": "string",
+              "description": "A file's path in the zip."
+            }
+          },
+          "packages": {
+            "type": "array",
+            "description": "The top-level modules it imports that neither the project nor the standard library gives, such as pandas or sklearn, sorted.",
+            "items": {
+              "type": "string",
+              "description": "A module."
+            }
+          },
+          "reads": {
+            "type": "array",
+            "description": "The project's other files that its text literals name by their path, from the project's folder or its own, such as data/orders.csv: the data it likely reads, in path order.",
+            "items": {
+              "type": "string",
+              "description": "A file's path in the zip."
+            }
+          },
+          "dataFile": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the import puts it in the workspace's data files, where bricks read it at data/<dataFile>: under the zip's name, at its path in the project without the project's folder (root), such as sales_project/data/orders.csv for sales_project/data/orders.csv in sales_project.zip. Only a file that the project's code reads, other than its code, up to 20 MB; null for any other."
+          },
+          "issue": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it couldn't be read, such as code that doesn't parse, a workbook that isn't one that can be read, or a file too large to read; or null."
+          }
+        },
+        "required": [
+          "path",
+          "kind",
+          "size",
+          "title",
+          "entry",
+          "test",
+          "imports",
+          "importedBy",
+          "packages",
+          "reads",
+          "dataFile",
+          "issue"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "packages": {
+      "type": "array",
+      "description": "Every file's packages, sorted.",
+      "items": {
+        "type": "string",
+        "description": "A module."
+      }
+    },
+    "requirements": {
+      "type": "array",
+      "description": "The packages that requirements files (requirements*.txt) and pyproject.toml files list, in path order and then in each file's.",
+      "items": {
+        "type": "object",
+        "description": "A requirement.",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "The file that lists it."
+          },
+          "name": {
+            "type": "string",
+            "description": "The package's name, as the installer knows it, such as scikit-learn."
+          },
+          "spec": {
+            "type": "string",
+            "description": "Its requirement as written, such as pandas>=2.0."
+          }
+        },
+        "required": [
+          "file",
+          "name",
+          "spec"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "skipped": {
+      "type": "array",
+      "description": "What the project leaves out and never reads, by folder or file, in path order.",
+      "items": {
+        "type": "object",
+        "description": "A folder or a file left out.",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Its path in the zip, ending in / for a folder."
+          },
+          "reason": {
+            "type": "string",
+            "description": "hidden, a file or folder whose name starts with a dot, such as .git or .env; generated, such as __pycache__, __MACOSX, node_modules or an .egg-info folder; environment, a virtual environment or installed packages; compiled, such as .pyc or .so; link, a symbolic link; encrypted; unsafe-path, an absolute path or one with ..; or duplicate, a second file with the same path.",
+            "enum": [
+              "hidden",
+              "generated",
+              "environment",
+              "compiled",
+              "link",
+              "encrypted",
+              "unsafe-path",
+              "duplicate"
+            ]
+          },
+          "files": {
+            "type": "integer",
+            "description": "How many files it holds, 1 for a file."
+          }
+        },
+        "required": [
+          "path",
+          "reason",
+          "files"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "source",
+    "root",
+    "files",
+    "packages",
+    "requirements",
+    "skipped"
+  ],
+  "additionalProperties": false
+}

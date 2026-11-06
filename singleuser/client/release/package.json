@@ -1,0 +1,21 @@
+{
+  "name": "@microquant/release",
+  "private": true,
+  "type": "module",
+  "description": "The single-user app's releases: release.json and brotli files written over a folder, and the Service Worker that precaches a release and switches to the next one on reload.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./build": "./build/index.ts",
+    "./sw.js": "./dist/sw.js"
+  },
+  "scripts": {
+    "build": "node --experimental-strip-types --disable-warning=ExperimentalWarning build/sw.ts",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "node ../../../common/workspace/typecheck.mjs"
+  },
+  "devDependencies": {
+    "@microquant/workspace": "*",
+    "typescript": "~5.9.3"
+  }
+}

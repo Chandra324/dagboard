@@ -1,0 +1,48 @@
+{
+  "$comment": "AI operation of the chat that only an MCP endpoint offers, and answers itself, since a client's model reads no prompt or resource by itself: see common/contracts/ai/README.md for the format.",
+  "name": "read_instructions",
+  "title": "Read the instructions",
+  "description": "Read how to write bricks and dagboards here: Logic Bricks, Link Bricks that fetch outside data, dagboards and their layout, apps, and Input and Viz Bricks. Call it once in a conversation, before you make or change a brick or a dagboard, and follow what it says. Pass null for every section, or the ids of only those you need. An import doesn't need it: start_import gives the import's instructions.",
+  "writes": false,
+  "gatewayMethods": [],
+  "implementation": "No gateway call: the MCP endpoint answers it from the build, with no app. Return the Markdown of the sections named, in the order given, each under its title as a # heading, as instructionsMarkdown() joins them; for null, every chat section after operations, which the server's instructions already carry, then the create_widgets feature's widgets. Fail on a section id it doesn't give, naming those it does.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "sections": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "description": "null for every section, or the ids of those to read: bricks for Logic Bricks, link-bricks for Link Bricks, dagboards, layout, apps for a whole app from a request, and widgets for Input and Viz Bricks.",
+        "items": {
+          "type": "string",
+          "enum": [
+            "bricks",
+            "link-bricks",
+            "dagboards",
+            "layout",
+            "apps",
+            "widgets"
+          ]
+        }
+      }
+    },
+    "required": [
+      "sections"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "instructions": {
+        "type": "string",
+        "description": "The sections' Markdown, each under its title as a # heading. Over MCP, the result's one text item is this Markdown."
+      }
+    },
+    "required": [
+      "instructions"
+    ]
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "about": "Two cycles through the same nodes. dagger's answer varies from run to run (Q-cycles): it finds one of them or both, in either order",
+  "tags": [
+    "Q-cycles"
+  ],
+  "method": "mq.dag.DagService/FindCycles",
+  "request": {
+    "nodes": {
+      "1": {},
+      "2": {},
+      "3": {}
+    },
+    "arcs": [
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 2,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 2,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 1,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 2,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 3,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 3,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 1,
+          "slotKey": ""
+        }
+      }
+    ]
+  },
+  "answers": [
+    {
+      "response": {
+        "items": [
+          {
+            "items": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "items": [
+              1,
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "response": {
+        "items": [
+          {
+            "items": [
+              1,
+              2,
+              3
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "response": {
+        "items": [
+          {
+            "items": [
+              1,
+              2
+            ]
+          },
+          {
+            "items": [
+              1,
+              2,
+              3
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "response": {
+        "items": [
+          {
+            "items": [
+              1,
+              2
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

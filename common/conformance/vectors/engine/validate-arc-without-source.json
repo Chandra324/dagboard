@@ -1,0 +1,46 @@
+{
+  "about": "An arc with no source reads as node 0",
+  "method": "mq.dag.DagService/Validate",
+  "request": {
+    "nodes": {
+      "1": {
+        "widget": {
+          "inputs": [
+            {
+              "name": "i",
+              "spec": {
+                "dataType": {
+                  "scalar": "FLOAT"
+                }
+              }
+            }
+          ],
+          "outputs": []
+        }
+      }
+    },
+    "arcs": [
+      {
+        "target": {
+          "nodeId": 1,
+          "slotKey": "i"
+        }
+      }
+    ]
+  },
+  "answers": [
+    {
+      "response": {
+        "items": {
+          "0": {
+            "code": "MISSING_OUTPUT",
+            "details": {
+              "slot": "\"\""
+            },
+            "message": "Arc with non-existing source slot"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "bucket": {
+    "name": "_private",
+    "objectType": "mq.dagboard.Dagboard",
+    "org": "_root"
+  },
+  "ref": { "objectId": "mydag" }
+}

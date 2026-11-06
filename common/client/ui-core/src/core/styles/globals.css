@@ -1,0 +1,183 @@
+@layer mantine, mantine-contextmenu;
+
+.custom-dag-node {
+  border: 1px solid #eee;
+  padding: 8px 12px;
+  border-radius: 5px;
+  background: white;
+}
+
+.custom-dag-node label {
+  display: block;
+  color: #777;
+  font-size: 12px;
+}
+
+.react-resizable-handle {
+  z-index: 200;
+}
+
+.fill-yellow > path {
+  fill: yellow;
+}
+
+/* a brick's icon takes a filled control's text colour, as Make's chosen kind, not its kind's.
+   Mantine's ThemeIcon, Button, ActionIcon and Badge are filled with no variant given, and then have
+   no data-variant, as the edit graph's badge */
+[data-variant='filled'],
+[data-variant='gradient'],
+:is(.mantine-ThemeIcon-root, .mantine-Button-root, .mantine-ActionIcon-root, .mantine-Badge-root):not([data-variant]) {
+  --mq-input-brick-color: currentColor;
+  --mq-logic-brick-color: currentColor;
+  --mq-link-brick-color: currentColor;
+  --mq-viz-brick-color: currentColor;
+}
+
+/* monico editor styles */
+.monaco-editor {
+  position: absolute !important;
+  .scrollbar .slider {
+    border-radius: 10px;
+  }
+  .scrollbar.vertical {
+    width: 8px !important;
+    .slider {
+      width: 8px !important;
+      background-color: light-dark(
+        rgb(201, 201, 201),
+        rgba(255, 255, 255, 0.4)
+      );
+    }
+  }
+
+  .scrollbar.horizontal {
+    height: 8px !important;
+    .slider {
+      height: 8px !important;
+      background-color: light-dark(
+        rgb(201, 201, 201),
+        rgba(255, 255, 255, 0.4)
+      );
+    }
+  }
+}
+
+/* Ag Grid styles */
+.ag-root ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.ag-root ::-webkit-scrollbar-button {
+  height: 0;
+  width: 0;
+}
+.ag-root ::-webkit-scrollbar-track-piece {
+  background: transparent;
+}
+.ag-root ::-webkit-scrollbar-thumb {
+  background: light-dark(rgb(201, 201, 201), rgba(255, 255, 255, 0.4));
+  border-radius: 10px;
+}
+/* Firefox has no ::-webkit-scrollbar, and Chromium ignores it once scrollbar-color is set */
+@supports not selector(::-webkit-scrollbar) {
+  .ag-root * {
+    scrollbar-width: thin;
+    scrollbar-color: light-dark(rgb(201, 201, 201), rgba(255, 255, 255, 0.4))
+      transparent;
+  }
+}
+
+/* print mode styles */
+@media print {
+  * {
+    box-shadow: none !important;
+    overflow: visible !important;
+    border: none !important;
+    background: transparent !important;
+  }
+
+  /* Text that the screen cuts to its lines with an ellipsis is cut the same way in print */
+  [data-line-clamp] {
+    overflow: hidden !important;
+  }
+
+  .mantine-AppShell-header {
+    display: none !important;
+  }
+  .mantine-AppShell-footer {
+    display: none !important;
+  }
+  .mantine-AppShell-main {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  #input-panel {
+    display: none !important;
+  }
+
+  .mantine-ScrollArea-root {
+    overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    max-height: none !important;
+  }
+
+  .mantine-ScrollArea-viewport {
+    overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    max-height: none !important;
+  }
+
+  .mantine-ScrollArea-thumb {
+    display: none !important;
+  }
+
+  .mantine-ScrollArea-scrollbar {
+    display: none !important;
+  }
+
+  .no-padding-during-browser-print {
+    padding: 0 !important;
+  }
+
+  .hide-border-during-browser-print {
+    border: 1px solid transparent !important;
+  }
+
+  .width-undefined-during-browser-print {
+    width: unset !important;
+  }
+
+  .height-undefined-during-browser-print {
+    height: unset !important;
+  }
+}
+
+.display-none-during-browser-print {
+  @media print {
+    display: none !important;
+  }
+}
+
+.visibility-hidden-during-browser-print {
+  @media print {
+    visibility: hidden !important;
+  }
+}
+
+/* A view that's off on screen, as the dagboard while the graph shows alone */
+.shown-during-browser-print {
+  @media print {
+    position: static !important;
+    visibility: visible !important;
+    content-visibility: visible !important;
+  }
+}
+
+@layer base {
+  img {
+    display: initial;
+  }
+}

@@ -1,0 +1,52 @@
+[
+  {
+    "name": "map",
+    "about": "MAP gives a dict for Python, in the wire's order. Its floats are float32 (wire_types.proto:87).",
+    "dataType": {"multimap": {"values": "FLOAT"}},
+    "wire": {"multimap": {"floats": {"items": [{"name": "a", "value": 1.5}, {"name": "b", "value": 0.1}]}}},
+    "native": {"kind": "map", "dtype": "float", "items": [["a", 1.5], ["b", 0.10000000149011612]]}
+  },
+  {
+    "name": "map-strings",
+    "about": "A map of strings.",
+    "dataType": {"multimap": {"values": "STRING"}},
+    "wire": {"multimap": {"strings": {"items": [{"name": "a", "value": "x"}, {"name": "b", "value": ""}]}}},
+    "native": {"kind": "map", "dtype": "string", "items": [["a", "x"], ["b", ""]]}
+  },
+  {
+    "name": "map-untyped",
+    "about": "A brick that declares a plain dict, with no value type, gets the wire's type, as an untyped series does.",
+    "dataType": {"multimap": {}},
+    "wire": {"multimap": {"ints": {"items": [{"name": "a", "value": "1"}, {"name": "b", "value": "-2"}]}}},
+    "native": {"kind": "map", "dtype": "int", "items": [["a", "1"], ["b", "-2"]]}
+  },
+  {
+    "name": "map-timestamps",
+    "about": "A map of timestamps.",
+    "dataType": {"multimap": {"values": "TIMESTAMP"}},
+    "wire": {"multimap": {"timestamps": {"items": [{"name": "start", "value": "2024-01-02T03:04:05Z"}]}}},
+    "native": {"kind": "map", "dtype": "timestamp", "items": [["start", "2024-01-02T03:04:05Z"]]}
+  },
+  {
+    "name": "orderedmap",
+    "about": "ORDEREDMAP gives a collections.OrderedDict for Python.",
+    "dataType": {"multimap": {"values": "INT", "container": "ORDEREDMAP"}},
+    "wire": {"multimap": {"ints": {"items": [{"name": "b", "value": "1"}, {"name": "a", "value": "2"}]}}},
+    "native": {"kind": "orderedmap", "dtype": "int", "items": [["b", "1"], ["a", "2"]]}
+  },
+  {
+    "name": "multimap",
+    "about": "MULTIMAP gives a dict of lists: each key's values in the wire's order.",
+    "dataType": {"multimap": {"values": "FLOAT", "container": "MULTIMAP"}},
+    "wire": {"multimap": {"floats": {"items": [{"name": "a", "value": 1}, {"name": "a", "value": 2}, {"name": "b", "value": 3}]}}},
+    "native": {"kind": "multimap", "dtype": "float", "items": [["a", [1, 2]], ["b", [3]]]}
+  },
+  {
+    "name": "pairs",
+    "about": "A brick returning (key, value) pairs sends them in order, keys repeated, as the Box Plot examples do (brick-authoring reference).",
+    "only": "encode",
+    "dataType": {"multimap": {"values": "FLOAT", "container": "MULTIMAP"}},
+    "wire": {"multimap": {"floats": {"items": [{"name": "b", "value": 1.5}, {"name": "b", "value": 2.5}, {"name": "a", "value": 3}]}}},
+    "native": {"kind": "pairs", "dtype": "float", "items": [["b", 1.5], ["b", 2.5], ["a", 3]]}
+  }
+]

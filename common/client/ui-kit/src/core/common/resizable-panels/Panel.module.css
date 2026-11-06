@@ -1,0 +1,30 @@
+.handle {
+  :global(.mantine-Divider-root) {
+    transition: border-color 0.2s ease;
+  }
+
+  &:hover :global(.mantine-Divider-root) {
+    border-color: var(--mantine-color-default-border);
+  }
+
+  :global(.resize-handle-icon) {
+    visibility: hidden;
+    transition: color 0.2s ease;
+    z-index: 2;
+  }
+  &:hover :global(.resize-handle-icon) {
+    visibility: visible;
+  }
+}
+
+.scrollareaViewport {
+  & > div > div {
+    height: 100%;
+  }
+}
+
+.scrollareaViewportTable {
+  & > div {
+    display: block !important;
+  }
+}

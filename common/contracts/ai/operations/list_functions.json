@@ -1,0 +1,89 @@
+{
+  "$comment": "AI operation: see common/contracts/ai/README.md for the format.",
+  "name": "list_functions",
+  "title": "List bricks",
+  "description": "List the bricks (functions) the user can use, with their metadata. Use this when the user asks what bricks exist or what their inputs and outputs are, before you reference existing bricks in a dagboard, or when a brick name is ambiguous and you need its exact function ID. The result's \"items\" map keys are function IDs, and each value has the brick's inputs, outputs, doc (its docstring) and runtimeEnvId. Input fixtures are left out to keep the result small; get_function returns them.",
+  "writes": false,
+  "gatewayMethods": [
+    "mq.faasd.FunctionService/ListFunctions"
+  ],
+  "implementation": "Request {org: <the user's org>, query: \".*\", queryIsRegex: true}, and clear every input's spec.fixture before returning the result. Return each key as a function's ref, and each function's runtime as a runtime's ref in place of its runtimeEnvId and org (Refs in README.md).",
+  "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "description": "mq.faasd.FunctionsMetadata, without input fixtures.",
+    "properties": {
+      "items": {
+        "type": "object",
+        "description": "Each brick's name, as people see it, such as double or microquant/brickutils/txt.uppercase, to its metadata.",
+        "additionalProperties": {
+          "type": "object",
+          "description": "mq.faasd.FunctionMetadata, with runtime in place of runtimeEnvId.",
+          "properties": {
+            "inputs": {
+              "type": "array",
+              "description": "mq.dag.NamedInputSpec, in parameter order.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "spec": {
+                    "type": "object",
+                    "properties": {
+                      "dataType": {
+                        "type": "object",
+                        "description": "mq.type_system.DataType: exactly one of scalar, series, multimap, dataframe, error or none."
+                      },
+                      "defaultValue": {
+                        "type": "object",
+                        "description": "mq.wire_types.Value: exactly one of scalar, series, multimap, dataframe, error or none."
+                      },
+                      "fixture": {
+                        "type": "object",
+                        "description": "mq.wire_types.Value: exactly one of scalar, series, multimap, dataframe, error or none."
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "outputs": {
+              "type": "array",
+              "description": "mq.faasd.NamedDataType.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "dataType": {
+                    "type": "object",
+                    "description": "mq.type_system.DataType: exactly one of scalar, series, multimap, dataframe, error or none."
+                  }
+                }
+              }
+            },
+            "doc": {
+              "type": "string",
+              "description": "The brick's docstring."
+            },
+            "codeHash": {
+              "type": "string"
+            },
+            "runtime": {
+              "type": "string",
+              "description": "The name of the runtime environment it runs in, such as microquant/pyodide."
+            }
+          }
+        }
+      }
+    }
+  }
+}

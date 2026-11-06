@@ -1,0 +1,496 @@
+{
+  "bucket": {
+    "name": "_private",
+    "objectType": "mq.dagboard.Dagboard",
+    "org": "_root"
+  },
+  "objectId": "Sunburst TreeMap PieChart Example",
+  "searchMetadata": {
+    "singleValue": {
+      "description": "",
+      "icon": "tabler:layout-dashboard"
+    },
+    "multiValue": {
+      "tags": {
+        "items": []
+      }
+    }
+  },
+  "object": {
+    "@type": "mq.dagboard.Dagboard",
+    "dag": {
+      "nodes": {
+        "2": {
+          "function": {
+            "inputs": [
+              {
+                "name": "as_of",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  },
+                  "defaultValue": null,
+                  "fixture": {
+                    "scalar": {
+                      "timestamp": "2025-08-29T20:00:00Z"
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "rowsIndex": [],
+                      "colsIndex": [],
+                      "arrays": []
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/pms.get_pnl",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        },
+        "3": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "rowsIndex": [],
+                      "colsIndex": [],
+                      "arrays": []
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Values",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "rowsIndex": [],
+                      "colsIndex": [],
+                      "arrays": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Coordinates",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "rowsIndex": [],
+                      "colsIndex": [],
+                      "arrays": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "4": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "rowsIndex": [],
+                      "colsIndex": [],
+                      "arrays": []
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": []
+          }
+        },
+        "6": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "rowsIndex": [],
+                      "colsIndex": [],
+                      "arrays": []
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": []
+          }
+        },
+        "7": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "rowsIndex": [],
+                      "colsIndex": [],
+                      "arrays": []
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 2,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 3,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 2,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 4,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 2,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 6,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 2,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 7,
+            "slotKey": ""
+          }
+        }
+      ],
+      "outputSlotAliases": {}
+    },
+    "inputPanel": {
+      "inputWidgets": [],
+      "mergeInputsWithParent": false
+    },
+    "tabs": [
+      {
+        "name": "Tab 1",
+        "description": "",
+        "inputPanel": {
+          "inputWidgets": [],
+          "mergeInputsWithParent": false
+        },
+        "outputPanels": [
+          {
+            "title": "",
+            "description": "",
+            "collapsible": false,
+            "inputPanel": {
+              "inputWidgets": [],
+              "mergeInputsWithParent": false
+            },
+            "visualizationWidgets": [
+              {
+                "widget": {
+                  "id": 3,
+                  "widgetSubtype": "Table",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "Column Formats": "{}",
+                    "Heatmap Columns": [],
+                    "Hide Columns": [],
+                    "Highlight Selected Cell": true
+                  },
+                  "customCss": "",
+                  "label": ""
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 3,
+                    "height": 2,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 3,
+                    "height": 2,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 3,
+                    "height": 2,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 3,
+                    "height": 2,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 16,
+                    "height": 6,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 4,
+                  "widgetSubtype": "Tree Map",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "Color Value Column Name": "unrealized_pnl",
+                    "Config": "{}",
+                    "Value Column Name": "market_value"
+                  },
+                  "customCss": "",
+                  "label": "TreeMap Chart"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 2,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 2,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 0,
+                    "column": 3,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 3,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 11,
+                    "width": 5,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 6,
+                  "widgetSubtype": "Sunburst Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "Color Value Column Name": "unrealized_pnl",
+                    "Config": "{}",
+                    "Value Column Name": "market_value"
+                  },
+                  "customCss": "",
+                  "label": "Sunburst Chart"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 10,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 10,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 4,
+                    "column": 4,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 5,
+                    "width": 6,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 7,
+                  "widgetSubtype": "Pie Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "Color Value Column Name": "unrealized_pnl",
+                    "Config": "{}",
+                    "Value Column Name": "market_value"
+                  },
+                  "customCss": "",
+                  "label": "Pie Chart"
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 6,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 6,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 7,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 5,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "layoutModes": null,
+      "customCss": "",
+      "refreshOnInputChange": true,
+      "automaticRefreshTimeout": 0
+    },
+    "defaultValues": {}
+  },
+  "tags": []
+}

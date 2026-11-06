@@ -1,0 +1,51 @@
+import type { DagboardState } from '../utils/dagboard-state.ts';
+import type { StoreAccess } from './slice-deps.ts';
+
+/**
+ * What the view shows of the dagboard: the tab in front, the run details in the side panel,
+ * whether every tab shows at once, and whether the side panel may delete wires
+ */
+export type ViewSlice = Pick<
+  DagboardState,
+  | 'activeTabId'
+  | 'inspected'
+  | 'showsEveryTab'
+  | 'wiresEditable'
+  | 'setActiveTabId'
+  | 'inspect'
+  | 'setShowsEveryTab'
+  | 'setWiresEditable'
+>;
+
+/** The view's state, which shows `shownTabId` first, and the actions that change it */
+export function createViewSlice(
+  { set }: Pick<StoreAccess, 'set'>,
+  shownTabId: string
+): ViewSlice {
+  return {
+    activeTabId: shownTabId,
+    inspected: null,
+    showsEveryTab: false,
+    wiresEditable: false,
+    setActiveTabId: (tabId) => {
+      set((state) => {
+        state.activeTabId = tabId;
+      });
+    },
+    inspect: (inspected) => {
+      set((state) => {
+        state.inspected = inspected;
+      });
+    },
+    setShowsEveryTab: (showsEveryTab) => {
+      set((state) => {
+        state.showsEveryTab = showsEveryTab;
+      });
+    },
+    setWiresEditable: (wiresEditable) => {
+      set((state) => {
+        state.wiresEditable = wiresEditable;
+      });
+    },
+  };
+}

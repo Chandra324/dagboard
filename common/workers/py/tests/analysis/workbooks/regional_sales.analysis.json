@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "kind": "workbook",
+    "name": "regional_sales.csv",
+    "size": 662,
+    "sha256": "f66aade94cade11e50ed8e527a3708c2c7531d273d272c76623824e4a5ab79dd",
+    "format": "csv",
+    "date1904": false
+  },
+  "sheets": [
+    {
+      "name": "regional_sales",
+      "index": 0,
+      "kind": "worksheet",
+      "visible": true,
+      "dimension": "A1:D27",
+      "cells": 108,
+      "formulas": 0,
+      "parts": [
+        "regional_sales!A1:D27"
+      ],
+      "labels": [],
+      "merged": []
+    }
+  ],
+  "names": [],
+  "tables": [
+    {
+      "id": "regional_sales!A1:D27",
+      "name": "regional_sales",
+      "sheet": "regional_sales",
+      "range": "A1:D27",
+      "header": "A1:D1",
+      "origin": "table",
+      "rows": 26,
+      "columns": [
+        {
+          "name": "Date",
+          "column": "A",
+          "type": "date",
+          "empty": 0
+        },
+        {
+          "name": "Region",
+          "column": "B",
+          "type": "text",
+          "empty": 0
+        },
+        {
+          "name": "Units",
+          "column": "C",
+          "type": "integer",
+          "empty": 0
+        },
+        {
+          "name": "Price",
+          "column": "D",
+          "type": "number",
+          "empty": 0
+        }
+      ],
+      "dataFile": "regional_sales/regional_sales.csv",
+      "sample": [
+        [
+          "2024-01-01",
+          "North",
+          40,
+          2.5
+        ],
+        [
+          "2024-01-01",
+          "South",
+          30,
+          2.5
+        ],
+        [
+          "2024-01-08",
+          "North",
+          42,
+          2.5
+        ],
+        [
+          "2024-01-08",
+          "South",
+          33,
+          2.5
+        ],
+        [
+          "2024-01-15",
+          "North",
+          44,
+          2.5
+        ],
+        [
+          "2024-01-15",
+          "South",
+          36,
+          2.5
+        ],
+        [
+          "2024-01-22",
+          "North",
+          46,
+          2.5
+        ],
+        [
+          "2024-01-22",
+          "South",
+          39,
+          2.5
+        ],
+        [
+          "2024-01-29",
+          "North",
+          48,
+          2.5
+        ],
+        [
+          "2024-01-29",
+          "South",
+          42,
+          2.5
+        ]
+      ],
+      "readBy": [],
+      "charts": []
+    }
+  ],
+  "inputs": [],
+  "groups": [],
+  "charts": [],
+  "issues": []
+}

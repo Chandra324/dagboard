@@ -1,0 +1,1188 @@
+{
+  "bucket": {
+    "name": "mq",
+    "objectType": "mq.dagboard.Dagboard",
+    "org": "test"
+  },
+  "object": {
+    "@type": "mq.dagboard.Dagboard",
+    "dag": {
+      "arcs": [
+        {
+          "source": { "nodeId": 25, "slotKey": "from_date" },
+          "target": { "nodeId": 26, "slotKey": "start_date" }
+        },
+        {
+          "source": { "nodeId": 25, "slotKey": "to_date" },
+          "target": { "nodeId": 26, "slotKey": "end_date" }
+        },
+        {
+          "source": { "nodeId": 17, "slotKey": "" },
+          "target": { "nodeId": 26, "slotKey": "ids" }
+        },
+        {
+          "source": { "nodeId": 26, "slotKey": "" },
+          "target": { "nodeId": 27, "slotKey": "ts" }
+        },
+        {
+          "source": { "nodeId": 27, "slotKey": "" },
+          "target": { "nodeId": 28, "slotKey": "timeseries" }
+        },
+        {
+          "source": { "nodeId": 28, "slotKey": "" },
+          "target": { "nodeId": 5, "slotKey": "" }
+        },
+        {
+          "source": { "nodeId": 27, "slotKey": "" },
+          "target": { "nodeId": 33, "slotKey": "s" }
+        },
+        {
+          "source": { "nodeId": 27, "slotKey": "" },
+          "target": { "nodeId": 35, "slotKey": "s" }
+        },
+        {
+          "source": { "nodeId": 5, "slotKey": "Selected Values" },
+          "target": { "nodeId": 41, "slotKey": "df" }
+        },
+        {
+          "source": { "nodeId": 41, "slotKey": "" },
+          "target": { "nodeId": 33, "slotKey": "value" }
+        },
+        {
+          "source": { "nodeId": 33, "slotKey": "" },
+          "target": { "nodeId": 43, "slotKey": "regressors" }
+        },
+        {
+          "source": { "nodeId": 35, "slotKey": "" },
+          "target": { "nodeId": 43, "slotKey": "dependent" }
+        },
+        {
+          "source": { "nodeId": 43, "slotKey": "x" },
+          "target": { "nodeId": 16, "slotKey": "X" }
+        },
+        {
+          "source": { "nodeId": 43, "slotKey": "y" },
+          "target": { "nodeId": 16, "slotKey": "Y" }
+        },
+        {
+          "source": { "nodeId": 43, "slotKey": "estimated_y" },
+          "target": { "nodeId": 16, "slotKey": "Estimated Y" }
+        },
+        {
+          "source": { "nodeId": 43, "slotKey": "x" },
+          "target": { "nodeId": 44, "slotKey": "s1" }
+        },
+        {
+          "source": { "nodeId": 43, "slotKey": "y" },
+          "target": { "nodeId": 44, "slotKey": "s2" }
+        },
+        {
+          "source": { "nodeId": 44, "slotKey": "" },
+          "target": { "nodeId": 13, "slotKey": "" }
+        },
+        {
+          "source": { "nodeId": 44, "slotKey": "" },
+          "target": { "nodeId": 37, "slotKey": "returns" }
+        },
+        {
+          "source": { "nodeId": 37, "slotKey": "" },
+          "target": { "nodeId": 22, "slotKey": "" }
+        },
+        {
+          "source": { "nodeId": 43, "slotKey": "stats" },
+          "target": { "nodeId": 45, "slotKey": "" }
+        },
+        {
+          "source": { "nodeId": 5, "slotKey": "Selected Values" },
+          "target": { "nodeId": 46, "slotKey": "df" }
+        },
+        {
+          "source": { "nodeId": 46, "slotKey": "" },
+          "target": { "nodeId": 35, "slotKey": "value" }
+        }
+      ],
+      "nodes": {
+        "5": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Values",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Coordinates",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "13": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": { "dataType": { "scalar": "DATETIME" } }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "16": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "X",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Y",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Estimated Y",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": []
+          }
+        },
+        "17": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "Selections",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  },
+                  "fixture": {
+                    "series": {
+                      "values": {
+                        "strings": {
+                          "items": [
+                            "BCH-USD",
+                            "XLM-USD",
+                            "AVAX-USD",
+                            "DOGE-USD",
+                            "DOT-USD",
+                            "LINK-USD",
+                            "ATOM-USD",
+                            "BTC-USD"
+                          ]
+                        }
+                      },
+                      "index": { "dimensions": [] }
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "22": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": []
+          }
+        },
+        "25": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "from_date",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              },
+              {
+                "name": "to_date",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              }
+            ]
+          }
+        },
+        "26": {
+          "function": {
+            "functionId": "test.shared/examples/feeds.coinbase.close_ts",
+            "inputs": [
+              {
+                "name": "ids",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "start_date",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              },
+              {
+                "name": "end_date",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "27": {
+          "function": {
+            "functionId": "test.shared/examples/performance.pct_change",
+            "inputs": [
+              {
+                "name": "ts",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "28": {
+          "function": {
+            "functionId": "test.shared/examples/stats.correlation_matrix",
+            "inputs": [
+              {
+                "name": "timeseries",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "33": {
+          "function": {
+            "functionId": "test.shared/brickutils/series.filter_single",
+            "inputs": [
+              {
+                "name": "s",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "index",
+                "spec": {
+                  "dataType": { "scalar": "STRING" },
+                  "fixture": { "scalar": { "string": "id" } }
+                }
+              },
+              {
+                "name": "value",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "35": {
+          "function": {
+            "functionId": "test.shared/brickutils/series.filter_single",
+            "inputs": [
+              {
+                "name": "s",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "index",
+                "spec": {
+                  "dataType": { "scalar": "STRING" },
+                  "fixture": { "scalar": { "string": "id" } }
+                }
+              },
+              {
+                "name": "value",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "37": {
+          "function": {
+            "functionId": "test.shared/examples/performance.aggregate_returns",
+            "inputs": [
+              {
+                "name": "returns",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "freq",
+                "spec": {
+                  "dataType": { "scalar": "STRING" },
+                  "defaultValue": { "scalar": { "string": "ME" } },
+                  "fixture": { "scalar": { "string": "M" } }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "41": {
+          "function": {
+            "functionId": "test.shared/brickutils/df.rows.get_row_index_value_as_str",
+            "inputs": [
+              {
+                "name": "df",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "row_index_idx",
+                "spec": {
+                  "dataType": { "scalar": "INT" },
+                  "fixture": { "scalar": { "int": "0" } }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              }
+            ]
+          }
+        },
+        "43": {
+          "function": {
+            "functionId": "test.shared/examples/stats.ols",
+            "inputs": [
+              {
+                "name": "dependent",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "regressors",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "convert_to_returns",
+                "spec": {
+                  "dataType": { "scalar": "BOOL" },
+                  "defaultValue": { "scalar": { "bool": true } },
+                  "fixture": { "scalar": { "bool": false } }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "stats",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "y",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "estimated_y",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "44": {
+          "function": {
+            "functionId": "test.shared/brickutils/series.merge",
+            "inputs": [
+              {
+                "name": "s1",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "s2",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "45": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Values",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Coordinates",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "46": {
+          "function": {
+            "functionId": "test.shared/brickutils/df.cells.get_col_index_value_as_str",
+            "inputs": [
+              {
+                "name": "df",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "col_idx",
+                "spec": {
+                  "dataType": { "scalar": "INT" },
+                  "fixture": { "scalar": { "int": "0" } }
+                }
+              }
+            ],
+            "outputs": [
+              { "name": "", "spec": { "dataType": { "scalar": "STRING" } } }
+            ]
+          }
+        }
+      },
+      "outputSlotAliases": {}
+    },
+    "tabs": [
+      {
+        "name": "Tab 1",
+        "outputPanels": [
+          {
+            "visualizationWidgets": [
+              {
+                "widget": {
+                  "id": 5,
+                  "label": "Correlation Analysis",
+                  "widgetSubtype": "Table",
+                  "jsonSettings": {
+                    "Column Formats": "{}",
+                    "Selection Mode": "cell",
+                    "Heatmap Columns": ["*"],
+                    "Hide Columns": [],
+                    "CSS": ""
+                  }
+                },
+                "layoutByLayoutmode": {
+                  "1": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 8,
+                    "width": 8,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "2": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 8,
+                    "width": 8,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "3": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 8,
+                    "width": 8,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "4": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 8,
+                    "width": 8,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "5": { "column": 0, "row": 0, "height": 8, "width": 8 }
+                }
+              },
+              {
+                "widget": {
+                  "id": 13,
+                  "label": "",
+                  "widgetSubtype": "Line Chart",
+                  "jsonSettings": {
+                    "Config": "{\"yAxis\":[{\"title\":{\"text\":\"\"}}, {\"title\":{\"text\":\"\"}, \"opposite\":true}]}",
+                    "CSS": "",
+                    "ChartType": "line",
+                    "Id Regex": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+                    "Legend Format": "{symbol}{.field}"
+                  }
+                },
+                "layoutByLayoutmode": {
+                  "1": {
+                    "column": 0,
+                    "row": 8,
+                    "height": 4,
+                    "width": 7,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "2": {
+                    "column": 0,
+                    "row": 8,
+                    "height": 4,
+                    "width": 7,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "3": {
+                    "column": 0,
+                    "row": 8,
+                    "height": 4,
+                    "width": 7,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "4": {
+                    "column": 0,
+                    "row": 8,
+                    "height": 4,
+                    "width": 7,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "5": { "column": 12, "row": 0, "height": 4, "width": 4 }
+                }
+              },
+              {
+                "widget": {
+                  "id": 16,
+                  "label": "",
+                  "widgetSubtype": "Regression Chart",
+                  "jsonSettings": {
+                    "Config": "{\"yAxis\":{\"labels\":{\"format\":\"{value}\"}}}",
+                    "CSS": ""
+                  }
+                },
+                "layoutByLayoutmode": {
+                  "1": {
+                    "column": 0,
+                    "row": 12,
+                    "height": 4,
+                    "width": 7,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "2": {
+                    "column": 0,
+                    "row": 12,
+                    "height": 4,
+                    "width": 7,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "3": {
+                    "column": 0,
+                    "row": 12,
+                    "height": 4,
+                    "width": 7,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "4": {
+                    "column": 0,
+                    "row": 12,
+                    "height": 4,
+                    "width": 7,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "5": { "column": 8, "row": 4, "height": 4, "width": 4 }
+                }
+              },
+              {
+                "widget": {
+                  "id": 22,
+                  "label": "",
+                  "widgetSubtype": "Histogram",
+                  "jsonSettings": {
+                    "Config": "{\"yAxis\":[{\"title\":{\"text\":\"\"},\"opposite\":true},{\"title\":{\"text\":\"Histogram\"}}]}",
+                    "CSS": "",
+                    "Bandwidth Factor": 1,
+                    "Number of Bins": 8
+                  }
+                },
+                "layoutByLayoutmode": {
+                  "1": {
+                    "column": 0,
+                    "row": 16,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "2": {
+                    "column": 0,
+                    "row": 16,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "3": {
+                    "column": 0,
+                    "row": 16,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "4": {
+                    "column": 8,
+                    "row": 0,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "5": { "column": 12, "row": 4, "height": 4, "width": 4 }
+                }
+              },
+              {
+                "widget": {
+                  "id": 45,
+                  "label": "",
+                  "widgetSubtype": "Table",
+                  "jsonSettings": {
+                    "Column Formats": "{}",
+                    "Selection Mode": "single-row",
+                    "Heatmap Columns": [],
+                    "Hide Columns": [],
+                    "CSS": ""
+                  }
+                },
+                "layoutByLayoutmode": {
+                  "1": { "column": 0, "row": 20, "height": 2, "width": 3 },
+                  "2": { "column": 0, "row": 20, "height": 2, "width": 3 },
+                  "3": { "column": 4, "row": 16, "height": 2, "width": 3 },
+                  "4": { "column": 8, "row": 4, "height": 2, "width": 3 },
+                  "5": { "column": 8, "row": 0, "height": 4, "width": 4 }
+                }
+              }
+            ],
+            "title": "",
+            "collapsible": false,
+            "inputPanel": { "inputWidgets": [] }
+          }
+        ],
+        "inputPanel": { "inputWidgets": [] }
+      }
+    ],
+    "inputPanel": {
+      "inputWidgets": [
+        {
+          "widget": {
+            "id": 17,
+            "label": "Additional Indexes",
+            "widgetSubtype": "Multi Select",
+            "jsonSettings": {
+              "Allow Creation of New Selections": true,
+              "Allow Non-Unique Selections": false,
+              "CSS": ""
+            }
+          }
+        },
+        {
+          "widget": {
+            "id": 25,
+            "label": "",
+            "widgetSubtype": "Date Range",
+            "jsonSettings": { "CSS": "" }
+          }
+        }
+      ]
+    },
+    "defaultValues": {
+      "5": {
+        "items": [
+          {
+            "name": "Selected Values",
+            "value": {
+              "dataframe": {
+                "arrays": [{ "floats": { "items": [0.82096696] } }],
+                "colsIndex": {
+                  "dimensions": [
+                    {
+                      "name": "",
+                      "size": 1,
+                      "values": { "strings": { "items": ["AVAX-USD"] } }
+                    }
+                  ]
+                },
+                "rowsIndex": {
+                  "dimensions": [
+                    {
+                      "name": "id",
+                      "size": 1,
+                      "values": { "strings": { "items": ["SOL-USD"] } }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "name": "Selected Coordinates",
+            "value": {
+              "dataframe": {
+                "arrays": [
+                  { "ints": { "items": ["2"] } },
+                  { "ints": { "items": ["2"] } },
+                  { "ints": { "items": ["2"] } },
+                  { "ints": { "items": ["2"] } }
+                ],
+                "colsIndex": {
+                  "dimensions": [
+                    {
+                      "name": "",
+                      "size": 4,
+                      "values": {
+                        "strings": {
+                          "items": [
+                            "Start Row",
+                            "Start Col",
+                            "End Row",
+                            "End Col"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "rowsIndex": { "dimensions": [] }
+              }
+            }
+          }
+        ]
+      },
+      "6": {
+        "items": [{ "name": "", "value": { "scalar": { "string": "LTC-USD" } } }]
+      },
+      "17": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "series": {
+                "values": {
+                  "strings": {
+                    "items": [
+                      "LTC-USD",
+                      "SOL-USD",
+                      "BCH-USD",
+                      "XLM-USD",
+                      "AVAX-USD",
+                      "DOGE-USD",
+                      "DOT-USD",
+                      "LINK-USD",
+                      "BTC-USD",
+                      "ATOM-USD"
+                    ]
+                  }
+                },
+                "index": { "dimensions": [] }
+              }
+            }
+          }
+        ]
+      },
+      "25": {
+        "items": [
+          {
+            "name": "from_date",
+            "value": {
+              "scalar": { "timestamp": "2021-10-01T04:00:00.000000000+00:00" }
+            }
+          },
+          {
+            "name": "to_date",
+            "value": {
+              "scalar": { "timestamp": "2024-09-27T04:00:00.000000000+00:00" }
+            }
+          }
+        ]
+      }
+    },
+    "settings": { "refreshOnInputChange": true, "automaticRefreshTimeout": 0 }
+  },
+  "objectId": "Correlation Analysis",
+  "searchMetadata": {
+    "singleValue": {
+      "description": "",
+      "icon": "ant-design:dot-chart-outlined"
+    },
+    "multiValue": { "tags": { "items": [] } }
+  }
+}

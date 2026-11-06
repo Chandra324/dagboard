@@ -1,0 +1,73 @@
+{
+  "about": "An output fixture for a passthrough node takes the place of its inputs, as for a widget (Q-passthrough)",
+  "tags": [
+    "Q-passthrough"
+  ],
+  "method": "mq.dag.DagService/Compute",
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "passthrough": {
+            "inputs": [
+              {
+                "name": "p",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  },
+                  "fixture": {
+                    "scalar": {
+                      "float": 6
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": []
+    },
+    "outputFixtures": {
+      "1": {
+        "items": [
+          {
+            "name": "p",
+            "value": {
+              "scalar": {
+                "float": 7
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "p",
+                  "value": {
+                    "scalar": {
+                      "float": 7
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

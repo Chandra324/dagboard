@@ -1,0 +1,23 @@
+{
+  "inputs": [],
+  "outputs": [
+    {
+      "name": "",
+      "dataType": {
+        "scalar": "STRING"
+      }
+    }
+  ],
+  "doc": "",
+  "runtime": "",
+  "codeHash": "",
+  "org": "",
+  "runtimeEnvId": {
+    "org": "test",
+    "bucket": "shared",
+    "name": "examples"
+  },
+  "kind": "",
+  "secrets": [],
+  "cache": ""
+}

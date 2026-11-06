@@ -1,0 +1,216 @@
+{
+  "about": "A None from the parent falls back on the default",
+  "method": "mq.dag.DagService/Compute",
+  "bricks": {
+    "f/none": {
+      "metadata": {
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          }
+        ]
+      },
+      "result": {
+        "outputs": {
+          "items": [
+            {
+              "name": "",
+              "value": {
+                "none": {}
+              }
+            }
+          ]
+        }
+      }
+    },
+    "f/defaults": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "x",
+            "spec": {
+              "dataType": {
+                "scalar": "FLOAT"
+              },
+              "defaultValue": {
+                "scalar": {
+                  "float": 7
+                }
+              }
+            }
+          },
+          {
+            "name": "y",
+            "spec": {
+              "dataType": {
+                "scalar": "STRING"
+              },
+              "defaultValue": {
+                "scalar": {
+                  "string": "d"
+                }
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "x",
+            "dataType": {
+              "scalar": "FLOAT"
+            }
+          },
+          {
+            "name": "y",
+            "dataType": {
+              "scalar": "STRING"
+            }
+          }
+        ]
+      },
+      "result": {
+        "echo": true
+      }
+    }
+  },
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "function": {
+            "functionId": "f/none",
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "functionId": "f/defaults",
+            "inputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              },
+              {
+                "name": "y",
+                "spec": {
+                  "dataType": {
+                    "scalar": "STRING"
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "x"
+          }
+        }
+      ]
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "",
+                  "value": {
+                    "none": {}
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "id": 2,
+            "inputs": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "float": 7
+                    }
+                  }
+                },
+                {
+                  "name": "y",
+                  "value": {
+                    "scalar": {
+                      "string": "d"
+                    }
+                  }
+                }
+              ]
+            },
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "x",
+                  "value": {
+                    "scalar": {
+                      "float": 7
+                    }
+                  }
+                },
+                {
+                  "name": "y",
+                  "value": {
+                    "scalar": {
+                      "string": "d"
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

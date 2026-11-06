@@ -1,0 +1,1079 @@
+{
+  "bucket": {
+    "name": "akeo",
+    "objectType": "mq.dagboard.Dagboard",
+    "org": "test"
+  },
+  "object": {
+    "@type": "mq.dagboard.Dagboard",
+    "dag": {
+      "arcs": [
+        {
+          "source": { "nodeId": 25, "slotKey": "" },
+          "target": { "nodeId": 4, "slotKey": "Selections" }
+        },
+        {
+          "source": { "nodeId": 26, "slotKey": "" },
+          "target": { "nodeId": 20, "slotKey": "Selections" }
+        },
+        {
+          "source": { "nodeId": 25, "slotKey": "" },
+          "target": { "nodeId": 28, "slotKey": "tickers" }
+        },
+        {
+          "source": { "nodeId": 3, "slotKey": "" },
+          "target": { "nodeId": 30, "slotKey": "ticker" }
+        },
+        {
+          "source": { "nodeId": 4, "slotKey": "" },
+          "target": { "nodeId": 31, "slotKey": "ticker" }
+        },
+        {
+          "source": { "nodeId": 20, "slotKey": "" },
+          "target": { "nodeId": 32, "slotKey": "ticker" }
+        },
+        {
+          "source": { "nodeId": 33, "slotKey": "" },
+          "target": { "nodeId": 10, "slotKey": "" }
+        },
+        {
+          "source": { "nodeId": 30, "slotKey": "" },
+          "target": { "nodeId": 33, "slotKey": "ticker" }
+        },
+        {
+          "source": { "nodeId": 34, "slotKey": "" },
+          "target": { "nodeId": 17, "slotKey": "" }
+        },
+        {
+          "source": { "nodeId": 31, "slotKey": "" },
+          "target": { "nodeId": 34, "slotKey": "ticker" }
+        },
+        {
+          "source": { "nodeId": 35, "slotKey": "" },
+          "target": { "nodeId": 24, "slotKey": "" }
+        },
+        {
+          "source": { "nodeId": 32, "slotKey": "" },
+          "target": { "nodeId": 35, "slotKey": "ticker" }
+        },
+        {
+          "source": { "nodeId": 36, "slotKey": "" },
+          "target": { "nodeId": 3, "slotKey": "Selections" }
+        },
+        {
+          "source": { "nodeId": 36, "slotKey": "" },
+          "target": { "nodeId": 29, "slotKey": "tickers" }
+        },
+        {
+          "source": { "nodeId": 6, "slotKey": "" },
+          "target": { "nodeId": 37, "slotKey": "start_date" }
+        },
+        {
+          "source": { "nodeId": 7, "slotKey": "" },
+          "target": { "nodeId": 37, "slotKey": "end_date" }
+        },
+        {
+          "source": { "nodeId": 37, "slotKey": "" },
+          "target": { "nodeId": 35, "slotKey": "data" }
+        },
+        {
+          "source": { "nodeId": 28, "slotKey": "" },
+          "target": { "nodeId": 38, "slotKey": "ids" }
+        },
+        {
+          "source": { "nodeId": 6, "slotKey": "" },
+          "target": { "nodeId": 38, "slotKey": "start_date" }
+        },
+        {
+          "source": { "nodeId": 7, "slotKey": "" },
+          "target": { "nodeId": 38, "slotKey": "end_date" }
+        },
+        {
+          "source": { "nodeId": 38, "slotKey": "" },
+          "target": { "nodeId": 34, "slotKey": "data" }
+        },
+        {
+          "source": { "nodeId": 6, "slotKey": "" },
+          "target": { "nodeId": 39, "slotKey": "start_date" }
+        },
+        {
+          "source": { "nodeId": 7, "slotKey": "" },
+          "target": { "nodeId": 39, "slotKey": "end_date" }
+        },
+        {
+          "source": { "nodeId": 39, "slotKey": "" },
+          "target": { "nodeId": 33, "slotKey": "data" }
+        },
+        {
+          "source": { "nodeId": 29, "slotKey": "" },
+          "target": { "nodeId": 39, "slotKey": "ids" }
+        }
+      ],
+      "nodes": {
+        "3": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "Selections",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              }
+            ]
+          }
+        },
+        "4": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "Selections",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              }
+            ]
+          }
+        },
+        "6": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              }
+            ]
+          }
+        },
+        "7": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              }
+            ]
+          }
+        },
+        "10": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": { "dataType": { "scalar": "DATETIME" } }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "17": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": { "dataType": { "scalar": "DATETIME" } }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "20": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "Selections",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              }
+            ]
+          }
+        },
+        "24": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": { "dataType": { "scalar": "DATETIME" } }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "25": {
+          "function": {
+            "functionId": "test.akeo.symbols.ppi",
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "26": {
+          "function": {
+            "functionId": "test.akeo.symbols.bea",
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "28": {
+          "function": {
+            "functionId": "test.akeo.utils.ticker_list_splitter",
+            "inputs": [
+              {
+                "name": "tickers",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "29": {
+          "function": {
+            "functionId": "test.akeo.utils.ticker_list_splitter",
+            "inputs": [
+              {
+                "name": "tickers",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "30": {
+          "function": {
+            "functionId": "test.akeo.utils.ticker_splitter",
+            "inputs": [
+              {
+                "name": "ticker",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              }
+            ]
+          }
+        },
+        "31": {
+          "function": {
+            "functionId": "test.akeo.utils.ticker_splitter",
+            "inputs": [
+              {
+                "name": "ticker",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              }
+            ]
+          }
+        },
+        "32": {
+          "function": {
+            "functionId": "test.akeo.utils.ticker_splitter",
+            "inputs": [
+              {
+                "name": "ticker",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              }
+            ]
+          }
+        },
+        "33": {
+          "function": {
+            "functionId": "test.akeo.stats.compute_inflation",
+            "inputs": [
+              {
+                "name": "ticker",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              },
+              {
+                "name": "data",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "34": {
+          "function": {
+            "functionId": "test.akeo.stats.compute_inflation",
+            "inputs": [
+              {
+                "name": "ticker",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              },
+              {
+                "name": "data",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "35": {
+          "function": {
+            "functionId": "test.akeo.stats.compute_inflation",
+            "inputs": [
+              {
+                "name": "ticker",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              },
+              {
+                "name": "data",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "36": {
+          "function": {
+            "functionId": "test.akeo.symbols.cpi",
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "37": {
+          "function": {
+            "functionId": "test.akeo.request.bea_timeseries",
+            "inputs": [
+              {
+                "name": "start_date",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              },
+              {
+                "name": "end_date",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "38": {
+          "function": {
+            "functionId": "test.akeo.request.bls_timeseries",
+            "inputs": [
+              {
+                "name": "ids",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "start_date",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              },
+              {
+                "name": "end_date",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "39": {
+          "function": {
+            "functionId": "test.akeo.request.bls_timeseries",
+            "inputs": [
+              {
+                "name": "ids",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "start_date",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              },
+              {
+                "name": "end_date",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "outputSlotAliases": {}
+    },
+    "tabs": [
+      {
+        "name": "Tab 1",
+        "outputPanels": [
+          {
+            "visualizationWidgets": [
+              {
+                "widget": {
+                  "id": 10,
+                  "label": "CPI",
+                  "widgetSubtype": "Line Chart",
+                  "jsonSettings": {
+                    "Config": "{\n  \"series\": [\n    {\n      \"type\": \"column\"\n    },\n    {},\n    {},\n    {}\n  ],\n  \"yAxis\": [\n    {\n      \"title\": {\n        \"text\": \"\"\n      }\n    },\n    {\n      \"title\": {\n        \"text\": \"\"\n      }\n    },\n    {\n      \"title\": {\n        \"text\": \"\"\n      },\n      \"opposite\": true\n    }\n  ],\n  \"plotOptions\": {\n    \"line\": {\n      \"marker\": {\n        \"enabled\": false\n      }\n    }\n  }\n}",
+                    "CSS": "",
+                    "Legend Format": "{symbol} ({field})",
+                    "ChartType": "line"
+                  }
+                },
+                "layoutByLayoutmode": {
+                  "1": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "2": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "3": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "4": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "5": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 5,
+                    "width": 7,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 17,
+                  "label": "PPI",
+                  "widgetSubtype": "Line Chart",
+                  "jsonSettings": {
+                    "Config": "{\n  \"series\": [\n    {\n      \"type\": \"column\"\n    },\n    {},\n    {},\n    {}\n  ],\n    \"yAxis\": [\n        {\n            \"title\": {\n                \"text\": \"\"\n            }\n        },\n        {\n            \"title\": {\n                \"text\": \"\"\n            }\n        },\n        {\n            \"title\": {\n                \"text\": \"\"\n            },\n            \"opposite\": true\n        }\n    ],\n  \"plotOptions\": {\n    \"line\": {\n      \"marker\": {\n        \"enabled\": false\n      }\n    }\n  }\n}",
+                    "CSS": "",
+                    "Legend Format": "{symbol} ({field})",
+                    "ChartType": "line"
+                  }
+                },
+                "layoutByLayoutmode": {
+                  "1": {
+                    "column": 0,
+                    "row": 4,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "2": {
+                    "column": 0,
+                    "row": 4,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "3": {
+                    "column": 4,
+                    "row": 0,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "4": {
+                    "column": 4,
+                    "row": 0,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "5": {
+                    "column": 7,
+                    "row": 0,
+                    "height": 5,
+                    "width": 7,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 24,
+                  "label": "BEA",
+                  "widgetSubtype": "Line Chart",
+                  "jsonSettings": {
+                    "Config": "{\n  \"series\": [\n    {\n      \"type\": \"column\"\n    },\n    {},\n    {},\n    {}\n  ],\n    \"yAxis\": [\n        {\n            \"title\": {\n                \"text\": \"\"\n            }\n        },\n        {\n            \"title\": {\n                \"text\": \"\"\n            }\n        },\n        {\n            \"title\": {\n                \"text\": \"\"\n            },\n            \"opposite\": true\n        }\n    ],\n  \"plotOptions\": {\n    \"line\": {\n      \"marker\": {\n        \"enabled\": false\n      }\n    }\n  }\n}",
+                    "CSS": "",
+                    "Legend Format": "{symbol} ({field})",
+                    "ChartType": "line"
+                  }
+                },
+                "layoutByLayoutmode": {
+                  "1": {
+                    "column": 0,
+                    "row": 8,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "2": {
+                    "column": 0,
+                    "row": 8,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "3": {
+                    "column": 0,
+                    "row": 4,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "4": {
+                    "column": 8,
+                    "row": 0,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "5": {
+                    "column": 0,
+                    "row": 5,
+                    "height": 5,
+                    "width": 7,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  }
+                }
+              }
+            ],
+            "title": "",
+            "collapsible": false,
+            "inputPanel": { "inputWidgets": [] }
+          }
+        ],
+        "inputPanel": { "inputWidgets": [] }
+      }
+    ],
+    "inputPanel": {
+      "inputWidgets": [
+        {
+          "widget": {
+            "id": 6,
+            "label": "Start date",
+            "widgetSubtype": "Date Picker",
+            "jsonSettings": { "Use Current Date": false, "CSS": "" }
+          }
+        },
+        {
+          "widget": {
+            "id": 7,
+            "label": "End date",
+            "widgetSubtype": "Date Picker",
+            "jsonSettings": { "Use Current Date": false, "CSS": "" }
+          }
+        },
+        {
+          "widget": {
+            "id": 3,
+            "label": "CPI",
+            "widgetSubtype": "Single Select",
+            "jsonSettings": {
+              "Allow Creation of New Selections": true,
+              "CSS": ""
+            }
+          }
+        },
+        {
+          "widget": {
+            "id": 4,
+            "label": "PPI",
+            "widgetSubtype": "Single Select",
+            "jsonSettings": {
+              "Allow Creation of New Selections": true,
+              "CSS": ""
+            }
+          }
+        },
+        {
+          "widget": {
+            "id": 20,
+            "label": "BEA",
+            "widgetSubtype": "Single Select",
+            "jsonSettings": {
+              "Allow Creation of New Selections": true,
+              "CSS": ""
+            }
+          }
+        }
+      ]
+    },
+    "defaultValues": {
+      "3": {
+        "items": [
+          {
+            "name": "",
+            "value": { "scalar": { "string": "CUSR0000SA0 - All items" } }
+          }
+        ]
+      },
+      "4": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "scalar": { "string": "WPSFD49510 - FD-PC less foods and energy" }
+            }
+          }
+        ]
+      },
+      "6": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "scalar": { "timestamp": "2021-12-31T15:00:00.000000000+00:00" }
+            }
+          }
+        ]
+      },
+      "7": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "scalar": { "timestamp": "2024-06-29T15:00:00.000000000+00:00" }
+            }
+          }
+        ]
+      },
+      "20": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "scalar": { "string": "DMOTRG - Motor vehicles and parts" }
+            }
+          }
+        ]
+      }
+    },
+    "settings": { "refreshOnInputChange": true, "automaticRefreshTimeout": 0 }
+  },
+  "objectId": "US inflation numbers",
+  "searchMetadata": {
+    "singleValue": { "description": "", "icon": "tabler:layout-dashboard" },
+    "multiValue": { "tags": { "items": [] } }
+  }
+}

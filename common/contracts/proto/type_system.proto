@@ -1,0 +1,103 @@
+// Type System
+//
+// DataTypes can be used to annotate expected inputs and outputs of Nodes (dag.proto)
+// At runtime client libraries validate and cast a ValueMap (wire_types.proto) in/out of
+// required DataTypes.
+
+syntax = "proto3";
+package mq.type_system;
+option go_package = "microquant.io/proto/pbgo/typeSystem;typeSystem";
+
+enum ScalarType {
+  reserved 53, 60, 61, 100;
+  UNKNOWN = 0;
+
+  FLOAT = 10;
+  // DECIMAL
+  // COMPLEX
+
+  INT = 20;
+
+  STRING = 30;
+  URL = 31;
+  MARKDOWN = 32;
+  HTML = 33;
+
+  BOOL = 40;
+
+  TIMESTAMP = 50;
+  DATETIME = 51;
+  DATE = 52;
+  EPOCH = 54;
+  ISO8601 = 55;
+  DATETIME64 = 56;
+
+  BYTES = 70;
+}
+
+enum SeriesContainerType {
+  reserved 4;
+  SERIES = 0;
+  LIST = 1;
+  NDARRAY = 2;
+  TIMESERIES = 3;
+}
+
+message SeriesType {
+  repeated ScalarType index = 1;
+  ScalarType values = 2;
+  SeriesContainerType container = 3;
+}
+
+enum MultiMapContainerType {
+  // The last value per each key is returned
+  MAP = 0;
+  // Respect key ordering
+  // The last value per each key is returned
+  ORDEREDMAP = 1;
+  // MULTIMAP: map<key, list<value>>
+  MULTIMAP = 2;
+  // ORDEREDMULTIMAP: list<(key, value)>
+  ORDEREDMULTIMAP = 3;
+}
+
+message MultiMapType {
+  ScalarType values = 1;
+  MultiMapContainerType container = 2;
+}
+
+enum DataFrameContainerType {
+  DATAFRAME = 0;
+  // ARRAYMAP: map<key, array>
+  // Unlike, MULTIMAP the arrays can be of different ScalarsTypes
+  // Only the first cols_index dimension is used as key
+  // rows_index is ignored
+  ARRAYMAP = 1;
+  // NAMEDARRAYS: list<(key, array)>
+  // Only the first cols_index dimension is used as key
+  // rows_index is ignored
+  NAMEDARRAYS = 2;
+}
+
+message DataFrameType {
+  repeated ScalarType rows_index = 1;
+  repeated ScalarType cols_index = 2;
+  repeated ScalarType arrays = 3;
+}
+
+message ErrorType {
+}
+
+message NoneType {
+}
+
+message DataType {
+  oneof union {
+    ScalarType scalar = 1;
+    SeriesType series = 2;
+    MultiMapType multimap = 3;
+    DataFrameType dataframe = 4;
+    ErrorType error = 5;
+    NoneType none = 6;
+  }
+}

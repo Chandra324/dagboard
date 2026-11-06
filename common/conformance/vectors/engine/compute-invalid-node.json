@@ -1,0 +1,55 @@
+{
+  "about": "A node with no kind",
+  "method": "mq.dag.DagService/Compute",
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {},
+        "2": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": []
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "error": {
+              "code": "INVALID_NODE",
+              "details": {},
+              "message": "Missing Node Union"
+            },
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "version": ""
+          },
+          {
+            "id": 2,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": []
+            },
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

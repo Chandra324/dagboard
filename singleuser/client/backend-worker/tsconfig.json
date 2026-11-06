@@ -1,0 +1,9 @@
+{
+  "extends": "@microquant/workspace/tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM"],
+    // For the tests, which run in Node
+    "types": ["node"]
+  },
+  "include": ["src", "test"]
+}

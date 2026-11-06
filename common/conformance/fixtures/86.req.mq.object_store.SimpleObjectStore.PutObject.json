@@ -1,0 +1,975 @@
+{
+  "bucket": {
+    "name": "_private",
+    "objectType": "mq.dagboard.Dagboard",
+    "org": "_root"
+  },
+  "object": {
+    "@type": "mq.dagboard.Dagboard",
+    "dag": {
+      "arcs": [
+        {
+          "source": { "nodeId": 14, "slotKey": "" },
+          "target": { "nodeId": 17, "slotKey": "regressors" }
+        },
+        {
+          "source": { "nodeId": 17, "slotKey": "stats" },
+          "target": { "nodeId": 16, "slotKey": "" }
+        },
+        {
+          "source": { "nodeId": 18, "slotKey": "" },
+          "target": { "nodeId": 14, "slotKey": "lag" }
+        },
+        {
+          "source": { "nodeId": 2, "slotKey": "" },
+          "target": { "nodeId": 24, "slotKey": "name" }
+        },
+        {
+          "source": { "nodeId": 6, "slotKey": "from_date" },
+          "target": { "nodeId": 24, "slotKey": "start_date" }
+        },
+        {
+          "source": { "nodeId": 6, "slotKey": "to_date" },
+          "target": { "nodeId": 24, "slotKey": "end_date" }
+        },
+        {
+          "source": { "nodeId": 7, "slotKey": "" },
+          "target": { "nodeId": 25, "slotKey": "name" }
+        },
+        {
+          "source": { "nodeId": 6, "slotKey": "from_date" },
+          "target": { "nodeId": 25, "slotKey": "start_date" }
+        },
+        {
+          "source": { "nodeId": 6, "slotKey": "to_date" },
+          "target": { "nodeId": 25, "slotKey": "end_date" }
+        },
+        {
+          "source": { "nodeId": 22, "slotKey": "names" },
+          "target": { "nodeId": 7, "slotKey": "Selections" }
+        },
+        {
+          "source": { "nodeId": 23, "slotKey": "names" },
+          "target": { "nodeId": 2, "slotKey": "Selections" }
+        },
+        {
+          "source": { "nodeId": 25, "slotKey": "" },
+          "target": { "nodeId": 14, "slotKey": "series" }
+        },
+        {
+          "source": { "nodeId": 24, "slotKey": "" },
+          "target": { "nodeId": 17, "slotKey": "dependent" }
+        },
+        {
+          "source": { "nodeId": 24, "slotKey": "" },
+          "target": { "nodeId": 21, "slotKey": "Y" }
+        },
+        {
+          "source": { "nodeId": 24, "slotKey": "" },
+          "target": { "nodeId": 26, "slotKey": "s1" }
+        },
+        {
+          "source": { "nodeId": 14, "slotKey": "" },
+          "target": { "nodeId": 26, "slotKey": "s2" }
+        },
+        {
+          "source": { "nodeId": 26, "slotKey": "" },
+          "target": { "nodeId": 3, "slotKey": "" }
+        },
+        {
+          "source": { "nodeId": 14, "slotKey": "" },
+          "target": { "nodeId": 21, "slotKey": "X" }
+        },
+        {
+          "source": { "nodeId": 17, "slotKey": "estimated_y" },
+          "target": { "nodeId": 21, "slotKey": "Estimated Y" }
+        }
+      ],
+      "nodes": {
+        "2": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "Selections",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              }
+            ]
+          }
+        },
+        "3": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": { "dataType": { "scalar": "DATETIME" } }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Point",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "6": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "from_date",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              },
+              {
+                "name": "to_date",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              }
+            ]
+          }
+        },
+        "7": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "Selections",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              }
+            ]
+          }
+        },
+        "14": {
+          "function": {
+            "functionId": "test.shared/brickutils/series.apply_lag",
+            "inputs": [
+              {
+                "name": "series",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              { "name": "lag", "spec": { "dataType": { "scalar": "INT" } } }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  },
+                  "alias": "Lagged Independant TS"
+                }
+              }
+            ]
+          }
+        },
+        "16": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Values",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Coordinates",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "17": {
+          "function": {
+            "functionId": "test.shared/examples/stats.ols",
+            "inputs": [
+              {
+                "name": "dependent",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "regressors",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "convert_to_returns",
+                "spec": {
+                  "dataType": { "scalar": "BOOL" },
+                  "defaultValue": { "scalar": { "bool": true } },
+                  "fixture": { "scalar": { "bool": false } }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "stats",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "arrays": [],
+                      "colsIndex": [],
+                      "rowsIndex": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "x",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "y",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "estimated_y",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "18": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": { "dataType": { "scalar": "INT" } }
+              }
+            ]
+          }
+        },
+        "20": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": { "scalar": "MARKDOWN" },
+                  "fixture": {
+                    "scalar": {
+                      "string": "Details regarding the symbol format can be found [here](https://www.bls.gov/help/hlpforma.htm#CE)"
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": []
+          }
+        },
+        "21": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "X",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Y",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Estimated Y",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "FLOAT",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": []
+          }
+        },
+        "22": {
+          "function": {
+            "functionId": "test.shared/examples/feeds.bls.series_ids",
+            "inputs": [
+              {
+                "name": "search",
+                "spec": {
+                  "dataType": { "scalar": "STRING" },
+                  "fixture": {
+                    "scalar": {
+                      "string": "Job Openings and Labor Turnover Survey | Seasonally Adjusted | Total private | Total US | All areas | All size classes | Job openings"
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "ids",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "names",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  },
+                  "alias": "Independant Variable Name Selection"
+                }
+              }
+            ]
+          }
+        },
+        "23": {
+          "function": {
+            "functionId": "test.shared/examples/feeds.bls.series_ids",
+            "inputs": [
+              {
+                "name": "search",
+                "spec": {
+                  "dataType": { "scalar": "STRING" },
+                  "fixture": {
+                    "scalar": {
+                      "string": "National Employment, Hours, and Earnings | Seasonally Adjusted | Total private"
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "ids",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "names",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "STRING",
+                      "container": "LIST",
+                      "index": []
+                    }
+                  },
+                  "alias": "Dependant Variable Name Selection"
+                }
+              }
+            ]
+          }
+        },
+        "24": {
+          "function": {
+            "functionId": "test.shared/examples/feeds.bls.bls_ts_from_name",
+            "inputs": [
+              {
+                "name": "name",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              },
+              {
+                "name": "start_date",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              },
+              {
+                "name": "end_date",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "25": {
+          "function": {
+            "functionId": "test.shared/examples/feeds.bls.bls_ts_from_name",
+            "inputs": [
+              {
+                "name": "name",
+                "spec": { "dataType": { "scalar": "STRING" } }
+              },
+              {
+                "name": "start_date",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              },
+              {
+                "name": "end_date",
+                "spec": { "dataType": { "scalar": "DATE" } }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "26": {
+          "function": {
+            "functionId": "test.shared/brickutils/series.merge",
+            "inputs": [
+              {
+                "name": "s1",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "s2",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "values": "UNKNOWN",
+                      "container": "SERIES",
+                      "index": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "outputSlotAliases": {}
+    },
+    "tabs": [
+      {
+        "name": "Tab 1",
+        "outputPanels": [
+          {
+            "visualizationWidgets": [
+              {
+                "widget": {
+                  "id": 3,
+                  "label": "Dependant vs Lagged Independant",
+                  "widgetSubtype": "Line Chart",
+                  "jsonSettings": {
+                    "Config": "{\"yAxis\":[{\"title\":{\"text\":\"\"}}, {\"title\":{\"text\":\"\"}, \"opposite\":true}]}",
+                    "CSS": "",
+                    "ChartType": "line",
+                    "Id Regex": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+                    "Legend Format": "{symbol}{.field}"
+                  }
+                },
+                "layoutByLayoutmode": {
+                  "1": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "2": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "3": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "4": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "5": {
+                    "column": 0,
+                    "row": 1,
+                    "height": 7,
+                    "width": 9,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 16,
+                  "label": "",
+                  "widgetSubtype": "Table",
+                  "jsonSettings": {
+                    "Column Formats": "{}",
+                    "Selection Mode": "single-row",
+                    "Heatmap Columns": [],
+                    "Hide Columns": [],
+                    "CSS": ""
+                  }
+                },
+                "layoutByLayoutmode": {
+                  "1": {
+                    "column": 0,
+                    "row": 4,
+                    "height": 2,
+                    "width": 3,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "2": {
+                    "column": 0,
+                    "row": 4,
+                    "height": 2,
+                    "width": 3,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "3": {
+                    "column": 4,
+                    "row": 0,
+                    "height": 2,
+                    "width": 3,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "4": {
+                    "column": 4,
+                    "row": 0,
+                    "height": 2,
+                    "width": 3,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "5": {
+                    "column": 9,
+                    "row": 1,
+                    "height": 3,
+                    "width": 7,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 20,
+                  "label": "",
+                  "widgetSubtype": "Markdown",
+                  "jsonSettings": { "CSS": "" }
+                },
+                "layoutByLayoutmode": {
+                  "1": {
+                    "column": 0,
+                    "row": 6,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "2": {
+                    "column": 0,
+                    "row": 6,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "3": {
+                    "column": 4,
+                    "row": 2,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "4": {
+                    "column": 7,
+                    "row": 0,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "5": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 1,
+                    "width": 16,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 21,
+                  "label": "",
+                  "widgetSubtype": "Regression Chart",
+                  "jsonSettings": { "Config": "{}", "CSS": "" }
+                },
+                "layoutByLayoutmode": {
+                  "1": {
+                    "column": 0,
+                    "row": 10,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "2": {
+                    "column": 0,
+                    "row": 10,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "3": {
+                    "column": 0,
+                    "row": 4,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "4": {
+                    "column": 0,
+                    "row": 4,
+                    "height": 4,
+                    "width": 4,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "5": {
+                    "column": 9,
+                    "row": 4,
+                    "height": 4,
+                    "width": 7,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  }
+                }
+              }
+            ],
+            "title": "",
+            "collapsible": false,
+            "inputPanel": { "inputWidgets": [] }
+          }
+        ],
+        "inputPanel": { "inputWidgets": [] }
+      }
+    ],
+    "inputPanel": {
+      "inputWidgets": [
+        {
+          "widget": {
+            "id": 2,
+            "label": "Dependant",
+            "widgetSubtype": "Single Select",
+            "jsonSettings": {
+              "Allow Creation of New Selections": true,
+              "CSS": ""
+            }
+          }
+        },
+        {
+          "widget": {
+            "id": 7,
+            "label": "Independant",
+            "widgetSubtype": "Single Select",
+            "jsonSettings": {
+              "Allow Creation of New Selections": true,
+              "CSS": ""
+            }
+          }
+        },
+        {
+          "widget": {
+            "id": 6,
+            "label": "Date Range",
+            "widgetSubtype": "Date Range",
+            "jsonSettings": { "CSS": "" }
+          }
+        },
+        {
+          "widget": {
+            "id": 18,
+            "label": "Lag (Days)",
+            "widgetSubtype": "Int Input",
+            "jsonSettings": { "CSS": "" }
+          }
+        }
+      ]
+    },
+    "defaultValues": {
+      "2": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "scalar": {
+                "string": "National Employment, Hours, and Earnings | Seasonally Adjusted | Total private | AVERAGE WEEKLY HOURS OF ALL EMPLOYEES"
+              }
+            }
+          }
+        ]
+      },
+      "6": {
+        "items": [
+          {
+            "name": "from_date",
+            "value": {
+              "scalar": { "timestamp": "2020-01-01T05:00:00.000000000+00:00" }
+            }
+          },
+          {
+            "name": "to_date",
+            "value": {
+              "scalar": { "timestamp": "2024-10-28T04:00:00.000000000+00:00" }
+            }
+          }
+        ]
+      },
+      "7": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "scalar": {
+                "string": "Job Openings and Labor Turnover Survey | Seasonally Adjusted | Total private | Total US | All areas | All size classes | Job openings | Rate"
+              }
+            }
+          }
+        ]
+      },
+      "18": { "items": [{ "name": "", "value": { "scalar": { "int": "0" } } }] }
+    },
+    "settings": { "refreshOnInputChange": true, "automaticRefreshTimeout": 0 }
+  },
+  "objectId": "BLS Regression Analysis",
+  "searchMetadata": {
+    "singleValue": { "description": "", "icon": "tabler:layout-dashboard" },
+    "multiValue": { "tags": { "items": [] } }
+  }
+}

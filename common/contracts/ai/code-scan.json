@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The static checks of code from outside the workspace, before the user trusts it: see common/contracts/ai/README.md. bridge_core.scan writes it for Python files, and the single-user monoserver for outside widgets' scripts and stylesheets.",
+  "title": "Code scan",
+  "type": "object",
+  "description": "What static checks found in Python files, and in widgets' scripts and stylesheets, read without running them, for the user deciding whether to trust them. The checks inform: finding nothing doesn't make code safe.",
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1,
+      "description": "This schema's version."
+    },
+    "files": {
+      "type": "array",
+      "description": "The files scanned, sorted by path.",
+      "items": {
+        "type": "object",
+        "description": "A file's findings.",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "The file's path, as the scan was given it."
+          },
+          "hosts": {
+            "type": "array",
+            "description": "The hosts its URL literals and network calls name, sorted, when it has a network finding; else empty.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "findings": {
+            "type": "array",
+            "description": "Its findings, in line order.",
+            "items": {
+              "type": "object",
+              "description": "A finding.",
+              "properties": {
+                "rule": {
+                  "type": "string",
+                  "description": "network: it reaches other hosts. In a widget, whose frame blocks every connection but WebRTC's, it tries to, or it navigates its frame. browser: it reaches the page's JavaScript. dynamic-code: it runs code the scan can't read, or hides it in data. In a widget, whose frame refuses text run as code, it tries to, or it looks up globals by names the scan can't read. system: it runs programs or native code, or changes files outside the temporary folder. unlisted-import: it imports a module the runtime's lock doesn't list. unreadable: the file couldn't be read, so it wasn't checked. In a widget, it's code a person can't read: minified or obfuscated, or a long base64 or hex literal.",
+                  "enum": [
+                    "network",
+                    "browser",
+                    "dynamic-code",
+                    "system",
+                    "unlisted-import",
+                    "unreadable"
+                  ]
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "What it's about: the module imported, the function called, or the kind of data, such as base64, minified or obfuscated; null for a file that couldn't be read."
+                },
+                "line": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Its line in the file, from 1, or null for the whole file."
+                },
+                "column": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Its column in that line, from 1, in characters, or null."
+                },
+                "message": {
+                  "type": "string",
+                  "description": "What it is, for a person, in a sentence."
+                },
+                "hosts": {
+                  "type": "array",
+                  "description": "The hosts it contacts, sorted, when they're literals; else empty.",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "rule",
+                "name",
+                "line",
+                "column",
+                "message",
+                "hosts"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "file",
+          "hosts",
+          "findings"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "hosts": {
+      "type": "array",
+      "description": "Every file's hosts, sorted.",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "files",
+    "hosts"
+  ],
+  "additionalProperties": false
+}

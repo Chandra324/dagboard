@@ -1,0 +1,24 @@
+{
+  "manifestVersion": 1,
+  "name": "@microquant/example-text-input",
+  "version": "0.1.0",
+  "license": "LicenseRef-microQuant",
+  "repository": "https://github.com/micro-quant/dagboard",
+  "script": "widget.js",
+  "stylesheet": "widget.css",
+  "widget": {
+    "kind": "input",
+    "subType": "Example Text Input",
+    "icon": "tabler:typography",
+    "inputs": [],
+    "outputs": [{ "name": "", "type": "str", "container": "scalar", "defaultValue": "" }],
+    "settings": [
+      {
+        "name": "CSS",
+        "type": "css",
+        "container": "scalar",
+        "info": { "description": "The CSS overrides to apply to the Input Brick." }
+      }
+    ]
+  }
+}

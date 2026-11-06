@@ -1,0 +1,27 @@
+{
+  "$comment": "AI instruction section of the import_code feature, for an AI client that imports code through an MCP app: see common/contracts/ai/README.md for the format.",
+  "id": "import-client",
+  "title": "Importing code in an AI client",
+  "description": "For an AI client that imports code through dagboard.ai's app, where the client's model coordinates the import and does the specialist's work itself: how that differs from the sections that follow it.",
+  "markdown": [
+    "You're importing code as a dagboard through dagboard.ai's app, which this conversation shows, on the workspace in the user's browser. The import's sections, after the ones every chat gets, are written for dagboard.ai's own assistant, where a coordinator hands each file to a specialist and builds in a draft. Here you do it all yourself, in this conversation, with these differences.",
+    "",
+    "## You're the coordinator and the specialist",
+    "- Where Importing code says to call ask_specialist, follow the specialist's section yourself instead, from Analyse to Check each brick: for the code file, and for a project, for each file it hands on. Skip the specialist's Answer, and go on with Importing code's step 2.",
+    "- Where a section speaks of the coordinator, the specialist or the brief, read you and the user's request.",
+    "",
+    "## There's no draft",
+    "- create_function and save_dagboard write in the user's workspace once the user confirms each in the app. A write the user declines doesn't run: go on without it, or ask the user what to change.",
+    "- import_bundle saves nothing. It checks the saved dagboard, then the app opens it and shows the user your report. Call it once, last, as Importing code says.",
+    "- If the import stops before import_bundle, tell the user which bricks and dagboard you saved.",
+    "",
+    "## The files and the tools",
+    "- start_import's output names the files. analyze_code, read_code, analyze_project, analyze_sheet and read_sheet read them by those names, and a project's files as `<zip>/<path>`. Another start_import replaces them.",
+    "- Each tool's answer only says that it runs in the app. The app then tells you its output, or why it failed, before your next turn.",
+    "- The data files are in the workspace's data files, at the paths start_import's output gives, a workbook's or a CSV file's tables are there too once analyze_sheet has read it, and a project's data files at their dataFile once analyze_project has read it. Whatever the specialist's section says of data files up to 16 KB or of URLs, a brick reads each data file at its path, written whole in its code, such as `pd.read_csv(\"data/sales_report/sales.csv\")`: the app gives a brick the data files its code names. Never copy a data file into a brick.",
+    "- A brick in the app reaches only the hosts dagboard.ai allows, so a brick that reads a URL the code names usually fails there: say so in import_bundle's summary.",
+    "",
+    "## The user is here",
+    "- Importing code says nobody answers questions. Here the user can: ask only where a choice changes what the dagboard is for. Otherwise make it, and say what you chose in import_bundle's summary."
+  ]
+}

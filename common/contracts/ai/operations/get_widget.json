@@ -1,0 +1,308 @@
+{
+  "$comment": "AI operation: see common/contracts/ai/README.md for the format.",
+  "name": "get_widget",
+  "title": "Load an Input or Viz Brick",
+  "description": "Load an installed widget package by its type: the arguments create_widget takes for it, with its script and stylesheet, and its package. Use it before you change a widget you made, or to read how an installed one is written. Only a widget whose package says own can be changed with create_widget.",
+  "writes": false,
+  "gatewayMethods": [],
+  "implementation": "No gateway call: the single-user edition reads the package installed with this widget type and gives its widget.json as create_widget's arguments, its slots' and settings' values as JSON text.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "description": "The widget's type exactly as widget_catalog spells its subType."
+      }
+    },
+    "required": [
+      "type"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "description": "create_widget's arguments for the widget, with its package.",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "input",
+          "visualization"
+        ],
+        "description": "input for an Input Brick, which goes in an input panel and whose outputs are its value; visualization for a Viz Brick, which goes in an output panel's grid and shows its inputs, and whose outputs, if any, are what it sends back."
+      },
+      "type": {
+        "type": "string",
+        "description": "The widget's type, a short name in Title Case such as \"Candlestick Chart\", which a dagboard saves as a widget node's widgetSubtype. No built-in widget or installed package may have it, unless it's one you made, which this changes."
+      },
+      "description": {
+        "type": "string",
+        "description": "What it shows or takes, in a sentence or two, which widget_catalog gives with it."
+      },
+      "inputs": {
+        "type": "array",
+        "description": "The values it takes from the DAG: a visualization's data. Usually none for an input.",
+        "items": {
+          "type": "object",
+          "description": "One of the widget's inputs.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "The slot's name, which arcs name. Use \"\" for the widget's one main value, as most widgets do; names must differ."
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "What the app calls the slot, or null for its name."
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "str",
+                "int",
+                "float",
+                "bool",
+                "date",
+                "datetime",
+                "bytes",
+                "html",
+                "markdown",
+                "unknown"
+              ],
+              "description": "The type of its values. With container, it gives the dataType a widget node declares for the slot, as widget_catalog lists it."
+            },
+            "container": {
+              "type": "string",
+              "enum": [
+                "scalar",
+                "array",
+                "series",
+                "dataframe",
+                "scalarmap",
+                "multimap"
+              ],
+              "description": "scalar for one value, array for a list, series for an indexed series, dataframe for a table (with type unknown), scalarmap for a map of single values, multimap for a map of lists."
+            },
+            "default_json": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Its value until the DAG or the user gives one, as JSON in the form the app writes it, not the wire format: \"\\\"AAPL\\\"\", \"20\" or \"true\". null for none."
+            }
+          },
+          "required": [
+            "name",
+            "label",
+            "type",
+            "container",
+            "default_json"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "outputs": {
+        "type": "array",
+        "description": "The values it gives the DAG: an input's value, or what a visualization sends back, such as a selected point. Usually none for a visualization.",
+        "items": {
+          "type": "object",
+          "description": "One of the widget's outputs.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "The slot's name, which arcs name. Use \"\" for the widget's one main value, as most widgets do; names must differ."
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "What the app calls the slot, or null for its name."
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "str",
+                "int",
+                "float",
+                "bool",
+                "date",
+                "datetime",
+                "bytes",
+                "html",
+                "markdown",
+                "unknown"
+              ],
+              "description": "The type of its values. With container, it gives the dataType a widget node declares for the slot, as widget_catalog lists it."
+            },
+            "container": {
+              "type": "string",
+              "enum": [
+                "scalar",
+                "array",
+                "series",
+                "dataframe",
+                "scalarmap",
+                "multimap"
+              ],
+              "description": "scalar for one value, array for a list, series for an indexed series, dataframe for a table (with type unknown), scalarmap for a map of single values, multimap for a map of lists."
+            },
+            "default_json": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Its value until the DAG or the user gives one, as JSON in the form the app writes it, not the wire format: \"\\\"AAPL\\\"\", \"20\" or \"true\". null for none."
+            }
+          },
+          "required": [
+            "name",
+            "label",
+            "type",
+            "container",
+            "default_json"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "settings": {
+        "type": "array",
+        "description": "Its settings, without CSS.",
+        "items": {
+          "type": "object",
+          "description": "One of the widget's settings, which the settings form shows and a dagboard saves in jsonSettings under its name.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "The setting's name, which jsonSettings keys its value by. Don't add CSS: the app adds it, and the SDK in the instructions applies it."
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "What the settings form calls it, or null for its name."
+            },
+            "type": {
+              "type": "string",
+              "description": "The settings form's input for it: with container scalar, str, int, float, bool, select (with options), color, json, markdown, date or datetime; with container array, str, float, select or color."
+            },
+            "container": {
+              "type": "string",
+              "enum": [
+                "scalar",
+                "array"
+              ],
+              "description": "scalar for one value, array for a list of them."
+            },
+            "value_json": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Its value until the user changes it, as JSON, such as \"\\\"#228be6\\\"\" or \"5\", or null for none."
+            },
+            "options": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "A select's options, the values to choose from, or null.",
+              "items": {
+                "type": "string",
+                "description": "An option's value."
+              }
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "What the setting does, which the form's info shows, or null."
+            }
+          },
+          "required": [
+            "name",
+            "label",
+            "type",
+            "container",
+            "value_json",
+            "options",
+            "description"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "layout": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "A visualization's size when it's added, in the output panel's grid units, or null for 6 by 4. Must be null for an input.",
+        "properties": {
+          "w": {
+            "type": "integer",
+            "description": "Its width, in columns."
+          },
+          "h": {
+            "type": "integer",
+            "description": "Its height, in rows of 94 px."
+          }
+        },
+        "required": [
+          "w",
+          "h"
+        ],
+        "additionalProperties": false
+      },
+      "script": {
+        "type": "string",
+        "description": "The widget's complete code, following the Input and Viz Bricks instructions: one classic script, with no imports and no network, that starts with the SDK the instructions give and bundles any library it uses. At most 1 MB."
+      },
+      "stylesheet": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Its CSS, which uses the theme's variables, or null for none."
+      },
+      "package": {
+        "type": "object",
+        "description": "The package the widget is installed as.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The package's name, such as @workspace/candlestick-chart."
+          },
+          "version": {
+            "type": "string",
+            "description": "Its version, which each change raises."
+          },
+          "own": {
+            "type": "boolean",
+            "description": "Whether it's one the assistant made, which create_widget can change."
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "own"
+        ]
+      }
+    },
+    "required": [
+      "kind",
+      "type",
+      "description",
+      "inputs",
+      "outputs",
+      "settings",
+      "layout",
+      "script",
+      "stylesheet",
+      "package"
+    ]
+  }
+}

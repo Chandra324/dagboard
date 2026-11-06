@@ -1,0 +1,170 @@
+        <h1>R bricks</h1>
+        <p>
+          A Logic Brick can be written in R as well as in Python. R bricks run in R in your browser, through
+          webR, R compiled to WebAssembly, and wire to Python bricks in the same dagboard: a table that an R brick
+          returns reaches a Python brick as a table, and the other way round.
+        </p>
+
+        <h2>Write an R brick</h2>
+        <p>
+          <a href="app:make">Make</a>'s Logic Brick opens the Logic Brick editor, whose Code panel offers Python
+          and R in its header. Pick R, and the editor starts from an R brick, highlights R and checks the code with
+          R's parser as you type. A saved brick keeps its language, which the editor and the dagboard's graph show
+          on it.
+        </p>
+        <p>An R brick is an R file that defines a function named <code>handle</code>, with roxygen tags above it:</p>
+        <pre><code>#' Raises a number to a power
+#'
+#' Each value of x to the power of exponent.
+#' @param x numeric The number
+#' @param exponent numeric The power to raise it to
+#' @return numeric
+handle &lt;- function(x, exponent = 2) {
+  x ^ exponent
+}
+
+input_fixtures &lt;- list(x = 3)</code></pre>
+        <ul>
+          <li>
+            <strong>The roxygen tags are the contract.</strong> R has no type hints, so the app reads the tags to
+            know the brick's inputs and output: <code>@param &lt;name&gt; &lt;type&gt; &lt;description&gt;</code>
+            for each input, and <code>@return &lt;type&gt;</code> for the result. An input whose tag names no type
+            takes its default's, and a result with no type takes R's own: a vector of one is a single value, a longer
+            one a list, and a matrix an array.
+            A named list with no type gives an output per name, as a Python brick's dict does.
+            To return it as one map, declare it as one: <code>@return list(numeric)</code>.
+          </li>
+          <li>
+            <strong>The text before the first tag is what people see</strong> when they pick the brick, as a Python
+            brick's docstring is, with the text of any <code>@title</code>, <code>@description</code> and
+            <code>@details</code> tags after it.
+          </li>
+          <li>
+            <strong>Defaults</strong> are <code>handle</code>'s own, such as <code>exponent = 2</code>. Write an
+            integer's as <code>5L</code>, since <code>5</code> is a double in R.
+          </li>
+          <li>
+            <strong>Several outputs:</strong> return a named list, and declare it as
+            <code>@return list(mean = numeric, label = character)</code>, for an output per name.
+          </li>
+          <li>
+            <strong><code>input_fixtures</code></strong>, a named list, gives a sample value for each input without
+            a default.
+          </li>
+          <li>
+            <strong>Errors:</strong> call <code>stop()</code> with a message that says what to fix, such as
+            <code>stop("window must be positive")</code>. The dagboard shows it on the brick with its line, and the
+            bricks that depend on it don't run.
+          </li>
+          <li>
+            <strong>Logs:</strong> what <code>print()</code> and <code>cat()</code> write, and the messages of
+            <code>message()</code> and <code>warning()</code>, show with the brick's run.
+          </li>
+          <li>
+            <strong>A Link Brick</strong> in R is marked by <code>brick_kind &lt;- "link"</code> beside its
+            <code>handle</code>. Make's Link Brick in R starts from one that reads a CSV file from the web with
+            <code>read.csv()</code>.
+          </li>
+        </ul>
+        <p>
+          Save, Run, Stop and adding the brick to a dagboard work as for a Python brick
+          (<a href="bricks.html">Logic Bricks</a>).
+        </p>
+
+        <h2>The types</h2>
+        <p>A tag's type is its first word, with what its parentheses hold. Each one is what a Python brick has for it:</p>
+        <ul>
+          <li>
+            <strong>single values:</strong> <code>numeric</code> (or <code>double</code>) is a
+            <code>float</code>, <code>integer</code> an <code>int</code>, <code>character</code> a
+            <code>str</code>, <code>logical</code> a <code>bool</code>, <code>Date</code> a
+            <code>datetime.date</code>, <code>POSIXct</code> a <code>datetime.datetime</code> in UTC, and
+            <code>raw</code> <code>bytes</code>. An R brick gets each as a vector of one;
+          </li>
+          <li>
+            <strong>a list:</strong> <code>vector(numeric)</code>, a vector in R and a list in Python, and
+            <code>matrix(numeric)</code>, an array;
+          </li>
+          <li>
+            <strong>a series:</strong> <code>series(numeric, index = POSIXct)</code>, a <code>pd.Series</code>
+            in Python, which R gets as a vector, named when its index is strings, or else as a
+            <code>data.frame</code> of its index and a <code>value</code> column;
+          </li>
+          <li>
+            <strong>a table:</strong> <code>data.frame</code>, a <code>pd.DataFrame</code>, with a type per column
+            where you name them, such as <code>data.frame(numeric, index = POSIXct)</code>. A table's index comes as
+            columns, and a <code>data.frame</code>'s row names go as its index;
+          </li>
+          <li>
+            <strong>a timeseries:</strong> <code>timeseries(numeric)</code>, what the charts over time draw, a line
+            per id (<a href="bricks.html#timeseries">Timeseries</a>): a <code>data.frame</code> of
+            <code>timestamp</code>, <code>id</code> and <code>value</code>, whose <code>"index"</code> attribute is
+            <code>c("timestamp", "id")</code>;
+          </li>
+          <li><strong>a map:</strong> <code>list(numeric)</code>, a named list in R and a dict in Python.</li>
+        </ul>
+        <p>
+          A missing value is <code>NULL</code>, and a missing element <code>NA</code>. Factors go as strings. A number too large for R's integers comes as bit64's
+          <code>integer64</code>, and a time to the nanosecond as a <code>nanotime</code>.
+        </p>
+
+        <h2>The library</h2>
+        <p>
+          The app comes with <strong>rexamples</strong>, a library of R bricks that every dagboard can use and that
+          you can read as examples: R's sample data sets, such as <code>AirPassengers</code> and
+          <code>mtcars</code>, the seasonal decomposition of a series, ARIMA fits and forecasts, generalised linear
+          models, linear mixed-effects models, robust regression, Kaplan-Meier curves and Cox models, and two-sample
+          tests. Its bricks' names start with <code>rexamples/</code>, such as <code>rexamples/ts.stl</code>.
+        </p>
+
+        <h2>R and Python in one dagboard</h2>
+        <p>
+          Wire an R brick into a Python brick, or a Python brick into an R one, as you wire any two bricks: the values
+          cross as the types above. The <a href="/samples">Samples</a> page has dagboards in R, such as Forecast with
+          ARIMA, Regression with R's glm and Growth by child with R's nlme, and two that mix the languages:
+          Forecast in Python and R, where Python cleans the sales, R forecasts them and Python scores the forecast,
+          and Survival in Python and R, where R's survival and Python's statsmodels analyse the same trial side by
+          side.
+        </p>
+
+        <h2 id="r-runs">What holds when R runs</h2>
+        <ul>
+          <li>
+            <strong>R downloads on first use.</strong> The first R brick that runs downloads R, once. A page that
+            runs no R brick downloads none of it, so Python-only dagboards don't wait for it. After that the app
+            keeps R in your browser, and R bricks run offline too.
+          </li>
+          <li>
+            <strong>Only the app's packages.</strong> R has base R, with stats, utils and the rest of its own
+            packages, and the recommended packages the app ships: MASS, Matrix, lattice, nlme and survival. A
+            package loads the first time a brick calls <code>library()</code> on it, or names it with
+            <code>::</code>, as in <code>nlme::lme</code>. There's no <code>install.packages()</code>, so a brick
+            that loads another package fails.
+          </li>
+          <li>
+            <strong>Time is UTC.</strong> An R brick sees UTC, whatever your computer's time zone, as a Python brick
+            does.
+          </li>
+          <li>
+            <strong>Requests follow your browser's rules,</strong> as for Python: a host that a brick reads, such as
+            with <code>read.csv(url)</code>, must let pages from other sites read its answers
+            (<a href="bricks.html#in-the-browser">What holds in the browser</a>). An R brick gets no workspace
+            variables or secrets either.
+          </li>
+          <li>
+            <strong>Cancel stops R.</strong> Cancelling a run interrupts the brick, and the next one runs in the same
+            R.
+          </li>
+          <li>
+            <strong>From your workspace.</strong> R bricks run from your workspace and the app's library. An R brick
+            from a git repo source doesn't run yet.
+          </li>
+          <li>
+            <strong>Not inside an AI app.</strong> R needs the app's own tab, which the browser isolates from other
+            sites, so R bricks don't run where an AI app shows dagboard.ai in its chat.
+          </li>
+          <li>
+            <strong>Browsers.</strong> R bricks are checked in Chromium-based browsers, such as Google Chrome and
+            Microsoft Edge, first (<a href="browsers.html">Browsers</a>).
+          </li>
+        </ul>

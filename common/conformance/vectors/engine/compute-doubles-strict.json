@@ -1,0 +1,265 @@
+{
+  "about": "Float64 series from an output fixture and from a default, into FLOAT series slots with optimistic off: doubles is FLOAT, as floats is",
+  "method": "mq.dag.DagService/Compute",
+  "optimistic": false,
+  "bricks": {
+    "f/doubles": {
+      "metadata": {
+        "inputs": [
+          {
+            "name": "s",
+            "spec": {
+              "dataType": {
+                "series": {
+                  "index": [],
+                  "values": "FLOAT",
+                  "container": "SERIES"
+                }
+              }
+            }
+          },
+          {
+            "name": "x",
+            "spec": {
+              "dataType": {
+                "series": {
+                  "index": [],
+                  "values": "FLOAT",
+                  "container": "SERIES"
+                }
+              },
+              "defaultValue": {
+                "series": {
+                  "values": {
+                    "doubles": {
+                      "items": [
+                        16777217
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "name": "",
+            "dataType": {
+              "dataframe": {}
+            }
+          }
+        ]
+      },
+      "result": {
+        "echo": true
+      }
+    }
+  },
+  "request": {
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "s",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "functionId": "f/doubles",
+            "inputs": [
+              {
+                "name": "s",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {}
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 1,
+            "slotKey": "s"
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": "s"
+          }
+        }
+      ]
+    },
+    "outputFixtures": {
+      "1": {
+        "items": [
+          {
+            "name": "s",
+            "value": {
+              "series": {
+                "values": {
+                  "doubles": {
+                    "items": [
+                      0.1,
+                      0.2
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "answers": [
+    {
+      "response": {
+        "results": [
+          {
+            "id": 1,
+            "inputs": null,
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "s",
+                  "value": {
+                    "series": {
+                      "index": null,
+                      "sparse": [],
+                      "values": {
+                        "doubles": {
+                          "items": [
+                            0.1,
+                            0.2
+                          ]
+                        },
+                        "masked": {}
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          },
+          {
+            "id": 2,
+            "inputs": {
+              "items": [
+                {
+                  "name": "s",
+                  "value": {
+                    "series": {
+                      "index": null,
+                      "sparse": [],
+                      "values": {
+                        "doubles": {
+                          "items": [
+                            0.1,
+                            0.2
+                          ]
+                        },
+                        "masked": {}
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "x",
+                  "value": {
+                    "series": {
+                      "index": null,
+                      "sparse": [],
+                      "values": {
+                        "doubles": {
+                          "items": [
+                            16777217
+                          ]
+                        },
+                        "masked": {}
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "logs": [],
+            "results": {
+              "items": [
+                {
+                  "name": "s",
+                  "value": {
+                    "series": {
+                      "index": null,
+                      "sparse": [],
+                      "values": {
+                        "doubles": {
+                          "items": [
+                            0.1,
+                            0.2
+                          ]
+                        },
+                        "masked": {}
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "x",
+                  "value": {
+                    "series": {
+                      "index": null,
+                      "sparse": [],
+                      "values": {
+                        "doubles": {
+                          "items": [
+                            16777217
+                          ]
+                        },
+                        "masked": {}
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "version": ""
+          }
+        ]
+      }
+    }
+  ]
+}

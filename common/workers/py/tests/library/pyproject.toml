@@ -1,0 +1,10 @@
+# A small library for test_library.py, which the monoserver's registry tests also read, as
+# singleuser/monoserver/test/registry/shapes.json. The app calls it shapes, and its package is geo.
+
+[project]
+name = "shapes-fixture"
+version = "0.2.0"
+
+[tool.bricks]
+name = "shapes"
+browser-exclude = ["web"]

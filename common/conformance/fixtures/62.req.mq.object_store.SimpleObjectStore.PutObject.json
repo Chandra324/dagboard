@@ -1,0 +1,163 @@
+{
+  "bucket": {
+    "name": "_private",
+    "objectType": "mq.dagboard.Dagboard",
+    "org": "_root"
+  },
+  "object": {
+    "@type": "mq.dagboard.Dagboard",
+    "dag": {
+      "arcs": [
+        {
+          "source": { "nodeId": 1, "slotKey": "" },
+          "target": { "nodeId": 2, "slotKey": "value" }
+        },
+        {
+          "source": { "nodeId": 2, "slotKey": "" },
+          "target": { "nodeId": 3, "slotKey": "x" }
+        },
+        {
+          "source": { "nodeId": 3, "slotKey": "" },
+          "target": { "nodeId": 4, "slotKey": "" }
+        }
+      ],
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": { "dataType": { "scalar": "FLOAT" } }
+              }
+            ]
+          }
+        },
+        "2": {
+          "function": {
+            "functionId": "_private/myfunc",
+            "inputs": [
+              { "name": "value", "spec": { "dataType": { "scalar": "FLOAT" } } }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": { "dataType": { "scalar": "FLOAT" } }
+              }
+            ]
+          }
+        },
+        "3": {
+          "function": {
+            "functionId": "test.shared/examples/math.sqrt",
+            "inputs": [
+              { "name": "x", "spec": { "dataType": { "scalar": "FLOAT" } } }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": { "dataType": { "scalar": "FLOAT" } }
+              }
+            ]
+          }
+        },
+        "4": {
+          "widget": {
+            "inputs": [
+              { "name": "", "spec": { "dataType": { "scalar": "FLOAT" } } }
+            ],
+            "outputs": []
+          }
+        }
+      },
+      "outputSlotAliases": {}
+    },
+    "tabs": [
+      {
+        "name": "Tab 1",
+        "outputPanels": [
+          {
+            "visualizationWidgets": [
+              {
+                "widget": {
+                  "id": 4,
+                  "label": "",
+                  "widgetSubtype": "Float Output",
+                  "jsonSettings": {
+                    "International Number Format Options": "{\"maximumFractionDigits\":2}"
+                  }
+                },
+                "layoutByLayoutmode": {
+                  "1": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 1,
+                    "width": 1,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "2": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 1,
+                    "width": 1,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "3": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 1,
+                    "width": 1,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "4": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 1,
+                    "width": 1,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  },
+                  "5": {
+                    "column": 0,
+                    "row": 0,
+                    "height": 1,
+                    "width": 1,
+                    "minimumHeight": 0,
+                    "minimumWidth": 0
+                  }
+                }
+              }
+            ],
+            "title": "",
+            "collapsible": false,
+            "inputPanel": { "inputWidgets": [] }
+          }
+        ],
+        "inputPanel": { "inputWidgets": [] }
+      }
+    ],
+    "inputPanel": {
+      "inputWidgets": [
+        {
+          "widget": {
+            "id": 1,
+            "label": "",
+            "widgetSubtype": "Float Input",
+            "jsonSettings": {}
+          }
+        }
+      ]
+    },
+    "defaultValues": {
+      "1": { "items": [{ "name": "", "value": { "scalar": { "float": 0 } } }] }
+    }
+  },
+  "objectId": "mydag",
+  "searchMetadata": {
+    "singleValue": { "description": "", "icon": "tabler:layout-dashboard" },
+    "multiValue": { "tags": { "items": [] } }
+  }
+}

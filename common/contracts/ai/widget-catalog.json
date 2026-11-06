@@ -1,0 +1,3167 @@
+{
+  "$comment": "Generated from the default widgets' configs in common/client/widgets. Don't edit it by hand: regenerate it with widget-catalog.mjs.",
+  "widgets": [
+    {
+      "kind": "visualization",
+      "subType": "3D Surface Plot",
+      "icon": "carbon:chart-3d",
+      "inputs": [
+        {
+          "name": "",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the chart. It is recommended to use the `Settings` > `Config` for styling when possible."
+          }
+        },
+        {
+          "name": "Column Names",
+          "type": "str",
+          "container": "scalarmap",
+          "value": [
+            [
+              "X",
+              "x"
+            ],
+            [
+              "Y",
+              "y"
+            ]
+          ],
+          "disableKeys": true,
+          "allowAddEntry": false,
+          "allowRemoveEntry": false
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Ag Grid",
+      "icon": "tabler:table",
+      "inputs": [
+        {
+          "name": "",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Selected Values",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        },
+        {
+          "name": "Selected Coordinates",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "Column Formats",
+          "type": "str",
+          "container": "scalarmap",
+          "value": [
+            [
+              "",
+              ""
+            ]
+          ],
+          "info": {
+            "description": "Key - Value mapping of column names to formats. Formats can be \"sparkline\" or \"sparkbar\" to display a serialized number array \"[1, 2, 3]\" as a graph, or a Numeral.js format string.",
+            "citations": [
+              {
+                "sourceName": "Numeral.js Format",
+                "sourceUrl": "http://numeraljs.com/#format"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Selection Mode",
+          "type": "select",
+          "container": "scalar",
+          "value": "single-row",
+          "options": [
+            {
+              "label": "Single Row",
+              "value": "single-row"
+            },
+            {
+              "label": "Multiple Rows",
+              "value": "multiple-rows"
+            }
+          ],
+          "info": {
+            "description": "Controls how users can select data in the table."
+          }
+        },
+        {
+          "name": "Hide Columns",
+          "type": "select",
+          "container": "array",
+          "value": [],
+          "options": [],
+          "info": {
+            "description": "Columns to hide from the table."
+          }
+        },
+        {
+          "name": "Heatmap Columns",
+          "type": "select",
+          "container": "array",
+          "value": [],
+          "options": [],
+          "info": {
+            "description": "List the columns to apply a heatmap to. Entries may be a column name or zero-based column index (heatmap uses that column's own values), or in the form TARGET:SOURCE (target and source may each be a name or index). Use * to select all non-index numeric columns. If a column appears more than once, the last entry wins."
+          }
+        },
+        {
+          "name": "Table-Wide Heatmap Scale",
+          "type": "bool",
+          "container": "scalar",
+          "value": false,
+          "info": {
+            "description": "When ON, all heatmap-enabled columns use one common min/max (global across the entire table). When OFF, each column is scaled independently."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the Viz Brick."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 2,
+        "w": 3
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Bar Chart",
+      "icon": "tabler:chart-bar",
+      "inputs": [
+        {
+          "name": "",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Selected Range",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        },
+        {
+          "name": "Selected Timestamp",
+          "type": "datetime",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "DATETIME"
+          }
+        },
+        {
+          "name": "Selection at Timestamp",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        },
+        {
+          "name": "Selected Point",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "Config",
+          "type": "json",
+          "container": "scalar",
+          "value": "{}",
+          "info": {
+            "description": "The options for the chart, as a JSON object that overrides its defaults: its title, axes, legend, tooltip, series and their styles."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the chart. It is recommended to use the `Settings` > `Config` for styling when possible."
+          }
+        },
+        {
+          "name": "ChartType",
+          "type": "select",
+          "container": "scalar",
+          "value": "column",
+          "options": [
+            {
+              "value": "column",
+              "label": "column"
+            },
+            {
+              "value": "bar",
+              "label": "bar"
+            }
+          ],
+          "info": {
+            "description": "The type of chart to display."
+          }
+        },
+        {
+          "name": "Id Regex",
+          "type": "str",
+          "container": "scalar",
+          "value": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+          "schema": {
+            "format": "regex"
+          },
+          "info": {
+            "description": "The regex to map the ids within the series into groups which can be used in other settings."
+          }
+        },
+        {
+          "name": "Legend Format",
+          "type": "str",
+          "container": "scalar",
+          "value": "{symbol}{.field}",
+          "info": {
+            "description": "The format string for the legend. Defaults to \"{symbol}{.field}\""
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    },
+    {
+      "kind": "input",
+      "subType": "Boolean Input",
+      "icon": "tabler:toggle-left",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "bool",
+          "container": "scalar",
+          "defaultValue": false,
+          "dataType": {
+            "scalar": "BOOL"
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "info": {
+            "description": "The CSS overrides to apply to the Input Brick."
+          }
+        }
+      ]
+    },
+    {
+      "kind": "visualization",
+      "subType": "Box Plot",
+      "icon": "tabler:adjustments-alt",
+      "inputs": [
+        {
+          "name": "",
+          "type": "float",
+          "container": "multimap",
+          "dataType": {
+            "multimap": {
+              "values": "FLOAT",
+              "container": "MULTIMAP"
+            }
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "Config",
+          "type": "json",
+          "container": "scalar",
+          "value": "{}",
+          "info": {
+            "description": "The options for the chart, as a JSON object that overrides its defaults: its title, axes, legend, tooltip, series and their styles."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the chart. It is recommended to use the `Settings` > `Config` for styling when possible."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Card",
+      "icon": "tabler:id",
+      "inputs": [
+        {
+          "name": "",
+          "type": "unknown",
+          "container": "dataframe",
+          "info": {
+            "description": "The records: a table, whose first row the card shows, with a row picker when it has more than one."
+          },
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Record",
+          "type": "unknown",
+          "container": "dataframe",
+          "defaultValue": [],
+          "info": {
+            "description": "The record as edited, a one-row table, sent on Save."
+          },
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        },
+        {
+          "name": "Picked Row",
+          "type": "unknown",
+          "container": "dataframe",
+          "defaultValue": [],
+          "info": {
+            "description": "The row the row picker shows, as a one-row table."
+          },
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "Fields",
+          "type": "json",
+          "container": "scalar",
+          "value": "[]",
+          "info": {
+            "description": "The fields to show first, in order, with their labels, types and formats, as the Form's Fields setting lists them; the table's other columns follow. A format is a Numeral.js format for a number, such as 0,0.00, or a Moment.js format for a date.",
+            "codeExample": "[{\"name\": \"price\", \"label\": \"Price\", \"format\": \"$0,0.00\"}, {\"name\": \"status\", \"type\": \"select\", \"options\": [\"Open\", \"Closed\"]}]"
+          }
+        },
+        {
+          "name": "Title Field",
+          "type": "str",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The field whose value is the card's title."
+          }
+        },
+        {
+          "name": "Image Field",
+          "type": "str",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The field whose value is an image to show at the top: a data: URL, or the address of an image the page may load."
+          }
+        },
+        {
+          "name": "Highlight Fields",
+          "type": "select",
+          "container": "array",
+          "value": [],
+          "options": [],
+          "info": {
+            "description": "The fields to show larger, above the others."
+          }
+        },
+        {
+          "name": "Hide Fields",
+          "type": "select",
+          "container": "array",
+          "value": [],
+          "options": [],
+          "info": {
+            "description": "The fields not to show."
+          }
+        },
+        {
+          "name": "Mode",
+          "type": "select",
+          "container": "scalar",
+          "value": "read-only",
+          "options": [
+            {
+              "value": "read-only",
+              "label": "Read-only"
+            },
+            {
+              "value": "editable",
+              "label": "Editable"
+            }
+          ],
+          "info": {
+            "description": "Read-only shows the record. Editable shows it in a form whose Save sends it as the Record output."
+          }
+        },
+        {
+          "name": "Allow Edit",
+          "type": "bool",
+          "container": "scalar",
+          "value": false,
+          "info": {
+            "description": "When ON, a read-only card has an Edit button that opens the record in a form, whose Save sends it as the Record output."
+          }
+        },
+        {
+          "name": "Columns",
+          "type": "select",
+          "container": "scalar",
+          "value": "1",
+          "options": [
+            {
+              "value": "1",
+              "label": "One"
+            },
+            {
+              "value": "2",
+              "label": "Two"
+            }
+          ],
+          "info": {
+            "description": "Lays the fields out in one or two columns."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the Viz Brick."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 3,
+        "w": 2
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Date Output",
+      "icon": "tabler:calendar",
+      "inputs": [
+        {
+          "name": "",
+          "type": "date",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "DATE"
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "Format",
+          "type": "str",
+          "container": "scalar",
+          "value": "YYYY-MM-DD",
+          "info": {
+            "description": "Moment.js format string for the date.",
+            "citations": [
+              {
+                "sourceName": "Moment.js Format",
+                "sourceUrl": "https://momentjs.com/docs/#/displaying/format/",
+                "sourceIcon": "logos:momentjs"
+              }
+            ]
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the Viz Brick."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 1,
+        "w": 3
+      }
+    },
+    {
+      "kind": "input",
+      "subType": "Date Picker",
+      "icon": "tabler:calendar-event",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "date",
+          "container": "scalar",
+          "defaultValue": null,
+          "dataType": {
+            "scalar": "DATE"
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "Use Current Date",
+          "type": "bool",
+          "container": "scalar",
+          "value": false
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "info": {
+            "description": "The CSS overrides to apply to the Input Brick."
+          }
+        }
+      ]
+    },
+    {
+      "kind": "input",
+      "subType": "Date Range",
+      "icon": "tabler:calendar-month",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "from_date",
+          "type": "date",
+          "container": "scalar",
+          "defaultValue": null,
+          "dataType": {
+            "scalar": "DATE"
+          }
+        },
+        {
+          "name": "to_date",
+          "type": "date",
+          "container": "scalar",
+          "defaultValue": null,
+          "dataType": {
+            "scalar": "DATE"
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "info": {
+            "description": "The CSS overrides to apply to the Input Brick."
+          }
+        }
+      ]
+    },
+    {
+      "kind": "visualization",
+      "subType": "DateTime Output",
+      "icon": "tabler:calendar",
+      "inputs": [
+        {
+          "name": "",
+          "type": "datetime",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "DATETIME"
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "Format",
+          "type": "str",
+          "container": "scalar",
+          "value": "YYYY-MM-DD HH:mm:ss",
+          "info": {
+            "description": "Moment.js format string for the date and time.",
+            "citations": [
+              {
+                "sourceName": "Moment.js Format",
+                "sourceUrl": "https://momentjs.com/docs/#/displaying/format/",
+                "sourceIcon": "logos:momentjs"
+              }
+            ]
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the Viz Brick."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 1,
+        "w": 3
+      }
+    },
+    {
+      "kind": "input",
+      "subType": "DateTime Picker",
+      "icon": "tabler:calendar-event",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "datetime",
+          "container": "scalar",
+          "defaultValue": null,
+          "dataType": {
+            "scalar": "DATETIME"
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "info": {
+            "description": "The CSS overrides to apply to the Input Brick."
+          }
+        }
+      ]
+    },
+    {
+      "kind": "visualization",
+      "subType": "Drill Down Table",
+      "icon": "tabler:table-down",
+      "inputs": [
+        {
+          "name": "",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Selected Values",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        },
+        {
+          "name": "Selected Coordinates",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "Group By",
+          "type": "select",
+          "container": "array",
+          "value": [],
+          "info": {
+            "description": "Columns to group by."
+          }
+        },
+        {
+          "name": "Expanded Groups",
+          "type": "select",
+          "container": "array",
+          "value": [],
+          "options": [
+            {
+              "label": "All",
+              "value": "all"
+            }
+          ],
+          "info": {
+            "description": "The groups the table opens with expanded, each written <column>:<value>, such as \"Region:Europe\", and a nested group with the groups it is in, such as \"Region:Europe>Country:France\", which expands them too. \"all\" expands every group, and none, the default, opens every group collapsed. A PDF prints the groups the viewer has expanded, all their rows."
+          }
+        },
+        {
+          "name": "Column Aggregations",
+          "type": "str",
+          "container": "scalarmap",
+          "value": [
+            [
+              "",
+              ""
+            ]
+          ],
+          "info": {
+            "description": "Key - Value mapping of column names to aggregates. Supported aggregates are \"sum\", \"mean\", \"median\", \"extent\", \"count\", \"min\", \"max\", and \"uniqueCount\".",
+            "citations": [
+              {
+                "sourceName": "Numeral.js Format",
+                "sourceUrl": "http://numeraljs.com/#format"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Diverging Color Scale",
+          "type": "select",
+          "container": "array",
+          "value": [],
+          "info": {
+            "description": "Specify columns whereby you want a to display the text in a blue-red diverging color scale."
+          }
+        },
+        {
+          "name": "Column Formats",
+          "type": "str",
+          "container": "scalarmap",
+          "value": [
+            [
+              "",
+              ""
+            ]
+          ],
+          "info": {
+            "description": "Key - Value mapping of column names to formats. Formats can be \"sparkline\" or \"sparkbar\" to display a serialized number array \"[1, 2, 3]\" as a graph, or a Numeral.js format string.",
+            "citations": [
+              {
+                "sourceName": "Numeral.js Format",
+                "sourceUrl": "http://numeraljs.com/#format"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Selection Mode",
+          "type": "select",
+          "container": "scalar",
+          "value": "single-row",
+          "options": [
+            {
+              "label": "Single Row",
+              "value": "single-row"
+            }
+          ],
+          "info": {
+            "description": "Controls how users can select data in the table (Other selections are currently disabled)."
+          }
+        },
+        {
+          "name": "Hide Columns",
+          "type": "select",
+          "container": "array",
+          "value": [],
+          "options": [],
+          "info": {
+            "description": "Columns to hide from the table."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 8
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Fan Chart",
+      "icon": "gravity-ui:chart-area-stacked",
+      "inputs": [
+        {
+          "name": "",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Selected Range",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        },
+        {
+          "name": "Selected Timestamp",
+          "type": "datetime",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "DATETIME"
+          }
+        },
+        {
+          "name": "Selection at Timestamp",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "Config",
+          "type": "json",
+          "container": "scalar",
+          "value": "{}",
+          "info": {
+            "description": "The options for the chart, as a JSON object that overrides its defaults: its title, axes, legend, tooltip, series and their styles."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the chart. It is recommended to use the `Settings` > `Config` for styling when possible."
+          }
+        },
+        {
+          "name": "Specific Series",
+          "type": "select",
+          "container": "array",
+          "value": [
+            "0"
+          ],
+          "options": [
+            {
+              "label": "0",
+              "value": "0"
+            }
+          ],
+          "info": {
+            "description": "The series to display on the chart."
+          }
+        },
+        {
+          "name": "ID Column Regexp",
+          "type": "str",
+          "container": "scalar",
+          "value": "^(?<symbol>.*)\\.(?<field>.*)$",
+          "section": "Field Mapping",
+          "schema": {
+            "format": "regex"
+          },
+          "info": {
+            "description": "A regular expression that utilises name capturing to denote the time-series' id column structure.",
+            "citations": [
+              {
+                "sourceName": "MDN - Named capturing group",
+                "sourceUrl": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Regular_expressions/Named_capturing_group"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Main Field",
+          "type": "str",
+          "container": "scalar",
+          "value": "main",
+          "section": "Field Mapping",
+          "info": {
+            "description": "The name of the field that contains the main value. Accepts string literal or regex format."
+          }
+        },
+        {
+          "name": "Up Field",
+          "type": "str",
+          "container": "scalar",
+          "value": "up",
+          "section": "Field Mapping",
+          "info": {
+            "description": "The name of the field that contains the upper value. Accepts string literal or regex format."
+          }
+        },
+        {
+          "name": "Down Field",
+          "type": "str",
+          "container": "scalar",
+          "value": "down",
+          "section": "Field Mapping",
+          "info": {
+            "description": "The name of the field that contains the lower value. Accepts string literal or regex format."
+          }
+        },
+        {
+          "name": "Additional Lines",
+          "type": "select",
+          "container": "array",
+          "value": [],
+          "section": "Field Mapping",
+          "options": [],
+          "info": {
+            "description": "Additional fields to draw on the chart (besides any up or down field)."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    },
+    {
+      "kind": "input",
+      "subType": "Float Input",
+      "icon": "tabler:decimal",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "float",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "FLOAT"
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "info": {
+            "description": "The CSS overrides to apply to the Input Brick."
+          }
+        }
+      ]
+    },
+    {
+      "kind": "visualization",
+      "subType": "Float Output",
+      "icon": "tabler:decimal",
+      "inputs": [
+        {
+          "name": "",
+          "type": "float",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "FLOAT"
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "Number Format",
+          "type": "select",
+          "container": "scalar",
+          "value": "0,0[.]00",
+          "info": {
+            "description": "The Numeral.js format string for the number.",
+            "citations": [
+              {
+                "sourceName": "Numeral.js Format",
+                "sourceUrl": "http://numeraljs.com/#format"
+              }
+            ]
+          },
+          "options": [
+            {
+              "value": "0,0[.]00",
+              "label": "Number (0,0[.]00)"
+            },
+            {
+              "value": "0%",
+              "label": "Percent (0%)"
+            },
+            {
+              "value": "0.00e+0",
+              "label": "Scientific (0.00e+0)"
+            },
+            {
+              "value": "$0,0.00",
+              "label": "Currency ($0,0.00)"
+            },
+            {
+              "value": "$0,0",
+              "label": "Currency Rounded ($0,0)"
+            }
+          ],
+          "creatable": true
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the Viz Brick."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 1,
+        "w": 1
+      }
+    },
+    {
+      "kind": "input",
+      "subType": "Form",
+      "icon": "tabler:forms",
+      "inputs": [
+        {
+          "name": "Record",
+          "type": "unknown",
+          "container": "dataframe",
+          "defaultValue": [],
+          "info": {
+            "description": "A one-row table, such as a selected row, whose columns add fields after the Fields setting lists and whose values fill them."
+          },
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "unknown",
+          "container": "dataframe",
+          "defaultValue": [],
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "Fields",
+          "type": "json",
+          "container": "scalar",
+          "value": "[]",
+          "info": {
+            "description": "The fields, in order: a JSON list of {name, label, type, required, options, min, max, pattern, help, placeholder, section}, or a JSON Schema of an object. A type is string, textarea, number, int, boolean, date, datetime, select or multiselect, and string by default. min and max limit a number, the length of a text or the count of choices; pattern is a regular expression a text must match.",
+            "codeExample": "[{\"name\": \"amount\", \"label\": \"Amount\", \"type\": \"number\", \"required\": true, \"min\": 0}, {\"name\": \"side\", \"type\": \"select\", \"options\": [\"Buy\", \"Sell\"]}]"
+          }
+        },
+        {
+          "name": "Live",
+          "type": "bool",
+          "container": "scalar",
+          "value": false,
+          "info": {
+            "description": "When ON, the record is sent as the user changes it, once it is valid. When OFF, it is sent on Submit, so the dagboard runs once."
+          }
+        },
+        {
+          "name": "Columns",
+          "type": "select",
+          "container": "scalar",
+          "value": "1",
+          "options": [
+            {
+              "value": "1",
+              "label": "One"
+            },
+            {
+              "value": "2",
+              "label": "Two"
+            }
+          ],
+          "info": {
+            "description": "Lays the fields out in one or two columns."
+          }
+        },
+        {
+          "name": "Submit Label",
+          "type": "str",
+          "container": "scalar",
+          "value": "Submit",
+          "info": {
+            "description": "The Submit button's text."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "info": {
+            "description": "The CSS overrides to apply to the Input Brick."
+          }
+        }
+      ]
+    },
+    {
+      "kind": "visualization",
+      "subType": "Gauge",
+      "icon": "tabler:gauge",
+      "inputs": [
+        {
+          "name": "",
+          "type": "float",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "FLOAT"
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "Config",
+          "type": "json",
+          "container": "scalar",
+          "value": "{}",
+          "info": {
+            "description": "The options for the chart, as a JSON object that overrides its defaults: its title, axes, legend, tooltip, series and their styles."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the chart. It is recommended to use the `Settings` > `Config` for styling when possible."
+          }
+        },
+        {
+          "name": "Subtitle",
+          "type": "str",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The subtitle to display under the value."
+          }
+        },
+        {
+          "name": "Value Format",
+          "type": "str",
+          "container": "scalar",
+          "value": "{y}",
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^.*\\{.*y.*\\}.*$",
+            "errorMessage": {
+              "type": "Value format is required",
+              "minLength": "Value format is required",
+              "pattern": "string must contain the following characters in the following order: `{ y }"
+            }
+          },
+          "info": {
+            "description": "The format string for the value. Defaults to `{y}`"
+          }
+        },
+        {
+          "name": "Gauge Variant",
+          "type": "select",
+          "container": "scalar",
+          "value": "solidgauge",
+          "options": [
+            {
+              "value": "solidgauge",
+              "label": "Dial"
+            },
+            {
+              "value": "bar",
+              "label": "Bar"
+            }
+          ]
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 2,
+        "w": 2
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Heatmap",
+      "icon": "tabler:table-filled",
+      "inputs": [
+        {
+          "name": "",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "Column Formats",
+          "type": "str",
+          "container": "scalarmap",
+          "value": [
+            [
+              "",
+              ""
+            ]
+          ],
+          "info": {
+            "description": "Key - Value mapping of column names to formats. Formats can be \"sparkline\" or \"sparkbar\" to display a serialized number array \"[1, 2, 3]\" as a graph, or a Numeral.js format string.",
+            "citations": [
+              {
+                "sourceName": "Numeral.js Format",
+                "sourceUrl": "http://numeraljs.com/#format"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Config",
+          "type": "json",
+          "container": "scalar",
+          "value": "{}",
+          "info": {
+            "description": "The options for the chart, as a JSON object that overrides its defaults: its title, axes, legend, tooltip, series and their styles."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the chart. It is recommended to use the `Settings` > `Config` for styling when possible."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Histogram",
+      "icon": "tabler:chart-histogram",
+      "inputs": [
+        {
+          "name": "",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "Config",
+          "type": "json",
+          "container": "scalar",
+          "value": "{\"yAxis\":[{\"title\":{\"text\":\"\"},\"opposite\":true},{\"title\":{\"text\":\"Histogram\"}}]}",
+          "info": {
+            "description": "The options for the chart, as a JSON object that overrides its defaults: its title, axes, legend, tooltip, series and their styles."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the chart. It is recommended to use the `Settings` > `Config` for styling when possible."
+          }
+        },
+        {
+          "name": "Bandwidth Factor",
+          "type": "float",
+          "container": "scalar",
+          "value": 1,
+          "info": {
+            "description": "The bandwidth factor for the kernel density estimation."
+          }
+        },
+        {
+          "name": "Number of Bins",
+          "type": "int",
+          "container": "scalar",
+          "value": 8,
+          "info": {
+            "description": "Number of bins in the histogram."
+          }
+        },
+        {
+          "name": "Show KDE",
+          "type": "bool",
+          "container": "scalar",
+          "value": true
+        },
+        {
+          "name": "Show Normal Distribution",
+          "type": "bool",
+          "container": "scalar",
+          "value": false
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Image",
+      "icon": "mi:image",
+      "inputs": [
+        {
+          "name": "",
+          "type": "bytes",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "BYTES"
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the Viz Brick."
+          }
+        },
+        {
+          "name": "Image Fit",
+          "type": "select",
+          "container": "scalar",
+          "value": "contain",
+          "info": {
+            "description": "The CSS object-fit property.",
+            "citations": [
+              {
+                "sourceName": "MDN Web Docs - object-fit",
+                "sourceUrl": "https://developer.mozilla.org/en-US/docs/Web/CSS/object-fit"
+              }
+            ]
+          },
+          "options": [
+            {
+              "label": "Contain",
+              "value": "contain"
+            },
+            {
+              "label": "Cover",
+              "value": "cover"
+            },
+            {
+              "label": "Fill",
+              "value": "fill"
+            },
+            {
+              "label": "None",
+              "value": "none"
+            },
+            {
+              "label": "Scale-down",
+              "value": "scale-down"
+            }
+          ]
+        },
+        {
+          "name": "Image Width",
+          "type": "str",
+          "container": "scalar",
+          "value": "100%",
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^$|^(?:-?\\d*\\.?\\d+)([pP][xX]|[eE][mM]|[rR][eE][mM]|[vV][wW]|[vV][hH]|%)?$|^([aA][uU][tT][oO]|[iI][nN][hH][eE][rR][iI][tT]|[iI][nN][iI][tT][iI][aA][lL]|[uU][nN][sS][eE][tT])$",
+            "errorMessage": "Invalid CSS size unit"
+          },
+          "info": {
+            "description": "The CSS width property of the image. Must be a valid CSS size unit. Example: 100px, 50%, auto, inherit, etc.",
+            "citations": [
+              {
+                "sourceName": "W3Schools - CSS Units",
+                "sourceUrl": "https://www.w3schools.com/cssref/css_units.php"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Image Height",
+          "type": "str",
+          "container": "scalar",
+          "value": "100%",
+          "schema": {
+            "type": "string",
+            "pattern": "^(?:-?\\d*\\.?\\d+)([pP][xX]|[eE][mM]|[rR][eE][mM]|[vV][wW]|[vV][hH]|%)?$|^([aA][uU][tT][oO]|[iI][nN][hH][eE][rR][iI][tT]|[iI][nN][iI][tT][iI][aA][lL]|[uU][nN][sS][eE][tT])$",
+            "errorMessage": "Invalid CSS size unit"
+          },
+          "info": {
+            "description": "The CSS height property of the image. Must be a valid CSS size unit. Example: 100px, 50%, auto, inherit, etc.",
+            "citations": [
+              {
+                "sourceName": "W3Schools - CSS Units",
+                "sourceUrl": "https://www.w3schools.com/cssref/css_units.php"
+              }
+            ]
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 2,
+        "w": 2
+      }
+    },
+    {
+      "kind": "input",
+      "subType": "Int Input",
+      "icon": "tabler:123",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "int",
+          "container": "scalar",
+          "defaultValue": 0,
+          "dataType": {
+            "scalar": "INT"
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the Input Brick."
+          }
+        }
+      ]
+    },
+    {
+      "kind": "visualization",
+      "subType": "Int Output",
+      "icon": "tabler:123",
+      "inputs": [
+        {
+          "name": "",
+          "type": "int",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "INT"
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "Number Format",
+          "type": "select",
+          "container": "scalar",
+          "value": "0,0",
+          "info": {
+            "description": "The format string for the value.",
+            "citations": [
+              {
+                "sourceName": "Numeral.js Format",
+                "sourceUrl": "http://numeraljs.com/#format"
+              }
+            ]
+          },
+          "options": [
+            {
+              "value": "0,0",
+              "label": "Number (0,0)"
+            },
+            {
+              "value": "0%",
+              "label": "Percent (0%)"
+            },
+            {
+              "value": "0.00e+0",
+              "label": "Scientific (0.00e+0)"
+            },
+            {
+              "value": "$0,0",
+              "label": "Currency ($0,0)"
+            }
+          ],
+          "creatable": true
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the Viz Brick."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 1,
+        "w": 1
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Line Chart",
+      "icon": "tabler:chart-area-line",
+      "inputs": [
+        {
+          "name": "",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Selected Range",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        },
+        {
+          "name": "Selected Timestamp",
+          "type": "datetime",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "DATETIME"
+          }
+        },
+        {
+          "name": "Selection at Timestamp",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        },
+        {
+          "name": "Selected Point",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "Config",
+          "type": "json",
+          "container": "scalar",
+          "value": "{}",
+          "info": {
+            "description": "The options for the chart, as a JSON object that overrides its defaults: its title, axes, legend, tooltip, series and their styles."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the chart. It is recommended to use the `Settings` > `Config` for styling when possible."
+          }
+        },
+        {
+          "name": "ChartType",
+          "type": "select",
+          "container": "scalar",
+          "value": "line",
+          "options": [
+            {
+              "value": "line",
+              "label": "line"
+            },
+            {
+              "value": "area",
+              "label": "area"
+            }
+          ],
+          "info": {
+            "description": "The type of chart to display."
+          }
+        },
+        {
+          "name": "Id Regex",
+          "type": "str",
+          "container": "scalar",
+          "value": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+          "schema": {
+            "format": "regex"
+          },
+          "info": {
+            "description": "The regex to map the ids within the series into groups which can be used in other settings."
+          }
+        },
+        {
+          "name": "Legend Format",
+          "type": "str",
+          "container": "scalar",
+          "value": "{symbol}{.field}",
+          "info": {
+            "description": "The format string for the legend. Defaults to \"{symbol}{.field}\""
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Markdown",
+      "icon": "tabler:markdown",
+      "inputs": [
+        {
+          "name": "",
+          "type": "markdown",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "MARKDOWN"
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the Viz Brick."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    },
+    {
+      "kind": "input",
+      "subType": "Multi Select",
+      "icon": "tabler:list-check",
+      "inputs": [
+        {
+          "name": "Selections",
+          "type": "str",
+          "container": "array",
+          "fixtureValue": [],
+          "dataType": {
+            "series": {
+              "values": "STRING",
+              "container": "LIST",
+              "index": []
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "str",
+          "container": "array",
+          "defaultValue": [],
+          "dataType": {
+            "series": {
+              "values": "STRING",
+              "container": "LIST",
+              "index": []
+            }
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "Allow Creation of New Selections",
+          "type": "bool",
+          "container": "scalar",
+          "value": true
+        },
+        {
+          "name": "Allow Non-Unique Selections",
+          "type": "bool",
+          "container": "scalar",
+          "value": false
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "info": {
+            "description": "The CSS overrides to apply to the Input Brick."
+          }
+        }
+      ]
+    },
+    {
+      "kind": "visualization",
+      "subType": "Network Graph",
+      "icon": "tabler:chart-dots-3",
+      "inputs": [
+        {
+          "name": "Arcs",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        },
+        {
+          "name": "Nodes",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Selected Node",
+          "type": "str",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "STRING"
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "Config",
+          "type": "json",
+          "container": "scalar",
+          "value": "{}",
+          "info": {
+            "description": "The options for the chart, as a JSON object that overrides its defaults: its title, axes, legend, tooltip, series and their styles."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the chart. It is recommended to use the `Settings` > `Config` for styling when possible."
+          }
+        },
+        {
+          "name": "Node Size Scale Factor",
+          "type": "float",
+          "container": "scalar",
+          "value": 8,
+          "info": {
+            "description": "The scale factor to apply to the node size. The default value is 8.0."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    },
+    {
+      "kind": "input",
+      "subType": "Period Input",
+      "icon": "tabler:calendar-week",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "str",
+          "container": "scalar",
+          "defaultValue": null,
+          "dataType": {
+            "scalar": "STRING"
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "info": {
+            "description": "The CSS overrides to apply to the Input Brick."
+          }
+        }
+      ]
+    },
+    {
+      "kind": "visualization",
+      "subType": "Pie Chart",
+      "icon": "tabler:chart-pie",
+      "inputs": [
+        {
+          "name": "",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Selected Point",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "Config",
+          "type": "json",
+          "container": "scalar",
+          "value": "{}",
+          "info": {
+            "description": "The options for the chart, as a JSON object that overrides its defaults: its title, axes, legend, tooltip, series and their styles."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the chart. It is recommended to use the `Settings` > `Config` for styling when possible."
+          }
+        },
+        {
+          "name": "Value Column Name",
+          "type": "str",
+          "container": "scalar",
+          "value": "value",
+          "info": {
+            "description": "The name/header of the value column."
+          }
+        },
+        {
+          "name": "Color Value Column Name",
+          "type": "str",
+          "container": "scalar",
+          "value": "color_value",
+          "info": {
+            "description": "The name/header of the color value column, if one exists."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Regression Chart",
+      "icon": "flat-color-icons:scatter-plot",
+      "inputs": [
+        {
+          "name": "X",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        },
+        {
+          "name": "Y",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        },
+        {
+          "name": "Estimated Y",
+          "type": "float",
+          "container": "series",
+          "defaultValue": [],
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "Config",
+          "type": "json",
+          "container": "scalar",
+          "value": "{}",
+          "info": {
+            "description": "The options for the chart, as a JSON object that overrides its defaults: its title, axes, legend, tooltip, series and their styles."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the chart. It is recommended to use the `Settings` > `Config` for styling when possible."
+          }
+        },
+        {
+          "name": "Display Errorbars",
+          "type": "bool",
+          "container": "scalar",
+          "value": false,
+          "info": {
+            "description": "Display error bars on the chart."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Rich Text",
+      "icon": "tabler:file-text-spark",
+      "inputs": [
+        {
+          "name": "",
+          "type": "html",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "HTML"
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the Viz Brick."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Scatter Chart",
+      "icon": "tabler:chart-bubble",
+      "inputs": [
+        {
+          "name": "",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Selection at Timestamp",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "Config",
+          "type": "json",
+          "container": "scalar",
+          "value": "{}",
+          "info": {
+            "description": "The options for the chart, as a JSON object that overrides its defaults: its title, axes, legend, tooltip, series and their styles."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the chart. It is recommended to use the `Settings` > `Config` for styling when possible."
+          }
+        },
+        {
+          "name": "Id Regex",
+          "type": "str",
+          "container": "scalar",
+          "value": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+          "schema": {
+            "format": "regex"
+          },
+          "info": {
+            "description": "The regex to map the ids within the series into groups which can be used in other settings."
+          }
+        },
+        {
+          "name": "Legend Format",
+          "type": "str",
+          "container": "scalar",
+          "value": "{symbol}{.field}",
+          "info": {
+            "description": "The format string for the legend. Defaults to \"{symbol}{.field}\""
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Series Table",
+      "icon": "tabler:table-column",
+      "inputs": [
+        {
+          "name": "",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Selected Values",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        },
+        {
+          "name": "Selected Coordinates",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "Column Formats",
+          "type": "str",
+          "container": "scalarmap",
+          "value": [
+            [
+              "",
+              ""
+            ]
+          ],
+          "info": {
+            "description": "Key - Value mapping of column names to Numeral.js format string.",
+            "citations": [
+              {
+                "sourceName": "Numeral.js Format",
+                "sourceUrl": "http://numeraljs.com/#format"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Selection Mode",
+          "type": "select",
+          "container": "scalar",
+          "value": "single-row",
+          "options": [
+            {
+              "label": "Cell",
+              "value": "cell"
+            },
+            {
+              "label": "Range",
+              "value": "range"
+            },
+            {
+              "label": "Single Row",
+              "value": "single-row"
+            },
+            {
+              "label": "Multiple Rows",
+              "value": "multiple-rows"
+            },
+            {
+              "label": "Single Column",
+              "value": "single-col"
+            },
+            {
+              "label": "Multiple Columns",
+              "value": "multiple-cols"
+            }
+          ],
+          "info": {
+            "description": "Controls how users can select data in the table."
+          }
+        },
+        {
+          "name": "Hide Columns",
+          "type": "select",
+          "container": "array",
+          "value": [],
+          "info": {
+            "description": "Columns to hide from the table."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the Viz Brick."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 2,
+        "w": 3
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Single Histogram",
+      "icon": "tabler:chart-histogram",
+      "inputs": [
+        {
+          "name": "",
+          "type": "float",
+          "container": "array",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "LIST",
+              "index": []
+            }
+          }
+        },
+        {
+          "name": "Tail Min %",
+          "type": "float",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "FLOAT"
+          }
+        },
+        {
+          "name": "Tail Max %",
+          "type": "float",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "FLOAT"
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "Config",
+          "type": "json",
+          "container": "scalar",
+          "value": "{\"yAxis\":[{\"title\":{\"text\":\"\"},\"opposite\":true},{\"title\":{\"text\":\"Histogram\"}}]}",
+          "info": {
+            "description": "The options for the chart, as a JSON object that overrides its defaults: its title, axes, legend, tooltip, series and their styles."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the chart. It is recommended to use the `Settings` > `Config` for styling when possible."
+          }
+        },
+        {
+          "name": "Bandwidth Factor",
+          "type": "float",
+          "container": "scalar",
+          "value": 1,
+          "info": {
+            "description": "The bandwidth factor for the kernel density estimation."
+          }
+        },
+        {
+          "name": "Tail Color",
+          "type": "str",
+          "container": "scalar",
+          "value": "#FF0000"
+        },
+        {
+          "name": "Number of Bins",
+          "type": "int",
+          "container": "scalar",
+          "value": 8,
+          "info": {
+            "description": "Number of bins in the histogram."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    },
+    {
+      "kind": "input",
+      "subType": "Single Select",
+      "icon": "tabler:list",
+      "inputs": [
+        {
+          "name": "Selections",
+          "type": "str",
+          "container": "array",
+          "fixtureValue": [],
+          "dataType": {
+            "series": {
+              "values": "STRING",
+              "container": "LIST",
+              "index": []
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "str",
+          "container": "scalar",
+          "defaultValue": null,
+          "dataType": {
+            "scalar": "STRING"
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "Allow Creation of New Selections",
+          "type": "bool",
+          "container": "scalar",
+          "value": true
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "info": {
+            "description": "The CSS overrides to apply to the Input Brick."
+          }
+        }
+      ]
+    },
+    {
+      "kind": "visualization",
+      "subType": "Stock Chart",
+      "icon": "tabler:chart-candle",
+      "inputs": [
+        {
+          "name": "",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Selected Range",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        },
+        {
+          "name": "Selected Timestamp",
+          "type": "datetime",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "DATETIME"
+          }
+        },
+        {
+          "name": "Selection at Timestamp",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "Config",
+          "type": "json",
+          "container": "scalar",
+          "value": "{}",
+          "info": {
+            "description": "The options for the chart, as a JSON object that overrides its defaults: its title, axes, legend, tooltip, series and their styles."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the chart. It is recommended to use the `Settings` > `Config` for styling when possible."
+          }
+        },
+        {
+          "name": "Specific Series",
+          "type": "select",
+          "container": "array",
+          "value": [
+            "0"
+          ],
+          "options": [
+            {
+              "value": "0",
+              "label": "0"
+            }
+          ],
+          "info": {
+            "description": "The series to display on the chart."
+          }
+        },
+        {
+          "name": "ID Column Regexp",
+          "type": "str",
+          "container": "scalar",
+          "value": "^(?<symbol>.*)\\.(?<field>.*)$",
+          "section": "ID Column Mapping",
+          "schema": {
+            "format": "regex"
+          },
+          "info": {
+            "description": "A regular expression that utilises name capturing to denote the time-series' id column structure.",
+            "citations": [
+              {
+                "sourceName": "MDN - Named capturing group",
+                "sourceUrl": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Regular_expressions/Named_capturing_group"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Open Field",
+          "type": "str",
+          "container": "scalar",
+          "value": "open",
+          "section": "ID Column Mapping",
+          "info": {
+            "description": "The name of the field that contains the open value. Accepts string literal or regex format."
+          }
+        },
+        {
+          "name": "High Field",
+          "type": "str",
+          "container": "scalar",
+          "value": "high",
+          "section": "ID Column Mapping",
+          "info": {
+            "description": "The name of the field that contains the high value. Accepts string literal or regex format."
+          }
+        },
+        {
+          "name": "Low Field",
+          "type": "str",
+          "container": "scalar",
+          "value": "low",
+          "section": "ID Column Mapping",
+          "info": {
+            "description": "The name of the field that contains the low value. Accepts string literal or regex format."
+          }
+        },
+        {
+          "name": "Close Field",
+          "type": "str",
+          "container": "scalar",
+          "value": "close",
+          "section": "ID Column Mapping",
+          "info": {
+            "description": "The name of the field that contains the close value. Accepts string literal or regex format."
+          }
+        },
+        {
+          "name": "Additional Lines",
+          "type": "select",
+          "container": "array",
+          "value": [],
+          "section": "ID Column Mapping",
+          "options": [],
+          "info": {
+            "description": "Additional fields to draw on the chart (besides open, high, low, close)."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Sunburst Chart",
+      "icon": "tabler:chart-donut-4",
+      "inputs": [
+        {
+          "name": "",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "Config",
+          "type": "json",
+          "container": "scalar",
+          "value": "{}",
+          "info": {
+            "description": "The options for the chart, as a JSON object that overrides its defaults: its title, axes, legend, tooltip, series and their styles."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the chart. It is recommended to use the `Settings` > `Config` for styling when possible."
+          }
+        },
+        {
+          "name": "Value Column Name",
+          "type": "str",
+          "container": "scalar",
+          "value": "value",
+          "info": {
+            "description": "The name/header of the value column."
+          }
+        },
+        {
+          "name": "Color Value Column Name",
+          "type": "str",
+          "container": "scalar",
+          "value": "color_value",
+          "info": {
+            "description": "The name/header of the color value column, if one exists."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Table",
+      "icon": "tabler:table",
+      "inputs": [
+        {
+          "name": "",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Selected Values",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        },
+        {
+          "name": "Selected Coordinates",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "Column Formats",
+          "type": "str",
+          "container": "scalarmap",
+          "value": [
+            [
+              "",
+              ""
+            ]
+          ],
+          "info": {
+            "description": "Key - Value mapping of column names to formats. Formats can be \"sparkline\" or \"sparkbar\" to display a serialized number array \"[1, 2, 3]\" as a graph, or a Numeral.js format string.",
+            "citations": [
+              {
+                "sourceName": "Numeral.js Format",
+                "sourceUrl": "http://numeraljs.com/#format"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Selection Mode",
+          "type": "select",
+          "container": "scalar",
+          "value": "single-row",
+          "options": [
+            {
+              "label": "Cell",
+              "value": "cell"
+            },
+            {
+              "label": "Range",
+              "value": "range"
+            },
+            {
+              "label": "Single Row",
+              "value": "single-row"
+            },
+            {
+              "label": "Multiple Rows",
+              "value": "multiple-rows"
+            },
+            {
+              "label": "Single Column",
+              "value": "single-col"
+            },
+            {
+              "label": "Multiple Columns",
+              "value": "multiple-cols"
+            }
+          ],
+          "info": {
+            "description": "Controls how users can select data in the table."
+          }
+        },
+        {
+          "name": "Hide Columns",
+          "type": "select",
+          "container": "array",
+          "value": [],
+          "options": [],
+          "info": {
+            "description": "Columns to hide from the table."
+          }
+        },
+        {
+          "name": "Heatmap Columns",
+          "type": "select",
+          "container": "array",
+          "value": [],
+          "options": [],
+          "info": {
+            "description": "List the columns to apply a heatmap to. Entries may be a column name or zero-based column index (heatmap uses that column's own values), or in the form TARGET:SOURCE (target and source may each be a name or index). Use * to select all non-index numeric columns. If a column appears more than once, the last entry wins."
+          }
+        },
+        {
+          "name": "Table-Wide Heatmap Scale",
+          "type": "bool",
+          "container": "scalar",
+          "value": false,
+          "info": {
+            "description": "When ON, all heatmap-enabled columns use one common min/max (global across the entire table). When OFF, each column is scaled independently."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the Viz Brick."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 2,
+        "w": 3
+      }
+    },
+    {
+      "kind": "input",
+      "subType": "Text Input",
+      "icon": "tabler:typography",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "str",
+          "container": "scalar",
+          "defaultValue": "",
+          "dataType": {
+            "scalar": "STRING"
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "info": {
+            "description": "The CSS overrides to apply to the Input Brick."
+          }
+        }
+      ]
+    },
+    {
+      "kind": "visualization",
+      "subType": "Text Output",
+      "icon": "tabler:typography",
+      "inputs": [
+        {
+          "name": "",
+          "type": "str",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "STRING"
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the Viz Brick."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 1,
+        "w": 1
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Timeseries Heatmap",
+      "icon": "tabler:chart-scatter",
+      "inputs": [
+        {
+          "name": "",
+          "type": "float",
+          "container": "series",
+          "dataType": {
+            "series": {
+              "values": "FLOAT",
+              "container": "SERIES",
+              "index": []
+            }
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "Config",
+          "type": "json",
+          "container": "scalar",
+          "value": "{}",
+          "info": {
+            "description": "The options for the chart, as a JSON object that overrides its defaults: its title, axes, legend, tooltip, series and their styles."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the chart. It is recommended to use the `Settings` > `Config` for styling when possible."
+          }
+        },
+        {
+          "name": "Id Regex",
+          "type": "str",
+          "container": "scalar",
+          "value": "^(?<symbol>[^.]*)(\\.(?<field>.*))?$",
+          "schema": {
+            "format": "regex"
+          },
+          "info": {
+            "description": "The regex to map the ids within the series into groups which can be used in other settings."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Tree",
+      "icon": "tabler:list-tree",
+      "inputs": [
+        {
+          "name": "",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Selection",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        },
+        {
+          "name": "Selected Column",
+          "type": "int",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "INT"
+          }
+        },
+        {
+          "name": "Selected Row",
+          "type": "int",
+          "container": "scalar",
+          "dataType": {
+            "scalar": "INT"
+          }
+        }
+      ],
+      "settings": [
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the Viz Brick."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 2,
+        "w": 3
+      }
+    },
+    {
+      "kind": "visualization",
+      "subType": "Tree Map",
+      "icon": "tabler:chart-treemap",
+      "inputs": [
+        {
+          "name": "",
+          "type": "unknown",
+          "container": "dataframe",
+          "dataType": {
+            "dataframe": {
+              "arrays": [],
+              "colsIndex": [],
+              "rowsIndex": []
+            }
+          }
+        }
+      ],
+      "outputs": [],
+      "settings": [
+        {
+          "name": "Config",
+          "type": "json",
+          "container": "scalar",
+          "value": "{}",
+          "info": {
+            "description": "The options for the chart, as a JSON object that overrides its defaults: its title, axes, legend, tooltip, series and their styles."
+          }
+        },
+        {
+          "name": "CSS",
+          "type": "css",
+          "container": "scalar",
+          "value": "",
+          "info": {
+            "description": "The CSS overrides to apply to the chart. It is recommended to use the `Settings` > `Config` for styling when possible."
+          }
+        },
+        {
+          "name": "Value Column Name",
+          "type": "str",
+          "container": "scalar",
+          "value": "value",
+          "info": {
+            "description": "The name/header of the value column."
+          }
+        },
+        {
+          "name": "Color Value Column Name",
+          "type": "str",
+          "container": "scalar",
+          "value": "color_value",
+          "info": {
+            "description": "The name/header of the color value column, if one exists."
+          }
+        }
+      ],
+      "layout": {
+        "col": 0,
+        "row": 0,
+        "h": 4,
+        "w": 4
+      }
+    }
+  ]
+}

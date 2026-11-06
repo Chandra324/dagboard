@@ -1,0 +1,61 @@
+{
+  "about": "dagger's TestFindCycle: two paths to one node, no cycle",
+  "method": "mq.dag.DagService/FindCycles",
+  "request": {
+    "nodes": {
+      "0": {},
+      "1": {},
+      "2": {},
+      "3": {}
+    },
+    "arcs": [
+      {
+        "source": {
+          "nodeId": 0,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 1,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 2,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 2,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 3,
+          "slotKey": ""
+        }
+      },
+      {
+        "source": {
+          "nodeId": 1,
+          "slotKey": ""
+        },
+        "target": {
+          "nodeId": 3,
+          "slotKey": ""
+        }
+      }
+    ]
+  },
+  "answers": [
+    {
+      "response": {
+        "items": []
+      }
+    }
+  ]
+}

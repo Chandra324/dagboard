@@ -1,0 +1,11 @@
+{
+  "function_code": {
+    "functionId": "_private/myfunc",
+    "code": { "source": "59.req.echo-float.py" },
+    "runtime_env_id": {
+      "org": "test",
+      "bucket": "shared",
+      "name": "examples"
+    }
+  }
+}

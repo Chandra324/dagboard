@@ -1,0 +1,446 @@
+{
+  "bucket": {
+    "name": "mq",
+    "object_type": "mq.dagboard.Dagboard",
+    "org": "test"
+  },
+  "objectId": "StockChart Example",
+  "search_metadata": {
+    "single_value": {
+      "description": "",
+      "icon": "tabler:layout-dashboard"
+    },
+    "multi_value": {
+      "tags": {
+        "items": ["example"]
+      }
+    }
+  },
+  "object": {
+    "@type": "mq.dagboard.Dagboard",
+    "dag": {
+      "nodes": {
+        "2": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Range",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Timestamp",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              },
+              {
+                "name": "Selection at Timestamp",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "4": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "FLOAT",
+                      "container": "SERIES"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Selected Values",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "rowsIndex": [],
+                      "colsIndex": [],
+                      "arrays": []
+                    }
+                  }
+                }
+              },
+              {
+                "name": "Selected Coordinates",
+                "spec": {
+                  "dataType": {
+                    "dataframe": {
+                      "rowsIndex": [],
+                      "colsIndex": [],
+                      "arrays": []
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "5": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "STRING"
+                  },
+                  "defaultValue": null,
+                  "fixture": {
+                    "scalar": {
+                      "string": "A Stock Chart takes in Timeseries data where the fields index/column contains the values \"open\", \"high\", \"low\", and \"close\"."
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": []
+          }
+        },
+        "6": {
+          "function": {
+            "inputs": [
+              {
+                "name": "id",
+                "spec": {
+                  "dataType": {
+                    "scalar": "STRING"
+                  },
+                  "defaultValue": null,
+                  "fixture": {
+                    "scalar": {
+                      "string": "ETH-USD"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "start_date",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  },
+                  "defaultValue": null,
+                  "fixture": {
+                    "scalar": {
+                      "timestamp": "2023-01-01T05:00:00Z"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "end_date",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  },
+                  "defaultValue": null,
+                  "fixture": {
+                    "scalar": {
+                      "timestamp": "2024-01-01T05:00:00Z"
+                    }
+                  }
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "UNKNOWN",
+                      "container": "SERIES"
+                    }
+                  }
+                }
+              }
+            ],
+            "functionId": "test.shared/examples/feeds.coinbase.hloc_ts",
+            "timeoutMilliseconds": 0,
+            "refreshMilliseconds": 0
+          }
+        }
+      },
+      "arcs": [
+        {
+          "source": {
+            "nodeId": 6,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 2,
+            "slotKey": ""
+          }
+        },
+        {
+          "source": {
+            "nodeId": 6,
+            "slotKey": ""
+          },
+          "target": {
+            "nodeId": 4,
+            "slotKey": ""
+          }
+        }
+      ],
+      "outputSlotAliases": {}
+    },
+    "inputPanel": {
+      "inputWidgets": [],
+      "mergeInputsWithParent": false
+    },
+    "tabs": [
+      {
+        "name": "Tab 1",
+        "description": "",
+        "inputPanel": {
+          "inputWidgets": [],
+          "mergeInputsWithParent": false
+        },
+        "outputPanels": [
+          {
+            "title": "",
+            "description": "",
+            "collapsible": false,
+            "inputPanel": {
+              "inputWidgets": [],
+              "mergeInputsWithParent": false
+            },
+            "visualizationWidgets": [
+              {
+                "widget": {
+                  "id": 2,
+                  "widgetSubtype": "Stock Chart",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "Additional Lines": [],
+                    "CSS": "",
+                    "Close Field": "close",
+                    "Config": "{}",
+                    "High Field": "high",
+                    "ID Column Regexp": "^(?<symbol>.*)\\.(?<field>.*)$",
+                    "Low Field": "low",
+                    "Open Field": "open",
+                    "Specific Series": ["0"]
+                  },
+                  "customCss": "",
+                  "label": ""
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 0,
+                    "width": 4,
+                    "height": 4,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 1,
+                    "column": 2,
+                    "width": 6,
+                    "height": 5,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 4,
+                  "widgetSubtype": "Series Table",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": "",
+                    "Column Formats": "{\"timestamps\":\"YYYY-MM-DD\"}",
+                    "Hide Columns": [],
+                    "Highlight Selected Cell": true
+                  },
+                  "customCss": "",
+                  "label": ""
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 3,
+                    "height": 2,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 4,
+                    "column": 0,
+                    "width": 3,
+                    "height": 2,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 0,
+                    "column": 4,
+                    "width": 3,
+                    "height": 2,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 4,
+                    "width": 3,
+                    "height": 2,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 1,
+                    "column": 8,
+                    "width": 6,
+                    "height": 5,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "id": 5,
+                  "widgetSubtype": "Text Output",
+                  "templateId": "",
+                  "jsonSettings": {
+                    "CSS": ""
+                  },
+                  "customCss": "",
+                  "label": ""
+                },
+                "inputPanel": null,
+                "layoutByLayoutmode": {
+                  "1": {
+                    "row": 6,
+                    "column": 0,
+                    "width": 1,
+                    "height": 1,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "2": {
+                    "row": 0,
+                    "column": 4,
+                    "width": 1,
+                    "height": 1,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "3": {
+                    "row": 0,
+                    "column": 7,
+                    "width": 1,
+                    "height": 1,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "4": {
+                    "row": 0,
+                    "column": 7,
+                    "width": 1,
+                    "height": 1,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  },
+                  "5": {
+                    "row": 0,
+                    "column": 2,
+                    "width": 12,
+                    "height": 1,
+                    "minimumWidth": 0,
+                    "minimumHeight": 0
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "layoutModes": null,
+      "customCss": "",
+      "refreshOnInputChange": true,
+      "automaticRefreshTimeout": 0
+    },
+    "defaultValues": {}
+  },
+  "tags": []
+}

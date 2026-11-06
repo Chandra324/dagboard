@@ -1,0 +1,53 @@
+{
+  "results": [
+    {
+      "id": 1,
+      "inputs": null,
+      "results": {
+        "items": [{ "name": "", "value": { "scalar": { "float": 997 } } }]
+      },
+      "version": "",
+      "computationUuid": "",
+      "logs": []
+    },
+    {
+      "id": 2,
+      "inputs": {
+        "items": [{ "name": "value", "value": { "scalar": { "float": 997 } } }]
+      },
+      "results": {
+        "items": [{ "name": "", "value": { "scalar": { "float": 12961 } } }]
+      },
+      "version": "",
+      "computationUuid": "",
+      "logs": []
+    },
+    {
+      "id": 3,
+      "inputs": {
+        "items": [{ "name": "x", "value": { "scalar": { "float": 12961 } } }]
+      },
+      "results": {
+        "items": [
+          { "name": "", "value": { "scalar": { "float": 113.84638773364749 } } }
+        ]
+      },
+      "version": "",
+      "computationUuid": "",
+      "logs": []
+    },
+    {
+      "id": 4,
+      "inputs": {
+        "items": [
+          { "name": "", "value": { "scalar": { "float": 113.84638773364749 } } }
+        ]
+      },
+      "results": { "items": [] },
+      "version": "",
+      "computationUuid": "",
+      "logs": []
+    }
+  ],
+  "computationUuid": "9fcffee6-c936-4d6f-a858-d7840464bd62"
+}

@@ -1,0 +1,38 @@
+/* The sign-in page's few words, in the system's scheme */
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+main {
+  max-width: 28rem;
+  margin: 20vh auto 0;
+  padding: 0 1rem;
+  text-align: center;
+}
+/* OAuth's consent: the ways to sign in, then the client's request */
+main button,
+main input {
+  font: inherit;
+  margin: 0.25rem 0;
+  padding: 0.5rem 0.75rem;
+}
+main > button,
+main form > * {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+main form {
+  margin-top: 1rem;
+}
+main ul {
+  text-align: left;
+}
+main button.link {
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}

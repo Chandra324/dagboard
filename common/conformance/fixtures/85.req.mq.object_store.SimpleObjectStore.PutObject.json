@@ -1,0 +1,463 @@
+{
+  "bucket": {
+    "name": "_private",
+    "objectType": "mq.dagboard.Dagboard",
+    "org": "_root"
+  },
+  "objectId": "All Widget Dashboard",
+  "searchMetadata": {
+    "singleValue": {
+      "description": "",
+      "icon": "tabler:layout-dashboard"
+    },
+    "multiValue": {
+      "tags": {
+        "items": []
+      }
+    }
+  },
+  "object": {
+    "@type": "mq.dagboard.Dagboard",
+    "dag": {
+      "nodes": {
+        "1": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "BOOL"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "2": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "3": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "from_date",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  }
+                }
+              },
+              {
+                "name": "to_date",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "4": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "DATETIME"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "5": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "FLOAT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "6": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "INT"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "7": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "Selections",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "STRING",
+                      "container": "LIST"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "STRING",
+                      "container": "LIST"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "8": {
+          "widget": {
+            "inputs": [
+              {
+                "name": "Selections",
+                "spec": {
+                  "dataType": {
+                    "series": {
+                      "index": [],
+                      "values": "STRING",
+                      "container": "LIST"
+                    }
+                  },
+                  "defaultValue": null,
+                  "fixture": null
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "STRING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "9": {
+          "widget": {
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "",
+                "spec": {
+                  "dataType": {
+                    "scalar": "STRING"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "arcs": [],
+      "outputSlotAliases": {}
+    },
+    "inputPanel": {
+      "inputWidgets": [
+        {
+          "widget": {
+            "id": 1,
+            "widgetSubtype": "Boolean Input",
+            "templateId": "",
+            "jsonSettings": {},
+            "customCss": "",
+            "label": "Boolean"
+          }
+        },
+        {
+          "widget": {
+            "id": 2,
+            "widgetSubtype": "Date Picker",
+            "templateId": "",
+            "jsonSettings": {
+              "Use Current Date": false
+            },
+            "customCss": "",
+            "label": "Date"
+          }
+        },
+        {
+          "widget": {
+            "id": 3,
+            "widgetSubtype": "Date Range",
+            "templateId": "",
+            "jsonSettings": {},
+            "customCss": "",
+            "label": "Date Range"
+          }
+        },
+        {
+          "widget": {
+            "id": 4,
+            "widgetSubtype": "DateTime Picker",
+            "templateId": "",
+            "jsonSettings": {},
+            "customCss": "",
+            "label": "Datetime"
+          }
+        },
+        {
+          "widget": {
+            "id": 5,
+            "widgetSubtype": "Float Input",
+            "templateId": "",
+            "jsonSettings": {},
+            "customCss": "",
+            "label": "Float"
+          }
+        },
+        {
+          "widget": {
+            "id": 6,
+            "widgetSubtype": "Int Input",
+            "templateId": "",
+            "jsonSettings": {
+              "CSS": ""
+            },
+            "customCss": "",
+            "label": "Int"
+          }
+        },
+        {
+          "widget": {
+            "id": 7,
+            "widgetSubtype": "Multi Select",
+            "templateId": "",
+            "jsonSettings": {
+              "Allow Creation of New Selections": true,
+              "Allow Non-Unique Selections": false
+            },
+            "customCss": "",
+            "label": "MultiSelect"
+          }
+        },
+        {
+          "widget": {
+            "id": 8,
+            "widgetSubtype": "Single Select",
+            "templateId": "",
+            "jsonSettings": {
+              "Allow Creation of New Selections": true
+            },
+            "customCss": "",
+            "label": "SingleSelect"
+          }
+        },
+        {
+          "widget": {
+            "id": 9,
+            "widgetSubtype": "Text Input",
+            "templateId": "",
+            "jsonSettings": {},
+            "customCss": "",
+            "label": "Text"
+          }
+        }
+      ],
+      "mergeInputsWithParent": false
+    },
+    "tabs": [
+      {
+        "name": "Tab 1",
+        "description": "",
+        "inputPanel": {
+          "inputWidgets": [],
+          "mergeInputsWithParent": false
+        },
+        "outputPanels": [
+          {
+            "title": "",
+            "description": "",
+            "collapsible": false,
+            "inputPanel": {
+              "inputWidgets": [],
+              "mergeInputsWithParent": false
+            },
+            "visualizationWidgets": []
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "layoutModes": null,
+      "customCss": "",
+      "refreshOnInputChange": true,
+      "automaticRefreshTimeout": 0
+    },
+    "defaultValues": {
+      "1": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "scalar": {
+                "bool": false
+              }
+            }
+          }
+        ]
+      },
+      "2": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "scalar": {
+                "timestamp": "2024-10-17T14:07:27.076Z"
+              }
+            }
+          }
+        ]
+      },
+      "3": {
+        "items": [
+          {
+            "name": "from_date",
+            "value": {
+              "scalar": {
+                "timestamp": "2024-10-17T14:07:32.725Z"
+              }
+            }
+          },
+          {
+            "name": "to_date",
+            "value": {
+              "scalar": {
+                "timestamp": "2024-10-17T14:07:32.725Z"
+              }
+            }
+          }
+        ]
+      },
+      "4": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "scalar": {
+                "timestamp": "2024-10-17T14:07:42.060Z"
+              }
+            }
+          }
+        ]
+      },
+      "5": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "none": {}
+            }
+          }
+        ]
+      },
+      "6": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "scalar": {
+                "int": "0"
+              }
+            }
+          }
+        ]
+      },
+      "7": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "series": {
+                "index": {
+                  "dimensions": []
+                },
+                "values": {
+                  "strings": {
+                    "items": []
+                  },
+                  "masked": {}
+                },
+                "sparse": []
+              }
+            }
+          }
+        ]
+      },
+      "8": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "scalar": {
+                "string": ""
+              }
+            }
+          }
+        ]
+      },
+      "9": {
+        "items": [
+          {
+            "name": "",
+            "value": {
+              "scalar": {
+                "string": ""
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "tags": []
+}

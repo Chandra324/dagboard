@@ -1,0 +1,53 @@
+{
+  "results": [
+    {
+      "id": 1,
+      "inputs": null,
+      "results": {
+        "items": [{ "name": "", "value": { "scalar": { "float": 4 } } }]
+      },
+      "version": "",
+      "computationUuid": "",
+      "logs": []
+    },
+    {
+      "id": 2,
+      "inputs": {
+        "items": [{ "name": "value", "value": { "scalar": { "float": 4 } } }]
+      },
+      "results": {
+        "items": [{ "name": "", "value": { "scalar": { "float": 52 } } }]
+      },
+      "version": "",
+      "computationUuid": "",
+      "logs": []
+    },
+    {
+      "id": 3,
+      "inputs": {
+        "items": [{ "name": "x", "value": { "scalar": { "float": 52 } } }]
+      },
+      "results": {
+        "items": [
+          { "name": "", "value": { "scalar": { "float": 7.211102550927978 } } }
+        ]
+      },
+      "version": "",
+      "computationUuid": "",
+      "logs": []
+    },
+    {
+      "id": 4,
+      "inputs": {
+        "items": [
+          { "name": "", "value": { "scalar": { "float": 7.211102550927978 } } }
+        ]
+      },
+      "results": { "items": [] },
+      "version": "",
+      "computationUuid": "",
+      "logs": []
+    }
+  ],
+  "computationUuid": "d498f6c3-6daf-4155-b784-d0e03a25b309"
+}

@@ -1,0 +1,115 @@
+[
+  {
+    "name": "floats",
+    "about": "SERIES gives a pandas.Series for Python. With no index on the wire but a size, the index is a range. 0.1 goes as doubles, as in arrays, and NaN is a value.",
+    "dataType": {"series": {"container": "SERIES"}},
+    "wire": {"series": {"index": {"dimensions": [{"size": 3}]}, "values": {"doubles": {"items": [0.1, "NaN", 2.5]}}}},
+    "native": {"kind": "series", "index": [{"range": 3}], "dtype": "float", "values": [0.1, "NaN", 2.5]}
+  },
+  {
+    "name": "none-in-ints",
+    "about": "A missing int travels in the null mask, and a pandas.Series holds it as pandas.NA, in the nullable Int64 dtype.",
+    "dataType": {"series": {"container": "SERIES"}},
+    "wire": {"series": {"index": {"dimensions": [{"size": 2}]}, "values": {"ints": {"items": ["1", "0"]}, "masked": {"1": "NULL"}}}},
+    "native": {"kind": "series", "index": [{"range": 2}], "dtype": "int", "values": ["1", null]}
+  },
+  {
+    "name": "nat",
+    "about": "A NaT among timestamps travels in the null mask, with the epoch in its slot, and comes back as NaT.",
+    "dataType": {"series": {"container": "SERIES"}},
+    "wire": {"series": {"index": {"dimensions": [{"size": 2}]}, "values": {"timestamps": {"items": ["2024-01-02T00:00:00Z", "1970-01-01T00:00:00Z"]}, "masked": {"1": "NULL"}}}},
+    "native": {"kind": "series", "index": [{"range": 2}], "dtype": "timestamp", "values": ["2024-01-02T00:00:00Z", null]}
+  },
+  {
+    "name": "none-in-index",
+    "about": "Index levels have null masks too, so a missing label travels as one.",
+    "dataType": {"series": {"container": "SERIES"}},
+    "wire": {"series": {"index": {"dimensions": [{"name": "k", "values": {"strings": {"items": ["a", ""]}, "masked": {"1": "NULL"}}, "size": 2}]}, "values": {"floats": {"items": [1.5, 2.5]}}}},
+    "native": {"kind": "series", "index": [{"name": "k", "dtype": "string", "values": ["a", null]}], "dtype": "float", "values": [1.5, 2.5]}
+  },
+  {
+    "name": "strings",
+    "about": "Strings, which pandas holds as objects.",
+    "dataType": {"series": {"container": "SERIES"}},
+    "wire": {"series": {"index": {"dimensions": [{"size": 2}]}, "values": {"strings": {"items": ["a", "b"]}}}},
+    "native": {"kind": "series", "index": [{"range": 2}], "dtype": "string", "values": ["a", "b"]}
+  },
+  {
+    "name": "named-index",
+    "about": "An index of strings, with a name.",
+    "dataType": {"series": {"container": "SERIES"}},
+    "wire": {"series": {"index": {"dimensions": [{"name": "k", "values": {"strings": {"items": ["a", "b"]}}, "size": 2}]}, "values": {"ints": {"items": ["1", "-9223372036854775808"]}}}},
+    "native": {"kind": "series", "index": [{"name": "k", "dtype": "string", "values": ["a", "b"]}], "dtype": "int", "values": ["1", "-9223372036854775808"]}
+  },
+  {
+    "name": "repeated-index",
+    "about": "An index can repeat a label, as pd.concat of two results gives, so a single level sends every label, unlike a MultiIndex's levels.",
+    "dataType": {"series": {"container": "SERIES"}},
+    "wire": {"series": {"index": {"dimensions": [{"values": {"strings": {"items": ["a", "a", "b"]}}, "size": 3}]}, "values": {"floats": {"items": [1.5, 2.5, 3.5]}}}},
+    "native": {"kind": "series", "index": [{"dtype": "string", "values": ["a", "a", "b"]}], "dtype": "float", "values": [1.5, 2.5, 3.5]}
+  },
+  {
+    "name": "typed",
+    "about": "A series declared with float values and a string index.",
+    "dataType": {"series": {"index": ["STRING"], "values": "FLOAT"}},
+    "wire": {"series": {"index": {"dimensions": [{"name": "k", "values": {"strings": {"items": ["a", "b"]}}, "size": 2}]}, "values": {"floats": {"items": [1.5, 2.5]}}}},
+    "native": {"kind": "series", "index": [{"name": "k", "dtype": "string", "values": ["a", "b"]}], "dtype": "float", "values": [1.5, 2.5]}
+  },
+  {
+    "name": "multiindex",
+    "about": "A MultiIndex travels as the product of its levels' values, as in mq-init fixture 44. A description lists each level's value for every row.",
+    "dataType": {"series": {"container": "SERIES"}},
+    "wire": {"series": {"index": {"dimensions": [{"name": "id", "values": {"strings": {"items": ["a", "b"]}}, "size": 2}, {"name": "field", "values": {"strings": {"items": ["high", "low"]}}, "size": 2}]}, "values": {"floats": {"items": [4, 3, 2, 1]}}}},
+    "native": {"kind": "series", "index": [{"name": "id", "dtype": "string", "values": ["a", "a", "b", "b"]}, {"name": "field", "dtype": "string", "values": ["high", "low", "high", "low"]}], "dtype": "float", "values": [4, 3, 2, 1]}
+  },
+  {
+    "name": "multiindex-sparse",
+    "about": "Series.sparse isn't implemented by any reader, so a MultiIndex that isn't the full product of its levels is filled out with NaN.",
+    "only": "encode",
+    "dataType": {"series": {"container": "SERIES"}},
+    "wire": {"series": {"index": {"dimensions": [{"name": "id", "values": {"strings": {"items": ["a", "b"]}}, "size": 2}, {"name": "f", "values": {"strings": {"items": ["x", "y"]}}, "size": 2}]}, "values": {"floats": {"items": [1.5, "NaN", "NaN", 2.5]}}}},
+    "native": {"kind": "series", "index": [{"name": "id", "dtype": "string", "values": ["a", "b"]}, {"name": "f", "dtype": "string", "values": ["x", "y"]}], "dtype": "float", "values": [1.5, 2.5]}
+  },
+  {
+    "name": "timestamp-values",
+    "about": "Timestamp values, which pandas holds as datetime64 in UTC.",
+    "dataType": {"series": {"container": "SERIES"}},
+    "wire": {"series": {"index": {"dimensions": [{"size": 2}]}, "values": {"timestamps": {"items": ["2024-01-02T00:00:00Z", "2024-01-03T00:00:00Z"]}}}},
+    "native": {"kind": "series", "index": [{"range": 2}], "dtype": "timestamp", "values": ["2024-01-02T00:00:00Z", "2024-01-03T00:00:00Z"]}
+  },
+  {
+    "name": "timestamp-index",
+    "about": "An index of timestamps, which pandas holds as a DatetimeIndex in UTC, so bricks can use its datetime methods.",
+    "dataType": {"series": {"container": "SERIES"}},
+    "wire": {"series": {"index": {"dimensions": [{"name": "t", "values": {"timestamps": {"items": ["2024-01-02T00:00:00Z", "2024-01-03T00:00:00Z"]}}, "size": 2}]}, "values": {"floats": {"items": [1.5, 2.5]}}}},
+    "native": {"kind": "series", "index": [{"name": "t", "dtype": "timestamp", "values": ["2024-01-02T00:00:00Z", "2024-01-03T00:00:00Z"]}], "dtype": "float", "values": [1.5, 2.5]}
+  },
+  {
+    "name": "timestamp-index-typed",
+    "about": "The same, declared with a timestamp index.",
+    "dataType": {"series": {"index": ["TIMESTAMP"], "values": "FLOAT"}},
+    "wire": {"series": {"index": {"dimensions": [{"name": "t", "values": {"timestamps": {"items": ["2024-01-02T00:00:00Z", "2024-01-03T00:00:00Z"]}}, "size": 2}]}, "values": {"floats": {"items": [1.5, 2.5]}}}},
+    "native": {"kind": "series", "index": [{"name": "t", "dtype": "timestamp", "values": ["2024-01-02T00:00:00Z", "2024-01-03T00:00:00Z"]}], "dtype": "float", "values": [1.5, 2.5]}
+  },
+  {
+    "name": "timeseries",
+    "about": "TIMESERIES is a series whose index levels are a timestamp and two strings, such as symbol and field.",
+    "dataType": {"series": {"index": ["TIMESTAMP", "STRING", "STRING"], "values": "FLOAT", "container": "TIMESERIES"}},
+    "wire": {"series": {"index": {"dimensions": [{"values": {"timestamps": {"items": ["2024-01-02T00:00:00Z"]}}, "size": 1}, {"values": {"strings": {"items": ["AAPL", "MSFT"]}}, "size": 2}, {"values": {"strings": {"items": ["close"]}}, "size": 1}]}, "values": {"floats": {"items": [1.5, 2.5]}}}},
+    "native": {"kind": "series", "index": [{"dtype": "timestamp", "values": ["2024-01-02T00:00:00Z", "2024-01-02T00:00:00Z"]}, {"dtype": "string", "values": ["AAPL", "MSFT"]}, {"dtype": "string", "values": ["close", "close"]}], "dtype": "float", "values": [1.5, 2.5]}
+  },
+  {
+    "name": "empty",
+    "about": "An empty series has an empty range index and no element type.",
+    "dataType": {"series": {"container": "SERIES"}},
+    "wire": {"series": {"index": {"dimensions": [{}]}}},
+    "native": {"kind": "series", "index": [{"range": 0}], "dtype": "object", "values": []}
+  },
+  {
+    "name": "empty-timestamp-index",
+    "about": "An empty series indexed by times, as a filter that leaves no rows gives, keeps its index of timestamps: an empty DatetimeIndex in UTC for Python.",
+    "dataType": {"series": {"container": "SERIES"}},
+    "wire": {"series": {"index": {"dimensions": [{"name": "t", "values": {"timestamps": {}}}]}, "values": {"floats": {}}}},
+    "native": {"kind": "series", "index": [{"name": "t", "dtype": "timestamp", "values": []}], "dtype": "float", "values": []}
+  }
+]

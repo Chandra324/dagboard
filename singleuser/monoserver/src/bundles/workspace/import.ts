@@ -1,0 +1,323 @@
+// The workspace's bundles (workspace.ts): previewing and importing a bundle.
+
+import { toJson } from '@bufbuild/protobuf';
+import {
+  originName, type BundleConflicts, type BundleIds, type BundleImport, type BundleOrigin, type BundlePreview, type UntrustedBundle,
+  type UntrustedFile,
+} from '@microquant/contracts/bundles';
+import type { PinnedCommit } from '@microquant/contracts/repo-layout';
+import { Code, RpcError } from '@microquant/contracts/rpc';
+import { isStoredLibraryBrick } from '@microquant/contracts/sources';
+import { DagResultsSchema, type DagResultsJson } from '@microquant/contracts/shared/dag';
+import { DagboardSchema, type DagboardJson } from '@microquant/contracts/shared/dagboard';
+import { RuntimeDescriptorSchema } from '@microquant/contracts/shared/runtime';
+import { AppearanceSchema, UserSettingsSchema } from '@microquant/contracts/shared/settings';
+import { messageOf } from '../../errors.ts';
+import { toGatewayJson } from '../../protojson.ts';
+import type { DataFile, ObjectKey, SaveRequest } from '../../store/object-store.ts';
+import { GitObjects } from '../../sources/git-objects.ts';
+import { pinnedKey, pinObject, readPinOf } from '../../sources/pinned.ts';
+import { DAGBOARD, previewKey, SNAPSHOT } from '../../store/service.ts';
+import { widgetKey, widgetObject } from '../../widgets/installed.ts';
+import { compare, unzip } from '../files.ts';
+import { APPEARANCE, bricksOf, EDITION, FORMAT_VERSION, peekBundleFiles, settingsOf, USER_SETTINGS, type BundleHeader } from '../format.ts';
+import {
+  brickPath, decode, dgbPath, fromTopFolder, isRepo, peekRepo, PINNED_PACK, PYPROJECT, readPyproject, repoBrickIds, REPO_FORMAT, WORKSPACE_LIBRARY,
+  workspaceBrickName,
+} from '../repo.ts';
+import { builtWithWrite, libraryVersion } from '../library-note.ts';
+import { readOrigin, readStoredSources, sourcesWrite, type Sources } from '../sources.ts';
+import {
+  any, BundlesContext, carried, dgbText, ids, type ImportOptions, libraryStyle, pick, pinOf, type ReadBundle, settingKey, sourceHashes, widgetsOf,
+  widgetTexts, withBrowserStyles, withLibrary, withRuntime, workspaceBricks,
+} from './context.ts';
+
+/** Preview and import, for WorkspaceBundles. */
+export class WorkspaceImport {
+  private readonly ctx: BundlesContext;
+
+  constructor(ctx: BundlesContext) {
+    this.ctx = ctx;
+  }
+
+  async preview(bytes: Uint8Array): Promise<BundlePreview> {
+    const files = fromTopFolder(unzip(bytes));
+    const { backup = false, ...header }: BundleHeader & { backup?: boolean } = isRepo(files) ? peekRepo(files) : peekBundleFiles(files);
+    const unreadable = {
+      ...header, readable: false, backup: false, runtimes: [], dagboards: [], functions: [], data: [], settings: [], missingRuntimes: [], missingBricks: [],
+    };
+    if (header.formatVersion > (isRepo(files) ? REPO_FORMAT : FORMAT_VERSION)) {
+      return unreadable;
+    }
+    let bundle: ReadBundle;
+    try {
+      bundle = await this.ctx.read(files);
+    } catch (err) {
+      // A repo's dagboard file in a newer format than dgb/1
+      if (err instanceof RpcError && err.code === Code.FAILED_PRECONDITION) {
+        return unreadable;
+      }
+      throw err;
+    }
+    const existing = await this.ctx.existing();
+    return {
+      formatVersion: bundle.formatVersion,
+      readable: true,
+      edition: bundle.edition,
+      build: bundle.build,
+      backup: backup && bundle.edition === EDITION,
+      runtimes: bundle.runtimes.map((runtime) => toJson(RuntimeDescriptorSchema, runtime)),
+      dagboards: bundle.dagboards.map(({ id, searchMetadata, snapshot }) => ({
+        id, searchMetadata, snapshot: snapshot !== undefined, exists: existing.dagboards.has(id),
+      })),
+      functions: bundle.functions.map(({ id }) => ({ id, exists: existing.functions.has(id) })),
+      data: bundle.data.map(({ path }) => ({ path, exists: existing.data.has(path) })),
+      settings: settingsOf(bundle.settings).map(({ type, id }) => ({ type, id, exists: existing.settings.has(settingKey(type, id)) })),
+      ...(bundle.widgets.length > 0 && { widgets: await this.ctx.bundleWidgets(bundle, existing) }),
+      ...(await this.ctx.missing(bundle, existing)),
+    };
+  }
+
+  async import(bytes: Uint8Array, conflicts: BundleConflicts, { untrusted = false, source }: ImportOptions = {}): Promise<BundleImport> {
+    if (conflicts !== 'replace' && conflicts !== 'skip') {
+      throw new RpcError(Code.INVALID_ARGUMENT, 'conflicts must be "replace" or "skip"');
+    }
+    if (source !== undefined && (typeof source === 'string' ? source === '' : !readOrigin(source))) {
+      throw new RpcError(Code.INVALID_ARGUMENT, 'source must be the name of the file the bundle came from, or the origin of a source');
+    }
+    const bundle = await this.ctx.read(fromTopFolder(unzip(bytes)));
+    // The git libraries' commits it carries, checked again against their objects, and kept once
+    // the user trusts them, which runs their code
+    const pins = carried(bundle);
+    const objects = new GitObjects(this.ctx.store, { now: this.ctx.now });
+    const pinned = pins.length === 0 ? new Map() : await objects.unpack(bundle.pack!, pins, PINNED_PACK, { keep: !untrusted });
+    const existing = await this.ctx.existing();
+    const imported = ids();
+    const skipped = ids();
+    const save: SaveRequest[] = [];
+    const deletes: ObjectKey[] = [];
+    const data: DataFile[] = [];
+    const library = libraryVersion(bundle.runtimes);
+    // Whether the import writes an id: a new one always, and one that exists unless skipping.
+    // When skipping, a new id must still be new as the import writes it: if another tab has
+    // saved it meanwhile, nothing is written. A setting is found in `existing` by its key, and
+    // listed in the answer by its type.
+    const write = (id: string, kind: keyof BundleIds, key = id): { disallowOverwrite: boolean } | undefined => {
+      if (existing[kind].has(key) && conflicts === 'skip') {
+        (skipped[kind] ??= []).push(id);
+        return undefined;
+      }
+      (imported[kind] ??= []).push(id);
+      return { disallowOverwrite: conflicts === 'skip' };
+    };
+    for (const { id, dagboard, searchMetadata, snapshot } of bundle.dagboards) {
+      const how = write(id, 'dagboards');
+      if (how !== undefined) {
+        save.push({ type: DAGBOARD, id, object: any(DagboardSchema, DAGBOARD, dagboard), searchMetadata, ...how });
+        if (snapshot === undefined) {
+          deletes.push({ type: SNAPSHOT, id });
+        } else {
+          save.push({ type: SNAPSHOT, id, object: any(DagResultsSchema, SNAPSHOT, snapshot) });
+        }
+        // The picture of the dagboard it replaces
+        deletes.push(previewKey(id));
+        // The library it was built with
+        const built = builtWithWrite(id, library);
+        save.push(...built.save);
+        deletes.push(...built.delete);
+      }
+    }
+    for (const { id, info } of bundle.functions) {
+      const how = write(id, 'functions');
+      if (how !== undefined) {
+        // Untrusted, the brick is checked as a save would check it, with the runtime its metadata will have
+        const read = untrusted ? withRuntime(info, this.ctx.pythonRuntime()) : info.metadata === undefined ? await this.ctx.withMetadata(id, info, bundle.library) : info;
+        save.push(this.ctx.registry.temporarySave(id, read, how.disallowOverwrite));
+      }
+    }
+    for (const file of bundle.data) {
+      if (write(file.path, 'data') !== undefined) {
+        data.push(file);
+      }
+    }
+    const { user, appearance } = bundle.settings;
+    if (appearance !== undefined) {
+      const how = write(APPEARANCE, 'settings', settingKey(APPEARANCE, appearance.id));
+      if (how !== undefined) {
+        save.push({ type: APPEARANCE, id: appearance.id, object: any(AppearanceSchema, APPEARANCE, appearance.appearance), ...how });
+      }
+    }
+    if (user !== undefined) {
+      const key = settingKey(USER_SETTINGS, user.id);
+      const how = write(USER_SETTINGS, 'settings', key);
+      if (how !== undefined) {
+        const own = existing.settings.has(key) ? await this.ctx.stored(UserSettingsSchema, USER_SETTINGS, user.id) : undefined;
+        const userSettings = withLibrary(withBrowserStyles(user.userSettings, own), bundle.library ?? libraryStyle(own));
+        save.push({ type: USER_SETTINGS, id: user.id, object: any(UserSettingsSchema, USER_SETTINGS, userSettings), ...how });
+      }
+    }
+    const widgets = bundle.widgets.length > 0 ? await this.ctx.bundleWidgets(bundle, existing, conflicts) : [];
+    if (widgets.length > 0) {
+      imported.widgets = [];
+      skipped.widgets = [];
+    }
+    for (const { name, refused } of widgets) {
+      if (refused !== undefined) {
+        skipped.widgets!.push(name);
+        continue;
+      }
+      const how = write(name, 'widgets');
+      if (how !== undefined) {
+        const { pin, size, file, path, ref, own } = bundle.widgets.find((widget) => widget.pin.name === name)!;
+        // Where it came from: its folder in the repo, or the file an earlier export kept, or
+        // the name of the source it was read from, and its reference at its source, which
+        // the lock keeps, without the provenance only a check on this device gives
+        const from = source === undefined ? path : typeof source === 'string' ? source : originName(source);
+        // The workspace's own widget only from its own backup or a sample: one from a source is
+        // someone else's, whatever its scope says
+        const record = {
+          ...pin, size, source: from, installed: this.ctx.now().toISOString(), ...(ref !== undefined && { ref }), ...(own === true && source === undefined && { own }),
+        };
+        save.push({ ...widgetKey(name), object: widgetObject({ record, file }), ...how });
+      }
+    }
+    const missing = await this.ctx.missing(bundle, existing);
+    if (untrusted) {
+      return { imported, skipped, ...missing, untrusted: { ...this.untrustedBundle(bundle, pinned), ...(widgets.length > 0 && { widgets }) } };
+    }
+    // The user trusted the commits it carries with it, as a review showed them, or it's the workspace's own
+    const now = this.ctx.now().toISOString();
+    for (const { repo, commit, tag, local } of pins) {
+      const kept = await readPinOf(this.ctx.store, repo, commit);
+      if (kept?.trusted === undefined) {
+        const pin = kept ?? { repo, commit, ...(tag !== undefined && { tag }), ...(local === true && { local }), kept: now };
+        save.push({ ...pinnedKey(repo, commit), object: pinObject({ ...pin, trusted: now }) });
+      }
+    }
+    const sources = await this.importedSources(bundle, imported, source);
+    const written = sources === undefined ? { save: [], delete: [] } : sourcesWrite(sources);
+    // The release its lock pins: the workspace's own backup's moves the workspace there, before
+    // the write, which would pin the app's in a new workspace, and another's is what its dagboards need
+    if (bundle.backup) {
+      await this.ctx.environment?.keep(bundle.environment);
+    }
+    await this.ctx.store.write({ save: [...save, ...written.save], delete: [...deletes, ...written.delete], data });
+    if (!bundle.backup) {
+      await this.ctx.environment?.brought(bundle.environment, imported.dagboards ?? []);
+    }
+    return { imported, skipped, ...missing };
+  }
+
+  /**
+   * Keeps the commits of `pins` the workspace doesn't keep yet, from the pack `read` reads, as a
+   * folder the workspace is kept in carries them: each checked against its SHA-1s, as an
+   * import checks them, and with a pin the user trusts, as the import of their own backup writes.
+   * Answers why each commit it can't keep is refused, by commit; a folder without the pack gives none.
+   */
+  async keepPinned(pins: readonly (PinnedCommit & { tree: string })[], read: () => Promise<Uint8Array | undefined>): Promise<Map<string, string>> {
+    const objects = new GitObjects(this.ctx.store, { now: this.ctx.now });
+    const missing: (PinnedCommit & { tree: string })[] = [];
+    for (const pin of pins) {
+      if ((await objects.commit(pin.commit)) === undefined) {
+        missing.push(pin);
+      }
+    }
+    const refused = new Map<string, string>();
+    const pack = missing.length === 0 ? undefined : await read();
+    if (pack !== undefined) {
+      try {
+        await objects.unpack(pack, missing, PINNED_PACK, { keep: true, refused });
+      } catch (err) {
+        missing.forEach(({ commit }) => refused.set(commit, messageOf(err)));
+      }
+    }
+    const now = this.ctx.now().toISOString();
+    const save: SaveRequest[] = [];
+    for (const { repo, commit, tag, local } of pins) {
+      const kept = refused.has(commit) ? undefined : await readPinOf(this.ctx.store, repo, commit);
+      if (!refused.has(commit) && kept?.trusted === undefined && (await objects.commit(commit)) !== undefined) {
+        save.push({ ...pinnedKey(repo, commit), object: pinObject({ ...(kept ?? { repo, commit, ...(tag !== undefined && { tag }), ...(local === true && { local }), kept: now }), trusted: now }) });
+      }
+    }
+    if (save.length > 0) {
+      await this.ctx.store.write({ save });
+    }
+    return refused;
+  }
+
+  // What an untrusted import's preview shows: the dagboards, with their snapshots, the files to
+  // review, a repo's own and a format 1 bundle's as the repo layout would write them, the code of
+  // the git libraries' commits it carries, `<repo>@<commit>/<path>`, and the library bricks the dagboards use
+  private untrustedBundle(bundle: ReadBundle, pinned: ReadonlyMap<string, { files: Map<string, Uint8Array> }>): UntrustedBundle {
+    const library = bundle.library ?? WORKSPACE_LIBRARY;
+    const ids = repoBrickIds(library, this.ctx.appLibraries());
+    const files: UntrustedFile[] = bundle.functions.map(({ id, info }) => ({ path: brickPath(library, workspaceBrickName(id)), kind: 'brick', id, text: info.code }));
+    for (const dagboard of bundle.dagboards) {
+      const path = dgbPath(dagboard.id);
+      const own = bundle.library === undefined ? undefined : bundle.files.get(path);
+      files.push({ path, kind: 'dagboard', id: dagboard.id, text: own === undefined ? dgbText(dagboard, ids) : decode(path, own) });
+    }
+    for (const { repo, commit } of carried(bundle)) {
+      const commitFiles = pinned.get(commit)!.files;
+      const { name } = readPyproject(decode(PYPROJECT, commitFiles.get(PYPROJECT)!));
+      for (const [path, bytes] of commitFiles) {
+        if (path.startsWith(`${name}/`) && path.endsWith('.py')) {
+          files.push({ path: `${repo}@${commit}/${path}`, kind: 'brick', id: `${repo}@${commit}`, text: decode(path, bytes) });
+        }
+      }
+    }
+    // Each widget's files, as its folder has them, or as a package holds them
+    const shown = new Set<string>();
+    for (const { pin, pkg } of bundle.widgets) {
+      for (const [path, text] of widgetTexts(pkg)) {
+        const own = bundle.files.get(path);
+        if (!shown.has(path)) {
+          shown.add(path);
+          files.push({ path, kind: 'widget', id: pin.name, text: own === undefined ? text : decode(path, own) });
+        }
+      }
+    }
+    return {
+      dagboards: bundle.dagboards.map(({ id, dagboard, searchMetadata, snapshot }) => ({
+        id, dagboard: toGatewayJson(DagboardSchema, dagboard) as DagboardJson, searchMetadata,
+        snapshot: snapshot === undefined ? null : toGatewayJson(DagResultsSchema, snapshot) as DagResultsJson,
+      })),
+      files: files.sort((a, b) => compare(a.path, b.path)),
+      libraryBricks: [...new Set(bundle.dagboards.flatMap(({ dagboard }) => bricksOf(dagboard)))].filter(isStoredLibraryBrick).sort(compare),
+    };
+  }
+
+  // The sources once the import has written what `imported` lists, or undefined when they don't
+  // change: see import()
+  private async importedSources(bundle: ReadBundle, imported: BundleIds, source?: string | BundleOrigin): Promise<Sources | undefined> {
+    if (imported.dagboards.length === 0) {
+      return undefined;
+    }
+    const sources = await readStoredSources(this.ctx.store);
+    let changed = false;
+    // The workspace's bricks' code and widgets' files once imported: the bundle's, where it writes them
+    const hashes = source === undefined ? undefined : await this.ctx.brickHashes(bundle.functions.filter(({ id }) => imported.functions.includes(id)));
+    const types = source === undefined
+      ? undefined
+      : await this.ctx.widgetHashes(bundle.widgets.filter(({ pin }) => imported.widgets?.includes(pin.name)).map(({ pkg }) => pkg));
+    const trusted = this.ctx.now().toISOString();
+    const from = typeof source === 'string' ? { file: source } : source && { file: originName(source), origin: source };
+    // What a source the user added has, for its updates
+    const pinned = typeof source === 'object' ? await sourceHashes(bundle) : undefined;
+    for (const id of imported.dagboards) {
+      const imported = bundle.dagboards.find((it) => it.id === id)!;
+      const dagboard = imported.dagboard;
+      const pin = pinned && (await pinOf(imported, pinned));
+      const record = from !== undefined
+        ? { ...from, trusted, bricks: pick(hashes!, workspaceBricks(dagboard)), ...widgetsOf(types!, dagboard), ...(pin && { pin }) }
+        : bundle.backup ? bundle.sources.get(id) : undefined;
+      if (record !== undefined) {
+        sources.set(id, record);
+        changed = true;
+      } else {
+        changed = sources.delete(id) || changed;
+      }
+    }
+    return changed ? sources : undefined;
+  }
+}

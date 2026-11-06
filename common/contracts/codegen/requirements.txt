@@ -1,0 +1,7 @@
+# The Python tools for generate.mjs: the multi-user worker's grpcio-tools and protobuf, so that
+# the *_pb2.py files match its own.
+# generate.mjs installs them once into a virtualenv in ~/.cache/microquant.
+grpcio==1.75.1
+grpcio-tools==1.75.1
+protobuf==6.33.6
+setuptools==84.1.0

@@ -1,0 +1,53 @@
+{
+  "$comment": "AI operation: see common/contracts/ai/README.md for the format.",
+  "name": "validate_dagboard",
+  "title": "Check a dagboard",
+  "description": "Check the DAG inside a dagboard without saving it. Use this after editing dagboard JSON and before save_dagboard. Pass the complete dagboard JSON, not only its dag field. The result maps each bad node's ID to its error, and an empty result means the DAG's structure is valid. It doesn't check that function IDs exist or that the DAG computes: compute_dag does.",
+  "writes": false,
+  "gatewayMethods": [
+    "mq.dag.DagService/Validate"
+  ],
+  "implementation": "Parse dagboard_json as an mq.dagboard.Dagboard, ignoring unknown fields, and send its dag. Read the function nodes' ids as functions' refs (Refs in README.md).",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "dagboard_json": {
+        "type": "string",
+        "description": "The complete mq.dagboard.Dagboard as protobuf JSON, as the Dagboards instructions describe."
+      }
+    },
+    "required": [
+      "dagboard_json"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "description": "mq.dag.BadNodes. Empty when the DAG is valid.",
+    "properties": {
+      "items": {
+        "type": "object",
+        "description": "Node ID to its error.",
+        "additionalProperties": {
+          "type": "object",
+          "description": "mq.wire_types.Error.",
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "details": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "For a brick that raised, stacktrace holds the trace."
+            }
+          }
+        }
+      }
+    }
+  }
+}

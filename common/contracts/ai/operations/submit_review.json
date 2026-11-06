@@ -1,0 +1,140 @@
+{
+  "$comment": "AI operation of the review_code feature: see common/contracts/ai/README.md for the format.",
+  "name": "submit_review",
+  "title": "Give the review to the user",
+  "description": "End the review: give the user your review of the code they're deciding whether to trust. Call it once, with a summary, an entry for each file you were given, the concerns ranked most serious first, and, for an update from a git repo, whether the changes match the commit messages. It's shown to the user as your opinion beside the static findings, with a note that it can be wrong.",
+  "writes": false,
+  "gatewayMethods": [],
+  "implementation": "No gateway call. The engine asks for a review only when the user has an AI key and has agreed to send the files' code, the source's description and the static findings to the key's vendor. It sends the review instructions as the system prompt and one message with the source's title and description, the static findings (code-scan.json, which bridge_core.scan writes for Python files and the monoserver for widgets' scripts and stylesheets), each file's path and code, and for an update the diff from the trusted version with the commit messages. It offers this operation as the one tool and makes the model call it. Check that the review names each file it was given, then show it beside the static findings as the vendor's opinion, with a note that it can be wrong. The review neither trusts nor blocks the code: the user decides. The result is {\"status\": \"shown\"}.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "summary": {
+        "type": "string",
+        "description": "For the user, in two or three plain sentences: what the code does as a whole, and whether that matches its description."
+      },
+      "bricks": {
+        "type": "array",
+        "description": "One entry per file you were given, in the order given: the bricks, the modules they import, and widgets' scripts and stylesheets.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string",
+              "description": "The file's path, exactly as given."
+            },
+            "summary": {
+              "type": "string",
+              "description": "What it does, in plain words for someone who doesn't read code: what it takes, what it does with it, and what it gives back."
+            },
+            "hosts": {
+              "type": "array",
+              "description": "Each host it contacts, from its code and the static findings. Empty when it contacts none.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "host": {
+                    "type": "string",
+                    "description": "The host, such as api.example.com, or how the code builds it when it isn't a literal."
+                  },
+                  "why": {
+                    "type": "string",
+                    "description": "What it fetches from the host or sends to it, and why, as far as the code shows."
+                  }
+                },
+                "required": [
+                  "host",
+                  "why"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "mismatches": {
+              "type": "array",
+              "description": "Where it does something its description doesn't say, or doesn't do what the description says, one sentence each. Empty when there are none.",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "file",
+            "summary",
+            "hosts",
+            "mismatches"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "concerns": {
+        "type": "array",
+        "description": "What could harm the user, or what they should check before trusting the code, most serious first. Empty when you found nothing of concern, which doesn't make the code safe.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "severity": {
+              "type": "string",
+              "description": "high when it could harm the user, leak their data or hide what it does; medium for access the description doesn't explain, or a risk that depends on how the dagboard is used; low for something worth knowing that doesn't put the user at risk.",
+              "enum": [
+                "high",
+                "medium",
+                "low"
+              ]
+            },
+            "file": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The file it's in, exactly as given, or null when it's about the code as a whole."
+            },
+            "line": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Its line in that file, from 1, or null."
+            },
+            "concern": {
+              "type": "string",
+              "description": "What it is and why it matters, for the user, in a sentence or two."
+            }
+          },
+          "required": [
+            "severity",
+            "file",
+            "line",
+            "concern"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "commits": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "For an update with commit messages: whether the changes do what the messages say, and where they don't, in a sentence or two. null for a first import, or a source without commits."
+      }
+    },
+    "required": [
+      "summary",
+      "bricks",
+      "concerns",
+      "commits"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "const": "shown"
+      }
+    },
+    "required": [
+      "status"
+    ]
+  }
+}

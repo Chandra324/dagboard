@@ -1,0 +1,32 @@
+{
+  "$comment": "AI operation: see common/contracts/ai/README.md for the format.",
+  "name": "list_dagboards",
+  "title": "List dagboards",
+  "description": "List the dagboards the user can open. Use this when the user asks what dagboards (dashboards) exist, asks you to choose or inspect an existing one, or gives an ambiguous dagboard name and you need its exact name. The result is {\"dagboards\": [...]}, their names as people see them: a bare name, such as \"prices\", for the user's own, and \"<bucket>/<name>\" or \"<org>/<bucket>/<name>\" for others.",
+  "writes": false,
+  "gatewayMethods": [
+    "mq.object_store.SimpleObjectStore/ListObjects"
+  ],
+  "implementation": "Request {bucket: {objectType: \"mq.dagboard.Dagboard\", org: <the user's org>, name: \"*\"}, includePrivateBuckets: true}, and return each item's ref (Refs in README.md), from mq.dagboard.Dagboard/<org>/<bucket>/<name>.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "dagboards": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "description": "The dagboard's name, as people see it: a bare name, such as prices, for one of the user's own, or <org>/<bucket>/<name> for an org's."
+        }
+      }
+    },
+    "required": [
+      "dagboards"
+    ]
+  }
+}

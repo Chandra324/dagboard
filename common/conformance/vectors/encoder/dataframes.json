@@ -1,0 +1,110 @@
+[
+  {
+    "name": "columns",
+    "about": "DATAFRAME gives a pandas.DataFrame for Python: one array per column, each with its own type. A float column holding 0.1 goes as doubles, as in arrays.",
+    "dataType": {"dataframe": {}},
+    "wire": {"dataframe": {"rowsIndex": {"dimensions": [{"size": 2}]}, "colsIndex": {"dimensions": [{"values": {"strings": {"items": ["f", "i", "s", "t", "b"]}}, "size": 5}]}, "arrays": [{"doubles": {"items": [1.5, 0.1]}}, {"ints": {"items": ["1", "9223372036854775807"]}}, {"strings": {"items": ["x", "y"]}}, {"timestamps": {"items": ["2024-01-02T00:00:00Z", "1969-12-31T00:00:00Z"]}}, {"bools": {"items": [true, false]}}]}},
+    "native": {"kind": "dataframe", "index": [{"range": 2}], "columns": [{"dtype": "string", "values": ["f", "i", "s", "t", "b"]}], "arrays": [{"dtype": "float", "values": [1.5, 0.1]}, {"dtype": "int", "values": ["1", "9223372036854775807"]}, {"dtype": "string", "values": ["x", "y"]}, {"dtype": "timestamp", "values": ["2024-01-02T00:00:00Z", "1969-12-31T00:00:00Z"]}, {"dtype": "bool", "values": [true, false]}]}
+  },
+  {
+    "name": "multiindex-rows",
+    "about": "Rows with a MultiIndex, sent as the product of its levels.",
+    "dataType": {"dataframe": {}},
+    "wire": {"dataframe": {"rowsIndex": {"dimensions": [{"name": "id", "values": {"strings": {"items": ["a", "b"]}}, "size": 2}, {"name": "f", "values": {"strings": {"items": ["x", "y"]}}, "size": 2}]}, "colsIndex": {"dimensions": [{"values": {"strings": {"items": ["v"]}}, "size": 1}]}, "arrays": [{"floats": {"items": [1, 2, 3, 4]}}]}},
+    "native": {"kind": "dataframe", "index": [{"name": "id", "dtype": "string", "values": ["a", "a", "b", "b"]}, {"name": "f", "dtype": "string", "values": ["x", "y", "x", "y"]}], "columns": [{"dtype": "string", "values": ["v"]}], "arrays": [{"dtype": "float", "values": [1, 2, 3, 4]}]}
+  },
+  {
+    "name": "multiindex-columns",
+    "about": "Columns with a MultiIndex.",
+    "dataType": {"dataframe": {}},
+    "wire": {"dataframe": {"rowsIndex": {"dimensions": [{"size": 1}]}, "colsIndex": {"dimensions": [{"values": {"strings": {"items": ["p"]}}, "size": 1}, {"values": {"strings": {"items": ["x", "y"]}}, "size": 2}]}, "arrays": [{"floats": {"items": [1]}}, {"floats": {"items": [2]}}]}},
+    "native": {"kind": "dataframe", "index": [{"range": 1}], "columns": [{"dtype": "string", "values": ["p", "p"]}, {"dtype": "string", "values": ["x", "y"]}], "arrays": [{"dtype": "float", "values": [1]}, {"dtype": "float", "values": [2]}]}
+  },
+  {
+    "name": "timestamp-rows",
+    "about": "Rows indexed by timestamps, as most market data is.",
+    "dataType": {"dataframe": {}},
+    "wire": {"dataframe": {"rowsIndex": {"dimensions": [{"name": "t", "values": {"timestamps": {"items": ["2024-01-02T00:00:00Z", "2024-01-03T00:00:00Z"]}}, "size": 2}]}, "colsIndex": {"dimensions": [{"values": {"strings": {"items": ["close"]}}, "size": 1}]}, "arrays": [{"floats": {"items": [1.5, 2.5]}}]}},
+    "native": {"kind": "dataframe", "index": [{"name": "t", "dtype": "timestamp", "values": ["2024-01-02T00:00:00Z", "2024-01-03T00:00:00Z"]}], "columns": [{"dtype": "string", "values": ["close"]}], "arrays": [{"dtype": "float", "values": [1.5, 2.5]}]}
+  },
+  {
+    "name": "typed",
+    "about": "A dataframe declared with float and string columns and a string row index.",
+    "dataType": {"dataframe": {"rowsIndex": ["STRING"], "arrays": ["FLOAT", "STRING"]}},
+    "wire": {"dataframe": {"rowsIndex": {"dimensions": [{"name": "k", "values": {"strings": {"items": ["a", "b"]}}, "size": 2}]}, "colsIndex": {"dimensions": [{"values": {"strings": {"items": ["x", "y"]}}, "size": 2}]}, "arrays": [{"floats": {"items": [1.5, 2.5]}}, {"strings": {"items": ["u", "v"]}}]}},
+    "native": {"kind": "dataframe", "index": [{"name": "k", "dtype": "string", "values": ["a", "b"]}], "columns": [{"dtype": "string", "values": ["x", "y"]}], "arrays": [{"dtype": "float", "values": [1.5, 2.5]}, {"dtype": "string", "values": ["u", "v"]}]}
+  },
+  {
+    "name": "repeated-rows",
+    "about": "Row labels can repeat, as pd.concat of two frames gives, and each row keeps its own.",
+    "dataType": {"dataframe": {}},
+    "wire": {"dataframe": {"rowsIndex": {"dimensions": [{"values": {"strings": {"items": ["a", "a"]}}, "size": 2}]}, "colsIndex": {"dimensions": [{"values": {"strings": {"items": ["v"]}}, "size": 1}]}, "arrays": [{"floats": {"items": [1.5, 2.5]}}]}},
+    "native": {"kind": "dataframe", "index": [{"dtype": "string", "values": ["a", "a"]}], "columns": [{"dtype": "string", "values": ["v"]}], "arrays": [{"dtype": "float", "values": [1.5, 2.5]}]}
+  },
+  {
+    "name": "repeated-columns",
+    "about": "Column names can repeat, and each column is sent, in its place.",
+    "dataType": {"dataframe": {}},
+    "wire": {"dataframe": {"rowsIndex": {"dimensions": [{"size": 2}]}, "colsIndex": {"dimensions": [{"values": {"strings": {"items": ["c", "c"]}}, "size": 2}]}, "arrays": [{"floats": {"items": [1.5, 2.5]}}, {"strings": {"items": ["x", "y"]}}]}},
+    "native": {"kind": "dataframe", "index": [{"range": 2}], "columns": [{"dtype": "string", "values": ["c", "c"]}], "arrays": [{"dtype": "float", "values": [1.5, 2.5]}, {"dtype": "string", "values": ["x", "y"]}]}
+  },
+  {
+    "name": "mixed-column",
+    "about": "A column holds one type, so a column of an int and a string can't be encoded.",
+    "dataType": {"dataframe": {}},
+    "native": {"kind": "dataframe", "index": [{"range": 2}], "columns": [{"dtype": "string", "values": ["m"]}], "arrays": [{"dtype": "object", "values": [{"kind": "int", "value": "1"}, {"kind": "string", "value": "a"}]}]}
+  },
+  {
+    "name": "none-in-strings",
+    "about": "A None in a string column travels in its array's null mask, with \"\" in its slot.",
+    "dataType": {"dataframe": {}},
+    "wire": {"dataframe": {"rowsIndex": {"dimensions": [{"size": 2}]}, "colsIndex": {"dimensions": [{"values": {"strings": {"items": ["s"]}}, "size": 1}]}, "arrays": [{"strings": {"items": ["a", ""]}, "masked": {"1": "NULL"}}]}},
+    "native": {"kind": "dataframe", "index": [{"range": 2}], "columns": [{"dtype": "string", "values": ["s"]}], "arrays": [{"dtype": "string", "values": ["a", null]}]}
+  },
+  {
+    "name": "nullable-columns",
+    "about": "Missing ints and bools travel in their columns' null masks, and the DataFrame holds them as pandas.NA, in the nullable Int64 and boolean dtypes.",
+    "dataType": {"dataframe": {}},
+    "wire": {"dataframe": {"rowsIndex": {"dimensions": [{"size": 2}]}, "colsIndex": {"dimensions": [{"values": {"strings": {"items": ["i", "b"]}}, "size": 2}]}, "arrays": [{"ints": {"items": ["0", "7"]}, "masked": {"0": "NULL"}}, {"bools": {"items": [true, false]}, "masked": {"1": "NULL"}}]}},
+    "native": {"kind": "dataframe", "index": [{"range": 2}], "columns": [{"dtype": "string", "values": ["i", "b"]}], "arrays": [{"dtype": "int", "values": [null, "7"]}, {"dtype": "bool", "values": [true, null]}]}
+  },
+  {
+    "name": "multiindex-columns-reordered",
+    "about": "Columns with a MultiIndex in another order than its product's, as groupby().agg({'a': ['sum', 'mean'], 'b': ['mean', 'sum']}) gives, are sent in the product's order, each array under its own labels. Encode only: decoding gives the product's order.",
+    "only": "encode",
+    "dataType": {"dataframe": {}},
+    "wire": {"dataframe": {"rowsIndex": {"dimensions": [{"size": 1}]}, "colsIndex": {"dimensions": [{"values": {"strings": {"items": ["a", "b"]}}, "size": 2}, {"values": {"strings": {"items": ["sum", "mean"]}}, "size": 2}]}, "arrays": [{"floats": {"items": [3]}}, {"floats": {"items": [1.5]}}, {"floats": {"items": [9]}}, {"floats": {"items": [4.5]}}]}},
+    "native": {"kind": "dataframe", "index": [{"range": 1}], "columns": [{"dtype": "string", "values": ["a", "a", "b", "b"]}, {"dtype": "string", "values": ["sum", "mean", "mean", "sum"]}], "arrays": [{"dtype": "float", "values": [3]}, {"dtype": "float", "values": [1.5]}, {"dtype": "float", "values": [4.5]}, {"dtype": "float", "values": [9]}]}
+  },
+  {
+    "name": "multiindex-rows-reordered",
+    "about": "Rows with a MultiIndex in another order than its product's are sent in the product's order, each value under its own labels. Encode only: decoding gives the product's order.",
+    "only": "encode",
+    "dataType": {"dataframe": {}},
+    "wire": {"dataframe": {"rowsIndex": {"dimensions": [{"name": "k", "values": {"strings": {"items": ["a", "b"]}}, "size": 2}, {"name": "t", "values": {"strings": {"items": ["y", "x"]}}, "size": 2}]}, "colsIndex": {"dimensions": [{"values": {"strings": {"items": ["v"]}}, "size": 1}]}, "arrays": [{"floats": {"items": [1, 2, 4, 3]}}]}},
+    "native": {"kind": "dataframe", "index": [{"name": "k", "dtype": "string", "values": ["a", "a", "b", "b"]}, {"name": "t", "dtype": "string", "values": ["y", "x", "x", "y"]}], "columns": [{"dtype": "string", "values": ["v"]}], "arrays": [{"dtype": "float", "values": [1, 2, 3, 4]}]}
+  },
+  {
+    "name": "multiindex-rows-ragged",
+    "about": "Rows with a MultiIndex that lack a combination, as a long table where one ticker has fewer dates, are sent over the full product, NaN where a float is missing. Encode only.",
+    "only": "encode",
+    "dataType": {"dataframe": {}},
+    "wire": {"dataframe": {"rowsIndex": {"dimensions": [{"name": "date", "values": {"strings": {"items": ["d1", "d2"]}}, "size": 2}, {"name": "ticker", "values": {"strings": {"items": ["AAPL", "MSFT"]}}, "size": 2}]}, "colsIndex": {"dimensions": [{"values": {"strings": {"items": ["close"]}}, "size": 1}]}, "arrays": [{"floats": {"items": [1.5, 2.5, 3.5, "NaN"]}}]}},
+    "native": {"kind": "dataframe", "index": [{"name": "date", "dtype": "string", "values": ["d1", "d1", "d2"]}, {"name": "ticker", "dtype": "string", "values": ["AAPL", "MSFT", "AAPL"]}], "columns": [{"dtype": "string", "values": ["close"]}], "arrays": [{"dtype": "float", "values": [1.5, 2.5, 3.5]}]}
+  },
+  {
+    "name": "no-rows",
+    "about": "A table with no rows sends each column as an array of its own type with no items, under a range index of 0, and each column is decoded with its type.",
+    "dataType": {"dataframe": {}},
+    "wire": {"dataframe": {"rowsIndex": {"dimensions": [{}]}, "colsIndex": {"dimensions": [{"values": {"strings": {"items": ["i", "f"]}}, "size": 2}]}, "arrays": [{"ints": {}}, {"floats": {}}]}},
+    "native": {"kind": "dataframe", "index": [{"range": 0}], "columns": [{"dtype": "string", "values": ["i", "f"]}], "arrays": [{"dtype": "int", "values": []}, {"dtype": "float", "values": []}]}
+  },
+  {
+    "name": "no-rows-bools",
+    "about": "An empty bool column is sent as bools with no items. Encode only: R decodes it as logical(), which is also R's empty of no type.",
+    "only": "encode",
+    "dataType": {"dataframe": {}},
+    "wire": {"dataframe": {"rowsIndex": {"dimensions": [{}]}, "colsIndex": {"dimensions": [{"values": {"strings": {"items": ["b"]}}, "size": 1}]}, "arrays": [{"bools": {}}]}},
+    "native": {"kind": "dataframe", "index": [{"range": 0}], "columns": [{"dtype": "string", "values": ["b"]}], "arrays": [{"dtype": "bool", "values": []}]}
+  }
+]

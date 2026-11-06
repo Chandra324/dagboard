@@ -1,0 +1,248 @@
+// The frame's call panel: over the app, at the bottom left, what the AI client's tool
+// calls ran, one line each, the latest last, which scroll past a height so the header stays on the
+// screen, with what the user confirms: a write, with Save or Don't, and Run again
+// for a call that ran before. It says when the model has the outcome, or why the client refused
+// it, and offers the client's full screen while the app is shown in the conversation. For
+// start_import, the user picks the files to import there, or confirms that the data files
+// the model passed go in the workspace, and once import_bundle checked the dagboard, the panel
+// shows its report. It names the Input or Viz Brick that create_widget makes, before and
+// after, since the app has no page of it to open. It says when a call already ran in the user's
+// own app tab, and offers Rename it and Delete it for the account's dagboards. That tab shows the same panel for the calls the local server's relay passes
+// it, at the bottom right, with the relay's Disconnect in its header (local-ai/LocalAiPanel.tsx).
+import { t } from '@microquant/model/core/i18n/locale';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ActionIcon, Affix, Button, FileInput, Group, Loader, Paper, ScrollArea, Spoiler, Stack, Text, Tooltip } from '@mantine/core';
+import { ACCOUNT_TOOLS } from '@microquant/contracts/mcp-account';
+import { APP_CODE_EXTENSIONS, isSheet, isWorkbook, START_IMPORT } from '@microquant/contracts/mcp-app';
+import CustomIconWrapper from '@microquant/ui-kit/core/custom/CustomIcon.tsx';
+import { cornerCard } from '@microquant/ui-core/core/overlays/corner-cards.ts';
+import { useStore } from 'zustand';
+import type { DisplayMode } from './bridge.ts';
+import { dataFilesGo, doneSummary, writeSummary } from './calls.ts';
+import { pickProblem } from './import-files.ts';
+import type { CallEntry, Calls } from './runner.ts';
+
+interface CallPanelProps {
+  calls: Calls;
+  /** The client's name, such as Claude. */
+  host: string;
+  /** The mode the client shows the app in, and the other it can. */
+  display?: { mode: DisplayMode; other?: DisplayMode; request(mode: DisplayMode): void };
+  /** The corner it shows in. Default: the bottom left. */
+  corner?: 'left' | 'right';
+  /** Its header. Default: From, and the client's name. */
+  title?: string;
+  /** Beside the header's buttons, such as the relay's Disconnect. */
+  actions?: ReactNode;
+}
+
+function Status({ entry, host }: { entry: CallEntry; host: string }) {
+  const { state, told } = entry;
+  switch (state.step) {
+    case 'waiting':
+      return <Text size="sm" c="dimmed">{t("Waiting for {host}'s call…", { host })}</Text>;
+    case 'confirm':
+      return <Text size="sm">{writeSummary(entry.call!)}</Text>;
+    case 'pick':
+      return <Text size="sm">{t("Pick the notebook, Python module, project's zip, Excel workbook or CSV file to import, and the data files it reads.")}</Text>;
+    case 'running':
+      return (
+        <Group gap="xs">
+          <Loader size="xs" />
+          <Text size="sm" c="dimmed">{t('Running in your browser…')}</Text>
+        </Group>
+      );
+    case 'declined':
+      return <Text size="sm" c="dimmed">{t("You declined it, so it didn't run.")}</Text>;
+    case 'ran-before':
+      return <Text size="sm" c="dimmed">{t('It ran earlier in this conversation.')}</Text>;
+    case 'ran-in-tab':
+      return state.answer === undefined
+        ? <Text size="sm" c="dimmed">{t("It ran in your dagboard.ai tab, on your own workspace, so it didn't run here.")}</Text>
+        : <Text size="sm" c="dimmed">{t("It went to your dagboard.ai tab, on your own workspace, so it didn't run here. The tab answered: {answer}", { answer: state.answer })}</Text>;
+    case 'cancelled':
+      return (
+        <Text size="sm" c="dimmed">
+          {state.why === 'timeout'
+            ? t("It took too long, so dagboard.ai's MCP server stopped it.")
+            : state.why === 'disconnected'
+              ? t('The tab disconnected, so it stopped.')
+              : t('{host} stopped it.', { host })}
+        </Text>
+      );
+    case 'not-a-call':
+      return <Text size="sm" c="red">{state.reason}</Text>;
+    case 'cant-run':
+      return (
+        <Text size="sm" c="red">
+          {t("dagboard.ai can't run here, since {reason}.", { reason: state.reason })}{' '}
+          <a href={state.link} target="_blank" rel="noreferrer">{t('Open it in dagboard.ai')}</a>
+        </Text>
+      );
+    case 'done': {
+      const tell = told === undefined
+        ? ''
+        : ` ${told.ok ? t('{host} has the result.', { host }) : t("{host} didn't take the result: {reason}", { host, reason: told.reason })}`;
+      if (state.result.isError) {
+        return <Text size="sm" c="red">{state.result.output}{tell}</Text>;
+      }
+      const { report } = state.result;
+      return (
+        <>
+          {report !== undefined && report.summary !== '' && (
+            <Spoiler maxHeight={60} showLabel={t('More')} hideLabel={t('Less')} fz="sm">
+              <Text size="sm" data-testid="mcp-report-summary">{report.summary}</Text>
+            </Spoiler>
+          )}
+          <Text size="sm" c="dimmed">{doneSummary(entry.call!, state.result) ?? t('Done.')}{tell}</Text>
+        </>
+      );
+    }
+  }
+}
+
+// What the button that confirms a call says, by its operation, or else Save it
+const confirmLabels = (): Record<string, string> => ({
+  create_function: t('Create it'), create_widget: t('Create it'), [START_IMPORT]: t('Start'), [ACCOUNT_TOOLS.rename]: t('Rename it'), [ACCOUNT_TOOLS.delete]: t('Delete it'),
+});
+
+function CallLine({ entry, calls, host }: { entry: CallEntry; calls: Calls; host: string }) {
+  const title = entry.call?.operation.title ?? t("{host}'s call", { host });
+  return (
+    <Stack gap={4} data-testid="mcp-call" data-step={entry.state.step}>
+      <Text size="sm" fw={600}>{title}</Text>
+      <Status entry={entry} host={host} />
+      {entry.state.step === 'confirm' && (
+        <Group gap="xs">
+          <Button size="xs" onClick={() => calls.answer(entry.key, true)}>
+            {confirmLabels()[entry.call?.operation.name ?? ''] ?? t('Save it')}
+          </Button>
+          <Button size="xs" variant="default" onClick={() => calls.answer(entry.key, false)}>
+            {t("Don't")}
+          </Button>
+        </Group>
+      )}
+      {entry.state.step === 'pick' && <PickFiles entry={entry} calls={calls} />}
+      {entry.state.step === 'ran-before' && entry.shown && (
+        <Group gap="xs">
+          <Button size="xs" variant="default" onClick={() => void calls.again(entry.key)}>
+            {t('Run again')}
+          </Button>
+        </Group>
+      )}
+    </Stack>
+  );
+}
+
+// start_import's pick: the code file, then the data files it reads, which Start puts in the workspace
+function PickFiles({ entry, calls }: { entry: CallEntry; calls: Calls }) {
+  const [code, setCode] = useState<File | null>(null);
+  const [data, setData] = useState<File[]>([]);
+  // A workbook holds its data, and a CSV file is its data
+  const sheet = code !== null && isSheet(code.name);
+  const workbook = code !== null && isWorkbook(code.name);
+  const files = code === null ? [] : [code, ...data];
+  const problem = code === null ? undefined : pickProblem(files);
+  return (
+    <Stack gap={6}>
+      <FileInput
+        size="xs"
+        label={t('Code')}
+        placeholder={t('A .ipynb, .py, .zip, .xlsx, .xlsm or .csv file')}
+        accept={APP_CODE_EXTENSIONS.join(',')}
+        value={code}
+        onChange={(picked) => {
+          setCode(picked);
+          if (picked !== null && isSheet(picked.name)) {
+            setData([]);
+          }
+        }}
+        clearable
+      />
+      <FileInput
+        size="xs"
+        label={t('Data files it reads')}
+        placeholder={workbook ? t('None: a workbook holds its data') : sheet ? t('None: a CSV file is its data') : t('None')}
+        disabled={sheet}
+        multiple
+        value={data}
+        onChange={setData}
+        clearable
+      />
+      {problem !== undefined && <Text size="xs" c="red">{problem}</Text>}
+      {problem === undefined && code !== null && data.length > 0 && (
+        <Text size="xs" c="dimmed">{t('Start will {files}', { files: dataFilesGo(code.name, data.length) })}</Text>
+      )}
+      <Group gap="xs">
+        <Button size="xs" disabled={code === null || problem !== undefined} onClick={() => calls.pick(entry.key, files)}>
+          {t('Start')}
+        </Button>
+        <Button size="xs" variant="default" onClick={() => calls.pick(entry.key, undefined)}>
+          {t("Don't")}
+        </Button>
+      </Group>
+    </Stack>
+  );
+}
+
+/** The most the calls take of the screen's height: past it, they scroll, so the header stays on the screen. */
+const CALLS_MAX_HEIGHT = 'min(24rem, calc(100dvh - 7rem))';
+
+export function CallPanel({ calls, host, display, corner = 'left', title = t('From {host}', { host }), actions }: CallPanelProps) {
+  const entries = useStore(calls.store, (state) => state.entries);
+  const [hidden, setHidden] = useState(false);
+  // A call that waits for the user always shows
+  const asks = entries.some((entry) => entry.state.step === 'confirm' || entry.state.step === 'pick');
+  const shownCalls = !hidden || asks;
+  // The latest call is the last, which shows once it comes, or once the calls show again
+  const viewport = useRef<HTMLDivElement>(null);
+  const latest = entries.at(-1)?.key;
+  useEffect(() => {
+    const list = viewport.current;
+    if (list !== null) {
+      list.scrollTop = list.scrollHeight;
+    }
+  }, [latest, shownCalls]);
+
+  return (
+    <Affix position={{ bottom: 'var(--mantine-spacing-md)', [corner]: 'var(--mantine-spacing-md)' }}>
+      {/* At the bottom right, as the notifications are, they show above it */}
+      <Paper ref={corner === 'right' ? cornerCard : undefined} withBorder shadow="md" radius="md" p="sm" w={320} maw="calc(100vw - 2 * var(--mantine-spacing-md))" role="status" aria-label={t("dagboard.ai's calls")}>
+        <Group justify="space-between" wrap="nowrap" gap="xs">
+          <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
+            {title}
+          </Text>
+          <Group gap={0} wrap="nowrap">
+            {actions}
+            {display?.other !== undefined && (
+              <Tooltip label={display.other === 'fullscreen' ? t('Full screen') : t("Back in {host}'s conversation", { host })}>
+                <ActionIcon
+                  aria-label={display.other === 'fullscreen' ? t('Full screen') : t('Exit full screen')}
+                  onClick={() => display.request(display.other!)}
+                >
+                  <CustomIconWrapper icon={display.other === 'fullscreen' ? 'tabler:maximize' : 'tabler:minimize'} />
+                </ActionIcon>
+              </Tooltip>
+            )}
+            {!asks && (
+              <Tooltip label={hidden ? t('Show the calls') : t('Hide the calls')}>
+                <ActionIcon aria-label={hidden ? t('Show the calls') : t('Hide the calls')} onClick={() => setHidden(!hidden)}>
+                  <CustomIconWrapper icon={hidden ? 'tabler:chevron-up' : 'tabler:chevron-down'} />
+                </ActionIcon>
+              </Tooltip>
+            )}
+          </Group>
+        </Group>
+        {shownCalls && (
+          <ScrollArea.Autosize mah={CALLS_MAX_HEIGHT} type="auto" offsetScrollbars viewportRef={viewport} mt="xs">
+            <Stack gap="sm">
+              {entries.map((entry) => (
+                <CallLine key={entry.key} entry={entry} calls={calls} host={host} />
+              ))}
+            </Stack>
+          </ScrollArea.Autosize>
+        )}
+      </Paper>
+    </Affix>
+  );
+}

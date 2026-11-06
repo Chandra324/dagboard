@@ -1,0 +1,51 @@
+// Runtime: the runtime environment of a function, its environment variables, its
+// dependencies and the descriptor a runtime catalogue lists, shared by both editions.
+// cluster_interface.proto's runtime environment messages and services use them too.
+
+syntax = "proto3";
+package mq.runtime;
+// The Go package is mqruntime, because runtime would clash with Go's own runtime package
+// and grpc-gateway's.
+option go_package = "microquant.io/proto/pbgo/runtime;mqruntime";
+
+message RuntimeEnvironmentId {
+    string org = 1;
+    string bucket = 2;
+    string name = 3;
+}
+
+message EnvironmentVariable {
+  string name = 1;
+  string value = 2;
+  bool secure = 3;
+  // Hosts the egress proxy may send this secret's value to: a name or IP address, or
+  // "*.example.com" for exactly one more label, with ":port" when it isn't 443.
+  // Empty means the value isn't bound to any host.
+  repeated string hosts = 4;
+}
+
+message ApplicationDependency {
+  string name = 1;
+  string version = 2;
+}
+
+// A runtime environment as a runtime catalogue lists it, with the language its bricks are
+// written in. Both editions describe runtimes this way, so one catalogue can list runtimes
+// in different languages. A brick's language is its runtime's: bricks carry only the
+// runtime id (FunctionCode.runtime_env_id).
+//
+// How each edition fills it:
+// - multi-user, from cluster_interface.proto's RuntimeEnvironmentDetails: its id, language,
+//   language_version and dependencies;
+// - single-user, from its runtime hosts, with one Python entry in v1.
+message RuntimeDescriptor {
+  RuntimeEnvironmentId id = 1;
+  // A lowercase identifier: "python" today, and later "r", "javascript" or "julia". It is a
+  // string, like the language fields it is filled from, so a new language needs no proto
+  // change.
+  string language = 2;
+  // The language's version, as the runtime reports it, such as "3.13.1".
+  string language_version = 3;
+  // The packages installed in the runtime, with their versions.
+  repeated ApplicationDependency dependencies = 4;
+}

@@ -1,0 +1,21 @@
+{
+  "inputs": [
+    {
+      "name": "message",
+      "spec": {
+        "dataType": { "scalar": "STRING" },
+        "defaultValue": null,
+        "fixture": null
+      }
+    }
+  ],
+  "outputs": [{ "name": "", "dataType": { "scalar": "STRING" } }],
+  "doc": "",
+  "runtime": "",
+  "codeHash": "",
+  "org": "",
+  "runtimeEnvId": { "org": "test", "bucket": "shared", "name": "examples" },
+  "kind": "",
+  "secrets": [],
+  "cache": ""
+}
