@@ -1,8 +1,11 @@
 // Reading what a source's release holds: its libraries' folders, its Python and R libraries, and
-// its samples.
+// its samples. A release's repo in workspace format 4 is one folder, whose settings.json names its
+// libraries, in logicbricks/python/<library>/ and logicbricks/r/<library>/, and gives their version,
+// which describing a library needs.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, sep } from 'node:path';
+import { detectFormat, libraryNames, pythonLibraryFolder, readSettings, rLibraryFolder as format4RFolder, SETTINGS_FILE } from '@microquant/contracts/repo-layout';
 import type { RLibrary } from '@microquant/r-bridge/library';
 import { readDescription, readRLibrary } from '@microquant/r-bridge/read-library';
 import { LANGUAGES, LIBRARY_RELEASE, type LibrarySource, type ReleaseSource } from './sources.ts';
@@ -31,19 +34,46 @@ export function libraryFolders(root: string, language: keyof typeof LANGUAGES): 
       if (!(name in LANGUAGES) && existsSync(join(root, name, language, marker))) {
         found.push([name, join(root, name, language)]);
       }
+      // A format-4 workspace's R library, which its settings.json names
+      const r = language === 'r' && !(name in LANGUAGES) ? format4Workspace(join(root, name))?.r : undefined;
+      if (r !== undefined && existsSync(join(root, name, format4RFolder(r), marker))) {
+        found.push([name, join(root, name, format4RFolder(r).slice(0, -1))]);
+      }
     }
   }
   return found.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, folder]) => folder);
 }
 
-/** A library the release holds, as its pyproject.toml names it, and the folder of its sources. */
+/** A workspace in format 4 in a folder of the release: its libraries' names, and its version. */
+interface Format4Workspace {
+  python: string;
+  r?: string;
+  version?: string;
+}
+
+/**
+ * The format-4 workspace in `folder`, by the files only format 4 has at its top, or undefined for
+ * a folder that isn't one. Throws for a settings.json the format refuses.
+ */
+export function format4Workspace(folder: string): Format4Workspace | undefined {
+  if (!existsSync(folder) || !statSync(folder).isDirectory()) return undefined;
+  const top = readdirSync(folder).map((name) => (name === 'logicbricks' ? 'logicbricks/' : name));
+  const detected = detectFormat(top);
+  if (detected.format !== 4 || detected.by !== 'format 4 files') return undefined;
+  const read = (file: string) => (existsSync(join(folder, file)) ? readFileSync(join(folder, file), 'utf8') : undefined);
+  const settingsText = read(SETTINGS_FILE);
+  const settings = settingsText === undefined ? undefined : readSettings(settingsText);
+  return { ...libraryNames(settings), ...(settings?.version !== undefined && { version: settings.version }) };
+}
+
+/** A library the release holds, as its pyproject.toml names it, or its settings.json in format 4, and the folder of its sources. */
 export interface ReleasedLibrary {
   /** What the app calls it, its [tool.bricks] name, such as examples, which its package is named too */
   name: string;
-  /** Its distribution's name, such as microquant-examples */
+  /** Its distribution's name, such as microquant-examples: in format 4, which names none, its name */
   distribution: string;
   version: string;
-  /** Its pyproject.toml, requirements.txt and modules, which its venv and its description are made from */
+  /** Its pyproject.toml, requirements.txt and modules, which its venv and its description are made from: in format 4, the workspace's folder */
   source: string;
 }
 
@@ -64,14 +94,27 @@ function tableValue(text: string, name: string, key: string): string {
 
 /**
  * The libraries the release holds: each folder with a pyproject.toml in the tree, or in the
- * unpacked archives (libraryFolders()).
+ * unpacked archives (libraryFolders()), and then each format-4 workspace's Python library, named
+ * by its settings.json, by folder. Throws for a format-4 workspace whose settings.json gives no
+ * version.
  */
 export function releasedLibraries(source: LibrarySource = LIBRARY_RELEASE): ReleasedLibrary[] {
-  return libraryFolders(libraryRoot(source), 'py')
+  const root = libraryRoot(source);
+  const format3 = libraryFolders(root, 'py')
     .map((folder) => {
       const text = readFileSync(join(folder, 'pyproject.toml'), 'utf8');
       return { name: tableValue(text, 'tool.bricks', 'name'), distribution: projectValue(text, 'name'), version: projectValue(text, 'version'), source: folder };
     });
+  const format4 = (existsSync(root) ? readdirSync(root).sort() : []).flatMap((name): ReleasedLibrary[] => {
+    const folder = join(root, name);
+    const workspace = name in LANGUAGES ? undefined : format4Workspace(folder);
+    if (workspace === undefined || !existsSync(join(folder, pythonLibraryFolder(workspace.python)))) return [];
+    if (workspace.version === undefined) {
+      throw new Error(`${join(folder, SETTINGS_FILE)} gives no version, which its library ${workspace.python}'s release needs`);
+    }
+    return [{ name: workspace.python, distribution: workspace.python, version: workspace.version, source: folder }];
+  });
+  return [...format3, ...format4];
 }
 
 /**
@@ -101,7 +144,7 @@ export function releasedRLibraries(source: LibrarySource = LIBRARY_RELEASE): RLi
 function checkArchiveVersions(source: ReleaseSource): void {
   for (const { archive, folder } of unpackRelease(source)) {
     const held = (language: keyof typeof LANGUAGES) => libraryFolders(source.root, language).filter((found) => found === folder || found.startsWith(`${folder}${sep}`));
-    const python = held('py').map((found) => projectValue(readFileSync(join(found, LANGUAGES.py), 'utf8'), 'version'))[0];
+    const python = held('py').map((found) => projectValue(readFileSync(join(found, LANGUAGES.py), 'utf8'), 'version'))[0] ?? format4Workspace(folder)?.version;
     if (python === undefined) continue;
     const other = held('r').map((found) => readDescription(readFileSync(join(found, LANGUAGES.r), 'utf8')))
       .filter(({ Version }) => Version !== python).map(({ Package, Version }) => `${Package ?? 'a package with no name'} ${Version ?? 'with no version'}`);
