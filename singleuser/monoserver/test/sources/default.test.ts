@@ -6,6 +6,7 @@
 // release, or from an R library's roxygen tags, and those the file doesn't list are left out with
 // why, as are all of a library whose repo keeps no file of it; the user removes one, which takes its bricks away and isn't given back, adds it back,
 // and takes a newer release after its review; a private repo with no token says what to give, and
+// with one GitHub takes but shows no such repo offers to replace it, and
 // nothing else breaks; a workspace from before them gets them once; and an app with none lists no
 // library of theirs, and keeps their records.
 
@@ -360,6 +361,30 @@ describe('a private default source', () => {
     // Their records say they're private, so their reads send the token from then on
     expect((await defaultsOf(w.client)).map(({ private: hidden }) => hidden)).toEqual([true, true]);
     expect((await readRecords(w.store)).every(({ details }) => details?.private === true)).toBe(true);
+  });
+
+  it("offers to replace a token GitHub takes but shows no such repo, and reads with one that sees it", async () => {
+    const given = repos();
+    for (const name of ['micro-quant/brickutils', 'micro-quant/samples']) {
+      given[name]!.token = 'github-token-1';
+      given[name]!.blind = ['github-token-awaiting-approval'];
+    }
+    const token: { value?: string } = { value: 'github-token-awaiting-approval' };
+    const w = await world({ given, token });
+    const [brickutils, samples] = await defaultsOf(w.client);
+    for (const source of [brickutils, samples]) {
+      expect(source!.status).toMatchObject({ writable: false, error: expect.stringContaining("isn't a repo your token can see") as string });
+      expect(source!.status.askToken).toEqual({ host: 'github.com', to: 'read', unseen: true });
+    }
+    expect(await listFunctions(w.client)).toEqual([]);
+
+    token.value = 'github-token-1';
+    const changed = settled(w.code);
+    const read = await defaultsOf(w.client);
+    expect(read.map(({ status }) => status.version)).toEqual([BRICKUTILS_AT, SAMPLES_AT]);
+    expect(read.every(({ status }) => status.error === undefined && status.askToken === undefined)).toBe(true);
+    await changed;
+    expect(await listFunctions(w.client)).toEqual(ALL_BRICKS);
   });
 });
 
