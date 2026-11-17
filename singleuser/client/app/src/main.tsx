@@ -29,7 +29,8 @@
 // follows the scheme the app shows (theme-color.tsx). A browser that blocks the site from storing
 // data gets a page that says so in the app's place (storage-blocked.ts). After the user's first
 // dagboard that computed again after an edit, a note asks once for a star or a visit to the
-// Discord (star-nudge.tsx).
+// Discord (star-nudge.tsx). From the user's third visit, the app asks once what they built, and
+// links the answer to a form (feedback.tsx).
 import '@microquant/app-shell/fonts.css';
 import { preloadFonts } from '@microquant/app-shell/fonts.ts';
 import { usePromptText } from '@microquant/app-shell/Prompt.tsx';
@@ -54,6 +55,7 @@ import { StartedLocalAiPanel } from './local-ai/StartedLocalAiPanel.tsx';
 import { startLocale } from './locale.ts';
 import { startRelease } from './release.tsx';
 import { startStarNudge } from './star-nudge.tsx';
+import { startFeedback } from './feedback.tsx';
 import { takeOverOnOtherPages, takeOverPrerenderedHome } from './prerendered-home.ts';
 import { createAppRouter } from './router.tsx';
 import { ThemeColor } from './theme-color.tsx';
@@ -114,6 +116,7 @@ if (localAiOn()) {
   startOnPage()?.catch(() => undefined);
 }
 startStarNudge();
+startFeedback();
 if (__PLAUSIBLE_DOMAIN__ !== null) {
   startAnalytics({ domain: __PLAUSIBLE_DOMAIN__, router });
 }
