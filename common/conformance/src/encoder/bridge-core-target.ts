@@ -9,6 +9,7 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { isObject } from '../guards.ts';
 import { type Reply, type Target, TargetFailure } from '../target.ts';
 
 const HOST = fileURLToPath(new URL('./bridge_core_host.py', import.meta.url));
@@ -16,7 +17,7 @@ const INVALID_ARGUMENT = 3;
 const NOT_FOUND = 5;
 const UNIMPLEMENTED = 12;
 
-export interface BridgeCoreTargetOptions {
+interface BridgeCoreTargetOptions {
   /** A CPython 3.14 or later with bridge_core's dependencies. Default: $CONFORMANCE_PYTHON, else python3. */
   python?: string;
 }
@@ -30,9 +31,6 @@ export interface BridgeCoreHost {
   /** Frees the host once it has answered what it was asked. */
   close(): Promise<void>;
 }
-
-const isObject = (x: unknown): x is Record<string, unknown> =>
-  x !== null && typeof x === 'object' && !Array.isArray(x);
 
 // protojson readers take a field by its proto name or its lowerCamelCase one
 const field = (x: Record<string, unknown>, name: string): unknown =>

@@ -11,9 +11,10 @@ import {
   DEFAULT_FIXTURES, enterpriseOnly, type Fixture, loadFixture, namesUser, parseRequestName, requestFiles, smokeFixtures,
 } from './fixtures.ts';
 import { applyFilter } from './filter.ts';
+import { errorMessage } from './guards.ts';
 import { ADMIN, type Target } from './target.ts';
 
-export interface RunOptions {
+interface RunOptions {
   /** The fixtures folder. Default: DEFAULT_FIXTURES, this package's. */
   fixtures?: string;
   /** Run only these fixture numbers, as test.sh does with further arguments. */
@@ -26,7 +27,7 @@ export interface RunOptions {
   log?: (line: string) => void;
 }
 
-export interface FixtureResult {
+interface FixtureResult {
   n: string;
   method: string;
   /** Why the fixture failed. */
@@ -45,8 +46,6 @@ export interface RunSummary {
   ok: boolean;
 }
 
-const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
-
 const mismatch = (what: string, differences: string[]): string =>
   `${what}\n\n${differences.map((d) => `  ${d}`).join('\n')}`;
 
@@ -57,7 +56,7 @@ async function runFixture(target: Target, fixture: Fixture, log: (line: string) 
   try {
     reply = await target.call(fixture.method, fixture.request, user, { first: true });
   } catch (err) {
-    return `The request failed: ${message(err)}`;
+    return `The request failed: ${errorMessage(err)}`;
   }
   if (!reply.ok) {
     if (fixture.error === undefined) {
@@ -76,7 +75,7 @@ async function runFixture(target: Target, fixture: Fixture, log: (line: string) 
       try {
         response = applyFilter(fixture.filter, response);
       } catch (err) {
-        return message(err);
+        return errorMessage(err);
       }
     }
     const differences = responseDifferences(fixture.response, response);
@@ -105,7 +104,12 @@ export async function run(target: Target, options: RunOptions = {}): Promise<Run
   const skips = skipEnterpriseOnly ? enterpriseOnly(dir) : {};
   const smoke = options.smoke ? smokeFixtures(dir) : undefined;
   const only = options.only?.length ? new Set(options.only) : undefined;
-  const selected = requestFiles(dir).map((file) => ({ file, ...parseRequestName(file) }))
+  const entries = requestFiles(dir).map((file) => ({ file, ...parseRequestName(file) }));
+  // A folder with no fixtures, such as a mistyped path, must not pass as a run with no errors
+  if (entries.length === 0) {
+    throw new Error(`No fixtures in: ${dir}`);
+  }
+  const selected = entries
     .filter(({ n }) => (!smoke || Object.hasOwn(smoke, n)) && (!only || only.has(n)));
   refuseOtherUsers(target, dir, selected, skips);
 
@@ -117,6 +121,14 @@ export async function run(target: Target, options: RunOptions = {}): Promise<Run
   for (const entry of selected) {
     if (Object.hasOwn(skips, entry.n)) enterpriseSkips++;
     results.push(await runEntry(target, dir, entry, skips, log));
+  }
+  // A number asked for that has no request file fails, so that a typo isn't a passing run
+  for (const n of only ?? []) {
+    if (!entries.some((entry) => entry.n === n)) {
+      const failure = `No such fixture: ${n}`;
+      log(`> ${n}\n\n${failure}\n`);
+      results.push({ n, method: '', failure });
+    }
   }
   return summarize(target, results, enterpriseSkips, log);
 }
@@ -154,7 +166,7 @@ async function runEntry(target: Target, dir: string, { file, n, method }: Entry,
   try {
     fixture = loadFixture(dir, file);
   } catch (err) {
-    failure = `Can't load the fixture: ${message(err)}`;
+    failure = `Can't load the fixture: ${errorMessage(err)}`;
   }
   log(`> ${n}: testing ${method}@${target.name}${fixture ? ` as ${target.caller ?? (fixture.user ?? ADMIN).email}` : ''}`);
   if (fixture) {

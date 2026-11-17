@@ -313,6 +313,27 @@ describe('Share via git', () => {
     );
   });
 
+  it('takes its steps in order, numbered, each with a line at most, and keeps the longer notes behind Learn more', async () => {
+    await render();
+    await openShare();
+    // The steps to take, numbered, and the results, which are optional, after them
+    const steps = [...modal()!.querySelectorAll('[data-step-number]')].map((number) => number.parentElement?.textContent);
+    expect(steps).toEqual(['1Repo URL', '2How to publish', "3Each dagboard's link"]);
+
+    await type(remoteField(), 'https://github.com/ada/dagboards');
+    await enter(remoteField());
+
+    // Where the token goes, in sight, and who else can read it, a click away
+    const kept = byTestId('host-token-kept')!;
+    const more = [...kept.querySelectorAll('button')].find((b) => b.textContent === 'Learn more')!;
+    expect(kept.textContent).toContain('The token stays in this browser and goes only to github.com, with each push.');
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    await click(more);
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    expect(more.textContent).toBe('Show less');
+    expect(kept.textContent).toContain('Any script on this page, browser extensions included, can read it.');
+  });
+
   it('saves a URL with a token in it without the token, which the workspace\'s files would share', async () => {
     await render();
     await openShare();
@@ -489,13 +510,13 @@ describe('Share via git', () => {
     await click(button('Use this folder'));
 
     expect(useDriveFolder).toHaveBeenCalledWith('dropbox', {
-      name: 'Dagboard workspace',
+      name: 'dagboard.workspace',
     });
     expect(byTestId('share-drive-location')?.textContent).toBe(
-      'The folder Dagboard workspace in Dropbox'
+      'The folder dagboard.workspace in Dropbox'
     );
     expect(byTestId('share-drive-steps')?.textContent).toBe(
-      'In Dropbox, open Apps, then dagboard.ai, select Dagboard workspace and choose Share. Others find it in their own Dropbox.'
+      'In Dropbox, open Apps, then dagboard.ai, select dagboard.workspace and choose Share. Others find it in their own Dropbox.'
     );
     expect(button('Keep in Dropbox')).toBeUndefined();
   });
@@ -784,6 +805,7 @@ describe("Share via git's commit and push", () => {
     expect(tokenField()!.type).toBe('password');
     expect(tokenField()!.placeholder).toBe('Paste your GitHub token');
     expect(messageField()!.value).toBe('Share my dagboards');
+    expect(messageField()!.required).toBe(true);
     expect(button('Commit and push')!.disabled).toBe(true);
 
     await type(tokenField(), 'a-token-of-ada');
@@ -813,6 +835,20 @@ describe("Share via git's commit and push", () => {
     await click(button('Commit and push'));
     expect(tokens.set).toHaveBeenCalledOnce();
     expect(pushRepo).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the token and the commit message typed while another way to publish shows', async () => {
+    await renderPush();
+    await type(tokenField(), 'a-token-of-ada');
+    await type(messageField(), 'Add the rates');
+
+    await chooseWay('git');
+    expect(tokenField()!.closest('[hidden]')).not.toBeNull();
+    await chooseWay('push');
+
+    expect(tokenField()!.closest('[hidden]')).toBeNull();
+    expect(tokenField()!.value).toBe('a-token-of-ada');
+    expect(messageField()!.value).toBe('Add the rates');
   });
 
   it('shows the commits of a branch that moved since the last push, and pushes on top only once asked', async () => {
@@ -853,6 +889,73 @@ describe("Share via git's commit and push", () => {
     expect(button('Push on top')).toBeUndefined();
   });
 
+  // As Chrome does to a focused button that turns disabled, which jsdom doesn't: the button
+  // blurs, and the focus falls to the page
+  const dropFocus = () =>
+    act(() => {
+      const away = document.body.appendChild(document.createElement('button'));
+      away.focus();
+      away.remove();
+    });
+
+  it('gives Commit and push back the focus that the browser took from it while it pushed', async () => {
+    let done = () => {};
+    const pushRepo = vi.fn(
+      (_request: PushRepoRequest) =>
+        new Promise<RepoPush>((resolve) => {
+          done = () => resolve(PUSHED);
+        })
+    );
+    await renderPush(fakeTokens({ set: true, remember: true }), pushRepo);
+    const push = button('Commit and push')!;
+
+    push.focus();
+    await act(async () => push.click());
+    await settle();
+    expect(push.disabled).toBe(true);
+    dropFocus();
+    expect(document.activeElement).toBe(document.body);
+
+    await act(async () => done());
+    await settle();
+    expect(outcome()?.textContent).toBe('Pushed 12 files to main. See the commit');
+    expect(document.activeElement).toBe(button('Commit and push'));
+  });
+
+  it("gives Connect back the focus that the browser took from it where the host's sign-in fails", async () => {
+    let fail = () => {};
+    const tokens = {
+      ...fakeTokens(),
+      signIns: [{ host: 'github.com' as const }],
+      signIn: vi.fn(
+        () =>
+          new Promise<never>((_resolve, reject) => {
+            fail = () =>
+              reject(
+                errorResponse({
+                  code: Code.UNAVAILABLE,
+                  message: "GitHub's sign-in closed",
+                  details: [],
+                })
+              );
+          })
+      ),
+    };
+    await renderPush(tokens);
+    const connect = button('Connect GitHub')!;
+
+    connect.focus();
+    await act(async () => connect.click());
+    await settle();
+    expect(connect.disabled).toBe(true);
+    dropFocus();
+
+    await act(async () => fail());
+    await settle();
+    expect(modal()?.textContent).toContain("GitHub's sign-in closed");
+    expect(document.activeElement).toBe(button('Connect GitHub'));
+  });
+
   it('says when there was nothing to push, and why a push failed', async () => {
     const pushRepo = vi
       .fn<(request: PushRepoRequest) => Promise<RepoPush>>()
@@ -881,6 +984,38 @@ describe("Share via git's commit and push", () => {
     expect(byTestId('push-failed')?.textContent).toBe(
       'github.com refused your token: it may be wrong or expired. Paste a new one.'
     );
+  });
+
+  it('says how the push went, and why it failed, to screen readers', async () => {
+    const pushRepo = vi
+      .fn<(request: PushRepoRequest) => Promise<RepoPush>>()
+      .mockResolvedValueOnce({
+        kind: 'unchanged',
+        branch: 'main',
+        commit: COMMIT,
+      })
+      .mockRejectedValueOnce(
+        errorResponse({
+          code: Code.UNAUTHENTICATED,
+          message: 'github.com refused your token',
+          details: [],
+        })
+      );
+    await renderPush(fakeTokens({ set: true, remember: true }), pushRepo);
+    // There before the push, so that its change is said
+    const status = byTestId('push-status');
+    expect(status?.getAttribute('role')).toBe('status');
+    expect(status?.textContent).toBe('');
+
+    await click(button('Commit and push'));
+    expect(byTestId('push-status')).toBe(status);
+    expect(status?.textContent).toBe(
+      'Nothing to push: main already has the workspace as it is.'
+    );
+
+    await click(button('Commit and push'));
+    expect(status?.textContent).toBe('');
+    expect(byTestId('push-failed')?.getAttribute('role')).toBe('alert');
   });
 
   it('keeps Remember as it changes, and removes the token', async () => {

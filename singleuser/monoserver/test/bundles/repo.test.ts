@@ -4,19 +4,20 @@
 // writing and reading a repo, and its README, with its link to open the repo in the app once the
 // repo the user pushes it to is known, and no dagboard in it.
 
-import { create, fromJson } from '@bufbuild/protobuf';
+import { create, fromJson, toJson, type JsonObject } from '@bufbuild/protobuf';
 import { Code, RpcError } from '@microquant/contracts/rpc';
 import { DagResultsSchema } from '@microquant/contracts/shared/dag';
 import { DagboardSchema } from '@microquant/contracts/shared/dagboard';
 import { FunctionMetadataSchema } from '@microquant/contracts/shared/faasd';
 import { RuntimeDescriptorSchema } from '@microquant/contracts/shared/runtime';
-import { UserSettingsSchema } from '@microquant/contracts/shared/settings';
+import { AppearanceSchema, UserSettingsSchema } from '@microquant/contracts/shared/settings';
 import { describe, expect, it } from 'vitest';
 import {
-  brickOfPath, dgbFile, dgbPath, fromTopFolder, gitignoreText, initPaths, isBrickFile, isLibraryName, isRepo, lockFile, metadataFile, modulePath,
-  peekRepo, pyprojectText, readDgbFile, readmeText, readLock, readMetadataFile, readPyproject, readRepo, readSettingFile, readSnapshotFile, repoBrickIds,
-  settingFile, snapshotFile, titleFileName, titleOf, withLibraryName, writeRepo, type RepoContents,
+  brickOfPath, dgbFile, dgbPath, earlierReadmeTexts, fromTopFolder, gitignoreText, initPaths, isBrickFile, isLibraryName, isRepo, lockFile, metadataFile, modulePath,
+  peekRepo, pyprojectText, readDgbFile, readmeText, readLock, readMetadataFile, readPyproject, readRepo, readSettingFile, readSnapshotFile, repoBrickIds, REPO_FORMAT,
+  settingFile, sharedSettings, snapshotFile, titleFileName, titleOf, withDeviceSettings, withLibraryName, writeRepo, type RepoContents,
 } from '../../src/bundles/repo.ts';
+import { format4Of } from '../format4.ts';
 import { PYODIDE, PYODIDE_ID, R_ID } from './fixtures.ts';
 
 const encode = (value: string) => new TextEncoder().encode(value);
@@ -233,8 +234,13 @@ describe('the lock', () => {
   });
 
   it('is refused in a newer format with FAILED_PRECONDITION, and when it isn\'t a lock with INVALID_ARGUMENT', async () => {
-    expect(await rejection(() => readLock(json({ format: 4, edition: 'single-user' })))).toMatchObject({
-      code: Code.FAILED_PRECONDITION, message: 'the workspace has format version 4, and this app reads up to 3',
+    expect(await rejection(() => readLock(json({ format: 5, edition: 'single-user' })))).toMatchObject({
+      code: Code.FAILED_PRECONDITION, message: 'the workspace has format version 5, and this app reads up to 4',
+    });
+    // Format 4 reads, but not where the app would write the workspace back in format 3
+    expect(readLock(json({ format: 4, edition: 'single-user' }))).toMatchObject({ format: 4, edition: 'single-user' });
+    expect(await rejection(() => readLock(json({ format: 4, edition: 'single-user' }), REPO_FORMAT))).toMatchObject({
+      code: Code.FAILED_PRECONDITION, message: "the workspace is in workspace format 4, which this release of the app reads but doesn't write yet",
     });
     for (const lock of [{ format: 1 }, { format: '2' }, { format: 2.5 }, [], { format: 2, libraries: {} }, { format: 2, libraries: [{ version: '1' }] },
       { format: 2, runtimes: [{ language: 'python' }] }, { format: 2, runtimes: [{ id: R_ID }, { id: R_ID }] },
@@ -246,9 +252,11 @@ describe('the lock', () => {
   });
 
   it('gives its format and edition to a peek, which reads a newer format without refusing it', () => {
-    expect(peekRepo(new Map([['.dagboard/lock.json', json({ format: 4, edition: 'single-user' })]]))).toEqual({ formatVersion: 4, edition: 'single-user', build: '', backup: false });
+    expect(peekRepo(new Map([['.dagboard/lock.json', json({ format: 5, edition: 'single-user' })]]))).toEqual({ formatVersion: 5, edition: 'single-user', build: '', backup: false });
     expect(peekRepo(new Map([['.dagboard/lock.json', json({ format: 2, edition: 'single-user', backup: true })]]))).toMatchObject({ formatVersion: 2, backup: true });
     expect(peekRepo(new Map())).toEqual({ formatVersion: 3, edition: '', build: '', backup: false });
+    // A repo in format 4 without a lock has its layout's format
+    expect(peekRepo(new Map([['settings.json', json({ format: 4 })]]))).toEqual({ formatVersion: 4, edition: '', build: '', backup: false });
   });
 });
 
@@ -302,14 +310,25 @@ describe('the other files', () => {
     }
   });
 
-  it("keep the user's settings without the workspace's library, which pyproject.toml names", () => {
-    const userSettings = fromJson(UserSettingsSchema, { favourites: ['a'], siteAppearance: { styles: { workspaceLibrary: 'mine', radius: 'md' } } });
+  it("keep the workspace's part of the user's settings, without the device's or the workspace's library, which pyproject.toml names", () => {
+    const shared = { committedResults: ['D1'], gitRemote: 'https://github.com/ada/dagboards' };
+    const userSettings = fromJson(UserSettingsSchema, {
+      favourites: ['a'], theme: 'dark', language: 'fr',
+      siteAppearance: { colorScheme: 'dark', displayKeyboardShortcuts: true, styles: { workspaceLibrary: 'mine', radius: 'md', tipsOff: true, ...shared } },
+    });
     const { path, bytes } = settingFile({ kind: 'user', id: 'studio.settings', userSettings });
     expect(path).toBe('.dagboard/settings/user.json');
-    expect(JSON.parse(decode(bytes))).toEqual({ id: 'studio.settings', userSettings: { favourites: ['a'], siteAppearance: { styles: { radius: 'md' } } } });
-    expect(readSettingFile(path, settingFile({ kind: 'user', id: 'studio.settings', userSettings }).bytes)).toMatchObject({
-      kind: 'user', userSettings: { siteAppearance: { styles: { radius: 'md' } } },
-    });
+    expect(JSON.parse(decode(bytes))).toEqual({ id: 'studio.settings', userSettings: { favourites: ['a'], siteAppearance: { styles: shared } } });
+    expect(readSettingFile(path, bytes)).toMatchObject({ kind: 'user', userSettings: { siteAppearance: { styles: shared } } });
+    // Settings with none of the workspace's but the library write the favourites alone
+    const device = fromJson(UserSettingsSchema, { siteAppearance: { colorScheme: 'light', styles: { workspaceLibrary: 'mine', seenTips: ['home'] } } });
+    expect(JSON.parse(decode(settingFile({ kind: 'user', id: 'studio.settings', userSettings: device }).bytes))).toEqual({ id: 'studio.settings', userSettings: {} });
+  });
+
+  it("read a file's device settings back, as starting values for a browser without its own", () => {
+    const userSettings = fromJson(UserSettingsSchema, { favourites: ['a'], siteAppearance: { colorScheme: 'dark', styles: { tipsOff: true, exportReminder: { off: true } } } });
+    const bytes = new TextEncoder().encode(JSON.stringify({ id: 'studio.settings', userSettings: toJson(UserSettingsSchema, userSettings) }));
+    expect(readSettingFile('.dagboard/settings/user.json', bytes)).toMatchObject({ userSettings: { siteAppearance: { colorScheme: 'dark', styles: { tipsOff: true } } } });
   });
 
   it("name the user's favourite dagboards by their refs, the user's own by title, and read either form back", () => {
@@ -372,6 +391,19 @@ describe('a zip of the folder', () => {
     expect(isRepo(new Map([...repo(), ['manifest.json', encode('{}')]]))).toBe(false);
     expect(isRepo(new Map([['manifest.json', encode('{}')]]))).toBe(false);
   });
+
+  it("is a repo in format 4 by format 4's own files, or its lock, and is read from its top folder by its settings.json too", () => {
+    const format4 = (prefix = '') => new Map([[`${prefix}settings.json`, json({ format: 4 })], [`${prefix}dagboards/D1.dgb`, encode('{}')]]);
+    expect(isRepo(format4())).toBe(true);
+    expect(isRepo(new Map([['pyenv.json', json({ format: 4 })]]))).toBe(true);
+    expect(isRepo(new Map([['logicbricks/python/mine/double.py', encode(DOUBLE)]]))).toBe(true);
+    expect(isRepo(new Map([['.dagboard/lock.json', json({ format: 4 })], ['dagboards/D1.dgb', encode('{}')]]))).toBe(true);
+    // A lock of format 3, or a dagboard alone, is no repo without its pyproject.toml, as before format 4
+    expect(isRepo(new Map([['.dagboard/lock.json', json({ format: 3 })], ['dagboards/D1.dgb', encode('{}')]]))).toBe(false);
+    expect(isRepo(new Map([['dagboards/D1.dgb', encode('{}')]]))).toBe(false);
+    expect([...fromTopFolder(format4('my workspace/')).keys()]).toEqual(['settings.json', 'dagboards/D1.dgb']);
+    expect([...fromTopFolder(new Map([['ws/pyenv.json', json({ format: 4 })]])).keys()]).toEqual(['pyenv.json']);
+  });
 });
 
 describe('a repo', () => {
@@ -401,12 +433,79 @@ describe('a repo', () => {
     expect(decode(files.get('mine/double.py'))).toBe(DOUBLE);
     expect(files.get('mine/__init__.py')).toEqual(new Uint8Array());
     expect(await readRepo(files, ['examples'])).toEqual({
-      formatVersion: 3, edition: 'single-user', build: '', library: 'mine', backup: false, lock: CONTENTS.lock,
+      formatVersion: 3, edition: 'single-user', build: '', library: 'mine', folder: 'mine/', backup: false, lock: CONTENTS.lock,
       dagboards: [{ ...CONTENTS.dagboards[1], results: false }, CONTENTS.dagboards[0]],
       // In path order; a brick whose metadata isn't kept has none
       bricks: [{ id: '_private/double', code: DOUBLE }, CONTENTS.bricks[0]],
       data: CONTENTS.data, settings: {}, sources: new Map(), widgets: [],
     });
+  });
+
+  it('is read in format 4 as its format-3 conversion is, with the same bricks, ids and dagboards, from logicbricks/python/<library>/', async () => {
+    const files = await writeRepo(CONTENTS);
+    const format4 = format4Of(files);
+    expect([...format4.keys()].filter((path) => path.endsWith('.py')).sort()).toEqual([
+      'logicbricks/python/mine/__init__.py', 'logicbricks/python/mine/double.py', 'logicbricks/python/mine/txt/__init__.py', 'logicbricks/python/mine/txt/upper.py',
+    ]);
+    expect(format4.has('pyproject.toml')).toBe(false);
+    const three = await readRepo(files, ['examples']);
+    expect(await readRepo(format4, ['examples'])).toEqual({ ...three, formatVersion: 4, folder: 'logicbricks/python/mine/' });
+    // Without a lock, the layout's format
+    format4.delete('.dagboard/lock.json');
+    expect(await readRepo(format4, ['examples'])).toMatchObject({ formatVersion: 4, library: 'mine', bricks: three.bricks, dagboards: three.dagboards });
+  });
+
+  it("reads format 4's settings.json as format 3's settings files: its favourites, the results it keeps, its remote and its appearance", async () => {
+    const userSettings = fromJson(UserSettingsSchema, {
+      favourites: ['dashboard:_root._private.Kept'], siteAppearance: { styles: { committedResults: ['Kept'], gitRemote: 'https://github.com/ada/rates' } },
+    });
+    const settings = { user: { id: 'studio.settings', userSettings }, appearance: { id: 'studio.settings', appearance: fromJson(AppearanceSchema, { primaryColor: 'teal' }) } };
+    const files = await writeRepo({ ...CONTENTS, settings });
+    const format4 = format4Of(files);
+    expect(JSON.parse(decode(format4.get('settings.json')))).toEqual({
+      format: 4, library: { python: 'mine' }, favourites: ['dagboard:Kept'], keepResults: ['Kept'], remote: 'https://github.com/ada/rates', appearance: { primaryColor: 'teal' },
+    });
+    expect((await readRepo(format4, ['examples'])).settings).toEqual((await readRepo(files, ['examples'])).settings);
+    // .dagboard/settings/ isn't format 4's, so its files there are left alone
+    format4.set('.dagboard/settings/user.json', files.get('.dagboard/settings/user.json')!);
+    format4.set('settings.json', json({ format: 4, library: { python: 'mine' } }));
+    expect((await readRepo(format4, ['examples'])).settings).toEqual({});
+  });
+
+  it("is read in format 4 when it has format 4's files and a pyproject.toml too, which is just a file then", async () => {
+    const format4 = format4Of(await writeRepo(CONTENTS));
+    format4.set('pyproject.toml', encode(pyprojectText('other')));
+    format4.set('other/triple.py', encode('def handle(x: float) -> float:\n    return 3 * x\n'));
+    const read = await readRepo(format4, ['examples']);
+    expect(read).toMatchObject({ library: 'mine', folder: 'logicbricks/python/mine/' });
+    expect(read.bricks.map(({ id }) => id)).toEqual(['_private/double', '_private/txt.upper']);
+  });
+
+  it("names the library 'workspace' in format 4 when settings.json names none, or there's none", async () => {
+    const format4 = format4Of(await writeRepo({ ...CONTENTS, library: 'workspace' }));
+    format4.set('settings.json', json({ format: 4 }));
+    expect(await readRepo(format4, ['examples'])).toMatchObject({ library: 'workspace', folder: 'logicbricks/python/workspace/' });
+    format4.delete('settings.json');
+    expect((await readRepo(format4, ['examples'])).bricks.map(({ id }) => id)).toEqual(['_private/double', '_private/txt.upper']);
+  });
+
+  it("is refused in format 4 for a settings.json or pyenv.json the format refuses, an app's library, and a newer format", async () => {
+    const files = async (change: (files: Map<string, Uint8Array>) => void) => {
+      const format4 = format4Of(await writeRepo(CONTENTS));
+      change(format4);
+      return format4;
+    };
+    const cases: [string, Map<string, Uint8Array>, number][] = [
+      ['settings.json that isn\'t JSON', await files((f) => f.set('settings.json', encode('{'))), Code.INVALID_ARGUMENT],
+      ['a library that isn\'t an identifier', await files((f) => f.set('settings.json', json({ format: 4, library: { python: 'my-lib' } }))), Code.INVALID_ARGUMENT],
+      ["an app's library as the workspace's", await files((f) => f.set('settings.json', json({ format: 4, library: { python: 'examples' } }))), Code.INVALID_ARGUMENT],
+      ['a pyenv.json with a package off its names', await files((f) => f.set('pyenv.json', json({ format: 4, packages: { SciPy: '*' } }))), Code.INVALID_ARGUMENT],
+      ['a newer settings.json', await files((f) => f.set('settings.json', json({ format: 5 }))), Code.FAILED_PRECONDITION],
+      ['a newer lock', await files((f) => f.set('.dagboard/lock.json', json({ format: 5 }))), Code.FAILED_PRECONDITION],
+    ];
+    for (const [what, repoFiles, code] of cases) {
+      expect({ what, code: (await rejection(() => readRepo(repoFiles, ['examples']))).code }).toEqual({ what, code });
+    }
   });
 
   it("keeps where its dagboards from outside came from, which are read only from a backup's", async () => {
@@ -472,7 +571,7 @@ describe('a repo', () => {
       ['no pyproject.toml', await files((f) => f.delete('pyproject.toml')), Code.INVALID_ARGUMENT],
       ["an app's library as the workspace's", await files((f) => f.set('pyproject.toml', encode(pyprojectText('examples')))), Code.INVALID_ARGUMENT],
       ['a library that isn\'t an identifier', await files((f) => f.set('pyproject.toml', encode(pyprojectText('my-lib')))), Code.INVALID_ARGUMENT],
-      ['a newer lock', await files((f) => f.set('.dagboard/lock.json', json({ format: 4 }))), Code.FAILED_PRECONDITION],
+      ['a newer lock', await files((f) => f.set('.dagboard/lock.json', json({ format: 5 }))), Code.FAILED_PRECONDITION],
       ['a dagboard at another title\'s name', await files((f) => f.set('dagboards/Other.dgb', f.get('dagboards/Kept.dgb')!)), Code.INVALID_ARGUMENT],
       ['results at another title\'s name', await files((f) => f.set('dagboards/Other.results.json', f.get('dagboards/Kept.results.json')!)), Code.INVALID_ARGUMENT],
       ['a brick that isn\'t UTF-8', await files((f) => f.set('mine/double.py', new Uint8Array([0xff]))), Code.INVALID_ARGUMENT],
@@ -520,18 +619,20 @@ describe('the README', () => {
     expect(text).not.toContain('once the URL of the repo');
   });
 
-  it("links to the folder for the people it's shared with in a cloud drive, and to the repo too once it's known", () => {
-    const drive = { drive: 'google-drive', id: 'f1', name: 'Dagboard workspace' } as const;
-    const text = readmeText({ library: 'mine', drive });
+  it("knows the README an earlier release wrote in a cloud drive's folder, with the folder's link, and in the account", () => {
+    const drive = { drive: 'google-drive', id: 'f1', name: 'dagboard.workspace' } as const;
+    expect(earlierReadmeTexts({ library: 'mine' }, undefined)).toEqual([]);
+    const [text] = earlierReadmeTexts({ library: 'mine' }, drive);
     expect(text).toContain(
       "[Open in dagboard.ai](https://dagboard.ai/open?src=drive:gdrive/f1) opens this folder's dagboards in the app for the people it's shared with in Google Drive, once they sign in to Google Drive. Opening them runs this folder's Python code");
-    expect(text).not.toContain('once the URL of the repo');
     expect(text).not.toContain('git:');
-
-    expect(readmeText({ library: 'mine', drive: { ...drive, drive: 'dropbox', id: 'id:a/b' } }))
+    expect(earlierReadmeTexts({ library: 'mine' }, { ...drive, drive: 'dropbox', id: 'id:a/b' })[0])
       .toContain('(https://dagboard.ai/open?src=drive:dropbox/id%3Aa%2Fb) opens this folder\'s dagboards in the app for the people it\'s shared with in Dropbox, once they sign in to Dropbox.');
-    expect(readmeText({ library: 'mine', drive, repo: REPO })).toContain(
+    expect(earlierReadmeTexts({ library: 'mine', repo: REPO }, drive)[0]).toContain(
       "once they sign in to Google Drive. [This link](https://dagboard.ai/open?src=git:github.com/ada/dagboards) opens them from the default branch of the repo they're pushed to. Opening them runs this folder's Python code");
+    // The account's named the repo, and its code the folder's
+    const [account] = earlierReadmeTexts({ library: 'mine' }, { drive: 'dagboard', id: 'a1', name: 'dagboard.workspace' });
+    expect(account).toBe(readmeText({ library: 'mine' }).replace("runs this repo's Python code", "runs this folder's Python code"));
   });
 
   it("is written with the link to the repo that the user's settings name, on GitHub or GitLab, whatever its dagboards", async () => {
@@ -548,5 +649,46 @@ describe('the README', () => {
     for (const remote of ['https://bitbucket.org/ada/dagboards', 'https://github.com/ada/dagboards/tree/main']) {
       expect(decode((await writeRepo(contents(remote))).get('README.md'))).not.toContain('](https://dagboard.ai/open');
     }
+  });
+});
+
+describe("the user's settings, the workspace's part and the device's", () => {
+  const settings = (json: JsonObject) => fromJson(UserSettingsSchema, json);
+  const json = (userSettings: ReturnType<typeof settings>) => toJson(UserSettingsSchema, userSettings);
+  const SHARED = { committedResults: ['D1'], gitRemote: 'https://github.com/ada/dagboards', workspaceLibrary: 'mine' };
+  // Settings as a file an earlier release wrote holds them, the device's with the workspace's
+  const FILE = {
+    favourites: ['dashboard:_root._private.D1'], theme: 'dark', language: 'fr',
+    siteAppearance: { colorScheme: 'dark', displayKeyboardShortcuts: true, styles: { tipsOff: true, spotlightResults: 'contextual', exportReminder: { lastExport: 'then' }, ...SHARED } },
+  };
+
+  it("are the favourites and the styles that keep the results kept, the remote and the library, for the workspace", () => {
+    expect(json(sharedSettings(settings(FILE)))).toEqual({ favourites: FILE.favourites, siteAppearance: { styles: SHARED } });
+    expect(json(sharedSettings(settings({ siteAppearance: { colorScheme: 'dark', styles: { tipsOff: true } } })))).toEqual({});
+  });
+
+  it("brought to a browser, take the workspace's part from the file and keep the browser's own device settings", () => {
+    const own = settings({
+      favourites: ['dashboard:_root._private.D9'], language: 'de',
+      siteAppearance: { colorScheme: 'light', styles: { tipsOff: false, seenTips: ['home'], exportReminder: { lastExport: 'now' }, committedResults: ['D9'] } },
+    });
+    expect(json(withDeviceSettings(settings(FILE), own))).toEqual({
+      favourites: FILE.favourites, theme: 'dark', language: 'de',
+      siteAppearance: {
+        colorScheme: 'light', displayKeyboardShortcuts: true,
+        styles: { tipsOff: false, seenTips: ['home'], spotlightResults: 'contextual', exportReminder: { lastExport: 'now' }, ...SHARED },
+      },
+    });
+  });
+
+  it("brought to a browser without its own, take the file's device settings as starting values, but never its export reminder", () => {
+    const styles: JsonObject = { ...FILE.siteAppearance.styles };
+    delete styles.exportReminder;
+    expect(json(withDeviceSettings(settings(FILE)))).toEqual({ ...FILE, siteAppearance: { ...FILE.siteAppearance, styles } });
+  });
+
+  it("brought to a browser, drop the workspace's part the file doesn't have, and keep the device's", () => {
+    const own = settings({ favourites: ['a'], siteAppearance: { colorScheme: 'light', styles: { ...SHARED, tipsOff: true } } });
+    expect(json(withDeviceSettings(settings({}), own))).toEqual({ siteAppearance: { colorScheme: 'light', styles: { tipsOff: true } } });
   });
 });

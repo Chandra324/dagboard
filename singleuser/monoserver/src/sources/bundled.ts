@@ -15,16 +15,18 @@ import { dagFunctionNodes, outOfSyncNodes } from '@microquant/model/dashboards/u
 import { unifiedDiff } from '../bundles/diff.ts';
 import { compare } from '../bundles/files.ts';
 import { readBundleFiles, type BundleDagboard } from '../bundles/format.ts';
-import { isRepo, readRepo } from '../bundles/repo.ts';
+import { isRepo, layoutOf, readRepo } from '../bundles/repo.ts';
 import { WorkspaceBundles } from '../bundles/workspace.ts';
 import { sameBytes } from '../bytes.ts';
 import { BrickExecutor } from '../hosts/executor.ts';
 import type { RuntimeHosts } from '../hosts/host.ts';
-import { FunctionRegistry, type LibraryBrick } from '../registry/registry.ts';
+import { FunctionRegistry, libraryBricksOf, type LibraryBricks } from '../registry/registry.ts';
 import { toGatewayJson } from '../protojson.ts';
 import { RuntimeCatalogue } from '../runtimes.ts';
 import { ObjectStore } from '../store/object-store.ts';
 import { EmptyDriver, OverlayDriver } from '../store/overlay.ts';
+import { pythonDeclarations } from './declarations.ts';
+import type { SourceConnection } from './driver.ts';
 import { bundleSamples } from './samples.ts';
 
 export interface BundledSourceOptions {
@@ -35,7 +37,7 @@ export interface BundledSourceOptions {
    */
   hosts: (packages?: readonly PackageFile[]) => { hosts: RuntimeHosts; close(): void };
   /** The app's libraries' bricks, which a source's dagboards may use. Default: none. */
-  library?: readonly LibraryBrick[];
+  library?: LibraryBricks;
   /** The runtime catalogue. Default: Pyodide's Python. */
   runtimes?: RuntimeCatalogue;
 }
@@ -132,10 +134,26 @@ export function changes(before: Map<string, Uint8Array>, after: Map<string, Uint
   return files;
 }
 
+/**
+ * What a source's library requires at the version its files are, as its pyproject.toml says, or
+ * its pyenv.json and renv.json in workspace format 4: the environment release in `[tool.bricks]`
+ * requires-environment, or the newer of pyenv.json's and renv.json's `release`, if any. Undefined for files with neither a
+ * pyproject.toml nor format 4's files the app can read, which say nothing of it.
+ */
+export function requiresOf(files: Map<string, Uint8Array>): SourceConnection['requires'] {
+  try {
+    const layout = layoutOf(files);
+    const release = pythonDeclarations(layout).release?.release;
+    return release === undefined ? {} : { environment: release };
+  } catch {
+    return undefined;
+  }
+}
+
 const text = (bytes: Uint8Array | undefined): string | undefined => (bytes === undefined ? undefined : new TextDecoder().decode(bytes));
 
 /** The names of the app's libraries, whose bricks a source's dagboards name `<library>/<module.path>` in its files. */
-export const appLibraries = ({ library = [] }: BundledSourceOptions): string[] => [...new Set(library.map(({ library: name }) => name))];
+export const appLibraries = ({ library }: BundledSourceOptions): string[] => [...new Set(libraryBricksOf(library).map(({ library: name }) => name))];
 
 /**
  * The dagboards of `after` whose function nodes it puts out of sync with the bundle's own bricks

@@ -17,6 +17,7 @@ import { fromTopFolder, pyprojectText } from '../../src/bundles/repo.ts';
 import { InstalledWidgets } from '../../src/widgets/index.ts';
 import { FakeDrive, type FakeDriveFolder } from '../store/drive-fakes.ts';
 import { MemoryFolder } from '../store/memory-folder.ts';
+import { format4Of } from '../format4.ts';
 import { DAGBOARD, dagboardUsing, saveBrick, snapshot, SNAPSHOT, workspace } from './fixtures.ts';
 
 const encode = (value: string) => new TextEncoder().encode(value);
@@ -109,7 +110,7 @@ function fakeHost(answer: (url: string, headers: Record<string, string>) => Answ
 const json = (value: unknown): Reply => ({ body: JSON.stringify(value), headers: { 'Content-Type': 'application/json' } });
 
 // GitHub's API and raw files for ada/dagboards, whose main branch and v1 tag have these files
-function github(files: Map<string, Uint8Array>, { sizes = true, truncated = false } = {}): FakeHost {
+function github(files: Map<string, Uint8Array>, { sizes = true, truncated = false, links = new Set<string>() } = {}): FakeHost {
   const api = 'https://api.github.com/repos/ada/dagboards';
   const commits: Record<string, string> = { main: COMMIT, v1: TAGGED, 'release/1': TAGGED };
   return fakeHost((url, headers) => {
@@ -130,7 +131,7 @@ function github(files: Map<string, Uint8Array>, { sizes = true, truncated = fals
         sha: COMMIT, truncated,
         tree: [
           ...[...folders].map((path) => ({ path, type: 'tree' })),
-          ...[...files].map(([path, bytes]) => ({ path, type: 'blob', ...(sizes && { size: bytes.length }) })),
+          ...[...files].map(([path, bytes]) => ({ path, type: 'blob', ...(sizes && { size: bytes.length }), ...(links.has(path) && { mode: '120000' }) })),
           { path: 'vendor/lib', type: 'commit' },
         ],
       });
@@ -147,9 +148,9 @@ function github(files: Map<string, Uint8Array>, { sizes = true, truncated = fals
 }
 
 // GitLab's API for team/finance/dagboards, which lists the tree `perPage` files a page, without sizes
-function gitlab(files: Map<string, Uint8Array>, perPage = 100): FakeHost {
+function gitlab(files: Map<string, Uint8Array>, perPage = 100, links = new Set<string>()): FakeHost {
   const api = 'https://gitlab.com/api/v4/projects/team%2Ffinance%2Fdagboards';
-  const tree = [...files.keys()].map((path) => ({ path, type: 'blob' }));
+  const tree = [...files.keys()].map((path) => ({ path, type: 'blob', ...(links.has(path) && { mode: '120000' }) }));
   return fakeHost((url) => {
     if (url === api) {
       return json({ default_branch: 'main', path_with_namespace: 'team/finance/dagboards' });
@@ -179,15 +180,38 @@ const TEAM_REPO = { host: 'gitlab.com', path: 'team/finance/dagboards' } as cons
 
 describe('a source from outside', () => {
   it('is read of what the app reads: the package, the dagboards, the lock, the bricks\' metadata, the widgets\' files and the data', () => {
-    expect([...ADA.keys()].filter((path) => sourcePart(path, 'ada') !== undefined).sort()).toEqual(READ);
-    expect(sourcePart('data/prices.csv', 'ada')).toBe('data');
-    expect(sourcePart('ada/double.py', 'ada')).toBe('code');
-    expect(sourcePart('adam/double.py', 'ada')).toBeUndefined();
+    expect([...ADA.keys()].filter((path) => sourcePart(path, { folder: 'ada/' }) !== undefined).sort()).toEqual(READ);
+    expect(sourcePart('data/prices.csv', { folder: 'ada/' })).toBe('data');
+    expect(sourcePart('ada/double.py', { folder: 'ada/' })).toBe('code');
+    expect(sourcePart('adam/double.py', { folder: 'ada/' })).toBeUndefined();
     // The samples' index, only at the top of dagboards/
-    expect(sourcePart('dagboards/index.json', 'ada')).toBe('code');
-    expect(sourcePart('dagboards/old/index.json', 'ada')).toBeUndefined();
-    expect(sourcePart('widgets/Sales Bars/widget.css', 'ada')).toBe('code');
-    expect(sourcePart('widgets/Sales Bars/src/index.ts', 'ada')).toBeUndefined();
+    expect(sourcePart('dagboards/index.json', { folder: 'ada/' })).toBe('code');
+    expect(sourcePart('dagboards/old/index.json', { folder: 'ada/' })).toBeUndefined();
+    expect(sourcePart('widgets/Sales Bars/widget.css', { folder: 'ada/' })).toBe('code');
+    expect(sourcePart('widgets/Sales Bars/src/index.ts', { folder: 'ada/' })).toBeUndefined();
+  });
+
+  it('on GitHub, leaves out its symbolic links, whose raw files are the paths they point to', async () => {
+    const files = new Map([...ADA, ['ada/shared.py', encode('../shared/convert.py')], ['data/rates.csv', encode('/home/ada/rates.csv')]]);
+    const host = github(files, { links: new Set(['ada/shared.py', 'data/rates.csv']) });
+    const read = await reader(host).read({ kind: 'git', repo: ADA_REPO });
+    expect(paths(read)).toEqual(READ);
+    expect(host.asked.some((url) => url.endsWith('/shared.py') || url.endsWith('/rates.csv'))).toBe(false);
+  });
+
+  it('on GitLab, leaves out its symbolic links too', async () => {
+    const files = new Map([...ADA, ['ada/shared.py', encode('../shared/convert.py')], ['data/rates.csv', encode('/home/ada/rates.csv')]]);
+    const host = gitlab(files, 100, new Set(['ada/shared.py', 'data/rates.csv']));
+    const read = await reader(host).read({ kind: 'git', repo: TEAM_REPO });
+    expect(paths(read)).toEqual(READ);
+    expect(host.asked.some((url) => url.includes('shared.py') || url.includes('rates.csv'))).toBe(false);
+  });
+
+  it('has no pyproject.toml where it is a symbolic link, and never reads the path it points to', async () => {
+    const files = new Map([...ADA, ['pyproject.toml', encode('../shared/pyproject.toml')]]);
+    const host = github(files, { links: new Set(['pyproject.toml']) });
+    expect(await rejection(reader(host).read({ kind: 'git', repo: ADA_REPO }))).toMatchObject({ code: Code.FAILED_PRECONDITION });
+    expect(host.asked.some((url) => url.endsWith('/pyproject.toml'))).toBe(false);
   });
 
   it('on GitHub, at its default branch, takes three API requests, and reads only what the app reads, from the raw files', async () => {
@@ -247,6 +271,47 @@ describe('a source from outside', () => {
     const read = await new SourceReader().read({ kind: 'folder', folder });
     expect(read.origin).toEqual({ kind: 'folder', name: 'ada-dagboards' });
     expect(paths(read)).toEqual(READ);
+  });
+
+  it('in workspace format 4, is read of its settings.json, pyenv.json and package in logicbricks/python/, on a host and in a folder', async () => {
+    const ada4 = new Map([...ADA].flatMap(([path, bytes]): [string, Uint8Array][] => {
+      if (path === 'pyproject.toml') return [['settings.json', encode('{"format": 4, "library": {"python": "ada"}}')], ['pyenv.json', encode('{"format": 4}')]];
+      return [[path.startsWith('ada/') ? `logicbricks/python/${path}` : path, bytes]];
+    }));
+    // Format 4's other folders, which the app doesn't read
+    ada4.set('logicbricks/r/ada/DESCRIPTION', encode('Package: ada\n'));
+    ada4.set('databricks/notes.md', encode('# Reserved\n'));
+    const read4 = [...READ.filter((path) => path !== 'pyproject.toml').map((path) => (path.startsWith('ada/') ? `logicbricks/python/${path}` : path)), 'pyenv.json', 'settings.json']
+      .sort();
+    expect(paths(await reader(github(ada4)).read({ kind: 'git', repo: ADA_REPO }))).toEqual(read4);
+    const folder = new MemoryFolder({ name: 'ada-dagboards' });
+    for (const [path, bytes] of ada4) {
+      folder.put(path, bytes);
+    }
+    expect(paths(await new SourceReader().read({ kind: 'folder', folder }))).toEqual(read4);
+    // A lock of format 4 tells it without settings.json, which names the library `workspace` then
+    const locked = new Map([...ada4].filter(([path]) => path !== 'settings.json' && path !== 'pyenv.json'));
+    locked.set('.dagboard/lock.json', encode('{"format": 4}'));
+    locked.set('logicbricks/python/workspace/half.py', encode('def handle(x):\n    return x / 2\n'));
+    expect(paths(await reader(github(locked)).read({ kind: 'git', repo: ADA_REPO })).filter((path) => path.endsWith('.py'))).toEqual(['logicbricks/python/workspace/half.py']);
+    // A settings.json the format refuses
+    const refused = new Map([...ada4, ['settings.json', encode('{"format": 4, "library": {"python": "ada-lib"}}')]]);
+    expect(await rejection(reader(github(refused)).read({ kind: 'git', repo: ADA_REPO }))).toMatchObject({ code: Code.INVALID_ARGUMENT });
+  });
+
+  it('in workspace format 4, previews and imports with the same ids as its format-3 conversion, its bricks at their paths there', async () => {
+    const author = workspace();
+    await saveBrick(author, '_private/double', 'def handle(x):\n    return 2 * x\n');
+    await author.store.save({ type: DAGBOARD, id: 'Doubling', object: dagboardUsing('_private/double') });
+    const repo = fromTopFolder(unzip(await author.bundles.exportRepo()));
+    const read3 = await reader(github(repo)).read({ kind: 'git', repo: ADA_REPO });
+    const read4 = await reader(github(format4Of(repo))).read({ kind: 'git', repo: ADA_REPO });
+    const target = workspace();
+    const [three, four] = [await target.bundles.import(read3.bundle, 'replace', { untrusted: true }), await target.bundles.import(read4.bundle, 'replace', { untrusted: true })];
+    expect(four.untrusted!.files.map(({ path }) => path)).toEqual(['dagboards/Doubling.dgb', 'logicbricks/python/workspace/double.py']);
+    expect(four.untrusted!.dagboards).toEqual(three.untrusted!.dagboards);
+    expect(four.untrusted!.files.map(({ id, text }) => [id, text])).toEqual(three.untrusted!.files.map(({ id, text }) => [id, text]));
+    expect((await target.bundles.preview(read4.bundle)).functions).toEqual((await target.bundles.preview(read3.bundle)).functions);
   });
 
   it('as read, previews untrusted, and once trusted records its origin, the repo with the commit, which trusting again keeps', async () => {
@@ -334,6 +399,22 @@ describe('a source in a cloud drive', () => {
     expect(paths(await reader.read({ kind: 'drive', drive: 'google-drive', id: folder.id }))).toContain('data/2026/q2.csv');
   });
 
+  it('in Google Drive, is read without the Sheets, Docs and shortcuts it holds, which have no bytes to read', async () => {
+    const drive = new FakeDrive('google-drive');
+    const folder = drive.folder('ada-dagboards');
+    fill(folder);
+    const data = drive.child(folder.id, 'data')!;
+    drive.add({ name: 'budget', kind: 'file', parent: data.id, native: 'application/vnd.google-apps.spreadsheet' });
+    drive.add({ name: 'rates.csv', kind: 'file', parent: data.id, native: 'application/vnd.google-apps.shortcut' });
+    drive.add({ name: 'Notes', kind: 'file', parent: drive.child(folder.id, 'ada')!.id, native: 'application/vnd.google-apps.document' });
+
+    const read = await new SourceReader({ drives: drive.drives() }).read({ kind: 'drive', drive: 'google-drive', id: folder.id });
+
+    expect(paths(read)).toEqual(READ);
+    expect(read.skipped).toEqual([]);
+    expect(unzip(read.bundle).get('data/prices.csv')).toEqual(ADA.get('data/prices.csv'));
+  });
+
   it('is pinned by the SHA-256 of each file once trusted, and read again, its update shows the diff of what changed in the drive', async () => {
     const author = workspace();
     await saveBrick(author, '_private/double', 'def handle(x):\n    return 2 * x\n');
@@ -412,8 +493,8 @@ describe('a source too large', () => {
     const many = new Map([...ADA, ...Array.from({ length: SOURCE_LIMIT_FILES }, (_, i) => [`ada/m${i}.py`, encode('')] as const)]);
     const host = github(many);
     expect(await rejection(reader(host).read({ kind: 'git', repo: ADA_REPO }))).toMatchObject({ code: Code.RESOURCE_EXHAUSTED });
-    // Refused before reading its files
-    expect(host.asked.filter((url) => url.startsWith('https://raw.githubusercontent.com/'))).toHaveLength(1);
+    // Refused before reading its files, but those that tell its format and name its library: its pyproject.toml and its lock
+    expect(host.asked.filter((url) => url.startsWith('https://raw.githubusercontent.com/'))).toHaveLength(2);
   });
 });
 

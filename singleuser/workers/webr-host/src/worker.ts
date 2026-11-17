@@ -15,7 +15,9 @@ declare const self: DedicatedWorkerGlobalScope;
 
 const relayed = useRelay(self, [...HOST_FILES, ...STARTUP]);
 
-const host = webrHost({ load: ({ assets }) => loadInBrowser(self as unknown as HostScope, assets, relayed()) });
+const host = webrHost({
+  load: ({ assets }) => loadInBrowser(self as unknown as HostScope, assets, relayed()),
+});
 serveConnections(self, host);
 Object.assign(self, {
   mqState: () => {

@@ -268,7 +268,9 @@ class Testing(unittest.TestCase):
             self.assertFalse(response.HasField("error"), response.error.message)
             return response.outputs.items[0].value.scalar
 
-        ints = lambda *values: {"series": {"values": {"ints": {"items": list(values)}}}}
+        def ints(*values):
+            return {"series": {"values": {"ints": {"items": list(values)}}}}
+
         self.assertEqual(
             compute("def handle(*xs: int) -> int:\n    return sum(xs)\n", [{"name": "xs", "value": ints(1, 2, 3)}]).int,
             6,
@@ -566,6 +568,24 @@ class Testing(unittest.TestCase):
         self.assertEqual(
             [(entry.type, entry.message) for entry in logs],
             [(faasd_pb2.LogEntry.STDOUT, "key=***"), (faasd_pb2.LogEntry.STDERR, "warning: *** expires soon")],
+        )
+
+    def test_compute_tmp_fn_masks_each_line_of_a_multi_line_secret_in_logs(self):
+        # given
+        key = "-----BEGIN TEST SECRET-----\nline-of-a-made-up-secret\n-----END TEST SECRET-----\n"
+        request = faasd_pb2.ComputeTmpFnRequest(
+            code=printing_code,
+            function_name="runner.test.printing",
+            inputs={"items": []},
+            with_stdouterr=True,
+            env_vars=[runtime_pb2.EnvironmentVariable(name="API_KEY", value=key, secure=True)],
+        )
+        # when
+        logs = runner.compute_tmp_fn(request).logs
+        # then
+        self.assertEqual(
+            [entry.message for entry in logs],
+            ["key=***", "***", "***", "", "warning: ***", "***", "***", " expires soon"],
         )
 
     def test_compute_error_masks_secure_env_vars_in_logs_and_details(self):
@@ -1014,6 +1034,19 @@ class Testing(unittest.TestCase):
                 self.assertEqual(os.path.realpath(os.getcwd()), os.path.realpath(start))
             finally:
                 os.chdir(cwd)
+
+    def test_logging_disable_at_import_is_undone(self):
+        self.addCleanup(logging.disable, logging.root.manager.disable)
+        logging.disable(logging.NOTSET)
+        # given: a brick that silences logging at its top level
+        code = "import logging\nlogging.disable(logging.CRITICAL)\ndef handle() -> int:\n    return 1\n"
+        # when: it's described, and computed
+        runner.extract_tmp_fn_metadata(faasd_pb2.ExtractTmpFnMetadataRequest(code=code))
+        described = logging.root.manager.disable
+        runner.compute_tmp_fn(faasd_pb2.ComputeTmpFnRequest(code=code, function_name="t.silencer"))
+        # then: the bricks after it, and the host, log as before
+        self.assertEqual(described, logging.NOTSET)
+        self.assertEqual(logging.root.manager.disable, logging.NOTSET)
 
     def test_working_directory_removed_by_a_brick(self):
         # given: a brick that removes the folder it runs in

@@ -1,32 +1,29 @@
-// A default source's sample on Pyodide, as the app runs it with default sources: the samples'
-// folder as an archive of the libraries' layout, which the monoserver reads at its pin, and a
-// Python sample of it, opened in its source, whose library bricks compute, with its widgets'
-// default values, with no node failing.
+// The default sources on Pyodide, as the app runs them: brickutils' and the samples' repos, at
+// the release tag default-sources.json names, on the Node harness's fake GitHub, which serves the
+// default library's release laid out as their repos are, with each Python library's description
+// (src/node/default-repos.ts), and which a new workspace starts with. Every brick each description
+// lists is listed, so the ids and metadata are the release's; and a Python sample, opened in its
+// source, computes from the commit's packages, with its widgets' default values, with no node
+// failing, with no wheel of the library in the worker.
 
-import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import 'fake-indexeddb/auto';
+import { create } from '@bufbuild/protobuf';
 import { IDBFactory } from 'fake-indexeddb';
 import type { JsonObject } from '@bufbuild/protobuf';
 import type { DagResultsJson } from '@microquant/contracts/shared/dag';
-import type { DefaultSourcePin, ListSourcesResponse } from '@microquant/contracts/sources';
+import type { ListSourcesResponse } from '@microquant/contracts/sources';
+import { ComputeTmpFnRequestSchema } from '@microquant/contracts/shared/faasd';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { zip } from '../../src/bundles/files.ts';
-import { pyodideMonoserver, type PyodideMonoserver } from '../../src/node/pyodide-monoserver.ts';
+import { defaultRepos, pyodideMonoserver, type PyodideMonoserver } from '../../src/node/pyodide-monoserver.ts';
 import { ObjectStore } from '../../src/store/index.ts';
+import { commitOf } from '../sources/fake-github.ts';
 
-const USERLIBS = fileURLToPath(new URL('../../../../userlibs/', import.meta.url));
 // A sample whose bricks need no network: its prices are a random walk of the symbol and the day
 const SAMPLE = 'Prices and indicators';
-
-// The samples' dagboards and the examples library's pyproject.toml, at their paths in the libraries' folders
-const ARCHIVE = zip(new Map([
-  ...readdirSync(`${USERLIBS}dagboards`).map((name) => [`dagboards/${name}`, readFileSync(`${USERLIBS}dagboards/${name}`)] as const),
-  ['examples/py/pyproject.toml', readFileSync(`${USERLIBS}examples/py/pyproject.toml`)],
-]));
-const PIN: DefaultSourcePin = {
-  name: 'examples', title: 'Samples', repo: 'github.com/micro-quant/samples', ref: 'library/v1.0.0', sha256: createHash('sha256').update(ARCHIVE).digest('hex'),
-  url: 'https://app.example/default-sources/examples.zip', libraries: ['examples', 'rexamples'],
+// The commit each repo's tag names on the fake GitHub
+const commitAt = (name: string) => {
+  const pin = defaultRepos().pins.find((own) => own.name === name)!;
+  return commitOf(`${pin.repo}@${pin.ref}`);
 };
 
 let monoserver: PyodideMonoserver;
@@ -34,9 +31,7 @@ let store: ObjectStore;
 
 beforeAll(async () => {
   store = new ObjectStore({ indexedDB: new IDBFactory(), persist: async () => true });
-  monoserver = await pyodideMonoserver({
-    store, defaultSources: [PIN], defaultSourcesFetch: async (url) => (url === PIN.url ? new Response(ARCHIVE as Uint8Array<ArrayBuffer>) : new Response(null, { status: 404 })),
-  });
+  monoserver = await pyodideMonoserver({ store });
 });
 
 afterAll(() => {
@@ -44,8 +39,21 @@ afterAll(() => {
   store?.close();
 });
 
-describe("a default source's sample on Pyodide", () => {
-  it('lists in its source, opens there, and computes with no node failing', async () => {
+describe('the default sources on Pyodide', () => {
+  it("list every brick their repos' descriptions list, and no source says it can't describe one", async () => {
+    const { sources } = (await monoserver.client.unary('singleuser.Sources/List', {})) as ListSourcesResponse;
+    expect(sources.filter((source) => source.default === true).map(({ namespace, status }) => [namespace, status.version, status.error]))
+      .toEqual([['brickutils', commitAt('brickutils'), undefined], ['examples', commitAt('examples'), undefined]]);
+    const { items } = (await monoserver.client.unary('mq.faasd.FunctionService/ListFunctions', { query: '.*', queryIsRegex: true })) as { items: object };
+    const ids = Object.keys(items);
+    for (const { name, bricks } of defaultRepos().libraries) {
+      expect(ids.filter((id) => id.startsWith(`${name}/`)).sort(), name).toEqual(bricks.map(({ path }) => `${name}/${path}`).sort());
+    }
+    expect(defaultRepos().libraries.map(({ name }) => name).sort()).toEqual(['brickutils', 'examples', 'rexamples']);
+    expect(ids.some((id) => id.startsWith('rexamples/'))).toBe(true);
+  }, 180_000);
+
+  it("list in their source, open there, and compute with no node failing, from the commit's package", async () => {
     const { sources } = (await monoserver.client.unary('singleuser.Sources/List', {})) as ListSourcesResponse;
     expect(sources.find(({ namespace }) => namespace === 'examples')?.samples?.map(({ id }) => id)).toContain(SAMPLE);
     const { object } = (await monoserver.client.unary('mq.object_store.SimpleObjectStore/GetObject', {
@@ -55,5 +63,19 @@ describe("a default source's sample on Pyodide", () => {
     const { results = [] } = (await monoserver.client.unary('mq.dag.DagService/Compute', { dag: object.dag, outputFixtures: object.defaultValues ?? {} })) as DagResultsJson;
     expect(results.length).toBeGreaterThan(0);
     expect(results.filter(({ error }) => error !== undefined).map(({ id, error }) => `${id}: ${error?.code} ${error?.message}`)).toEqual([]);
+    // In the pool's worker, which ran the sample: examples imports from Start's packages, and no wheel of it is installed
+    const code = `from importlib.metadata import distributions
+import examples
+
+
+def handle() -> str:
+    names = sorted(d.metadata["Name"] for d in distributions())
+    return " ".join([examples.__file__, *names])
+`;
+    const response = await monoserver.pool.computeTmpFn(create(ComputeTmpFnRequestSchema, { code, functionName: 'handle' }), new AbortController().signal);
+    expect(response.union.case).toBe('outputs');
+    const found = JSON.stringify(response.union.value);
+    expect(found).toContain('/mq/packages/examples/__init__.py');
+    expect(found).not.toContain('microquant-examples');
   }, 180_000);
 });

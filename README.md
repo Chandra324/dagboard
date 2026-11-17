@@ -66,6 +66,12 @@ npm run lint
 npm test
 ```
 
+The CI's fast suite, `.github/workflows/ci.yml`, also builds every package and runs the Python libraries' and the Python bridge's tests and buf's checks of the protos.
+It also scans the repo for what a public repo must not hold: `npm run check:hygiene`, for private names, and gitleaks, for secrets, with `common/workspace/gitleaks.toml`.
+`npm run lint` checks the licences of the packages the repo installs and pins, and that comments, docs and test names cite no issue, plan step or dated decision.
+Its slow suite, `.github/workflows/ci-slow.yml`, runs on `aimain`: the app's browser tests, `npm run test:pyodide`, the libraries' tests under Pyodide and the tests marked slow.
+Among them are the library's checks, in `singleuser/library-checks`: every pinned sample fits its bricks and computes, and the pinned R libraries' tests pass in webR.
+
 ## Licence
 
 dagboard.ai is licensed under the [Apache License 2.0](LICENSE), except for the logos' files, as [NOTICE](NOTICE) says.

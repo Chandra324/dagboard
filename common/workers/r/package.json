@@ -7,9 +7,11 @@
     ".": "./src/index.ts",
     "./description": "./src/description.ts",
     "./library": "./src/library.ts",
+    "./library-files": "./src/library-files.ts",
     "./node": "./src/node.ts",
     "./packages": "./src/packages.ts",
-    "./read-library": "./src/read-library.ts"
+    "./read-library": "./src/read-library.ts",
+    "./workspace": "./src/workspace.ts"
   },
   "scripts": {
     "fetch": "node --experimental-strip-types --disable-warning=ExperimentalWarning src/fetch.ts",
@@ -19,7 +21,7 @@
     "typecheck": "node ../../workspace/typecheck.mjs"
   },
   "dependencies": {
-    "@bufbuild/protobuf": "2.16.0",
+    "@bufbuild/protobuf": "2.17.0",
     "@microquant/contracts": "*"
   },
   "devDependencies": {

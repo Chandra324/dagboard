@@ -1,5 +1,5 @@
 import { t } from '@microquant/model/core/i18n/locale';
-import { useCallback, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { modals } from '@mantine/modals';
 import type { FunctionInfoJson } from '@microquant/contracts/shared/faasd';
 import type { NamedVariable } from '@microquant/model/dashboards/types/LatestWidgetConfig';
@@ -10,7 +10,7 @@ import { isStorageFull, storageFullMessage } from '../../core/backend/errors.ts'
 import type useAppRouter from '../../core/hooks/useAppRouter.tsx';
 import type { SavePicker } from '../../core/layouts/main-layout/ShellSlots.tsx';
 import { useScope } from '../../core/tenant/TenantProvider.tsx';
-import type { useConsoleLogs } from '../components/BrickConsole.tsx';
+import { pageLine, type useConsoleLogs } from '../components/BrickConsole.tsx';
 import SaveFunctionForm from '../components/SaveFunctionForm.tsx';
 import { brickExists, isAlreadyExists } from '../utils/brick-exists.ts';
 import { functionIdOf, type FunctionInfo } from '../utils/fn-utils.ts';
@@ -58,6 +58,18 @@ export function useBrickSave({
   const { mutateAsync: saveFunction, isPending: isSaving } = useFunctionSaver();
   // The brick a save moves the page to, under its new name, which keeps the save's run and console
   const savedTo = useRef<string | null>(null);
+  // The saves under way, which Save shows busy for: Save's key, as Save, starts none meanwhile
+  const saving = useRef(0);
+  // The brick the page shows, or null once the page is gone. A save that ends after the user left
+  // the page, or opened another brick, still saves, but leaves alone the page they're on now: it
+  // neither moves them back nor touches the other brick's code, console or run.
+  const shown = useRef<string | null>(functionId);
+  useEffect(() => {
+    shown.current = functionId;
+    return () => {
+      shown.current = null;
+    };
+  }, [functionId]);
 
   // The type and id a save under the name, in the bucket, gives the brick
   const savedAs = useCallback(
@@ -87,10 +99,11 @@ export function useBrickSave({
       replace = false
     ) => {
       const startTime = new Date().getTime();
-      log({ msg: `${t('Saving Logic Brick...')}\n`, type: 'info' });
+      log(pageLine(t('Saving Logic Brick...'), 'info'));
 
       const { type, id: fnId } = savedAs(org, bucket, fnPath);
 
+      saving.current += 1;
       saveFunction({
         functionId: fnId,
         code,
@@ -102,6 +115,7 @@ export function useBrickSave({
           functionInfo.code !== undefined && { parentCode: functionInfo.code }),
       })
         .then((metadata) => {
+          if (shown.current !== functionId) return;
           setFunctionNode((old) => ({
             ...old!,
             code: code!,
@@ -125,10 +139,12 @@ export function useBrickSave({
             );
           }
 
-          log({
-            msg: `${t('Save successful ({ms}ms).', { ms: new Date().getTime() - startTime })}\n`,
-            type: 'info',
-          });
+          log(
+            pageLine(
+              t('Save successful ({ms}ms).', { ms: new Date().getTime() - startTime }),
+              'info'
+            )
+          );
 
           if (
             runsOnSave({
@@ -143,17 +159,26 @@ export function useBrickSave({
           }
         })
         .catch(async (errResponse) => {
+          // Away from the brick, a notification is the only place its failure can show
+          const left = shown.current !== functionId;
           if (errResponse instanceof BrickChangedElsewhere) {
+            if (left) {
+              notifyError(
+                t("Couldn't save the Logic Brick"),
+                t('The saved Logic Brick changed elsewhere since you opened it. Load the saved code, or keep your edits and save again to write over it.')
+              );
+              return;
+            }
             // The page has the stored brick now, and its banner lets the user choose
             log(
-              {
-                msg: `${t('Save failed ({ms}ms).', { ms: new Date().getTime() - startTime })}\n`,
-                type: 'stderr',
-              },
-              {
-                msg: `${t('The saved Logic Brick changed elsewhere since you opened it. Load the saved code, or keep your edits and save again to write over it.')}\n`,
-                type: 'stderr',
-              }
+              pageLine(
+                t('Save failed ({ms}ms).', { ms: new Date().getTime() - startTime }),
+                'stderr'
+              ),
+              pageLine(
+                t('The saved Logic Brick changed elsewhere since you opened it. Load the saved code, or keep your edits and save again to write over it.'),
+                'stderr'
+              )
             );
             return;
           }
@@ -166,17 +191,21 @@ export function useBrickSave({
               ? storageFullMessage()
               : // like "invalid syntax (<string>, line 3)"
                 errResponse.error.message;
-          if (taken || full) {
+          if (taken || full || left) {
             notifyError(t("Couldn't save the Logic Brick"), msg);
           }
+          if (left) return;
 
           log(
-            {
-              msg: `${t('Save failed ({ms}ms).', { ms: new Date().getTime() - startTime })}\n`,
-              type: 'stderr',
-            },
-            { msg: msg + '\n', type: 'stderr' }
+            pageLine(
+              t('Save failed ({ms}ms).', { ms: new Date().getTime() - startTime }),
+              'stderr'
+            ),
+            pageLine(msg, 'stderr')
           );
+        })
+        .finally(() => {
+          saving.current -= 1;
         });
     },
     [
@@ -234,8 +263,10 @@ export function useBrickSave({
   ]);
 
   // Save's key: a saved brick of the user's saves in place, and a new or library brick opens the
-  // save dialog
+  // save dialog. While a save is under way, as Save shows, it does nothing, as Save does: a second
+  // save would write the brick again, and log and run on save twice
   const saveWithKey = () => {
+    if (saving.current > 0) return;
     if (fnInfo.type === 'permanent' || functionId === '')
       return openSaveModal();
 

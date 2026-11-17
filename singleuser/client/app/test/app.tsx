@@ -4,8 +4,11 @@
 // app's router on a memory history.
 
 // The store reads IDBKeyRange from the globals
+import { closeMakeDialog } from '@microquant/app-shell/make/make.ts';
 import { usePromptText } from '@microquant/app-shell/Prompt.tsx';
 import 'fake-indexeddb/auto';
+import { notifications } from '@mantine/notifications';
+import { spotlight } from '@mantine/spotlight';
 import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { withPreviews } from '@microquant/app-shell/home/previews.ts';
@@ -19,6 +22,7 @@ import useAiChatStore from '@microquant/ui-core/core/ai-assistant/store/useAiCha
 import { usePanelConversion } from '@microquant/ui-core/core/code-import/usePanelConversion.ts';
 import useOverlayStore from '@microquant/ui-core/core/hooks/useOverlayStore.ts';
 import { loadDrawers } from '@microquant/ui-core/core/layouts/main-layout/drawers/drawer-store.ts';
+import { useFirstAppStore } from '@microquant/ui-core/core/tips/useFirstAppStore.ts';
 import { queryClient } from '@microquant/ui-core/core/utils/queryClient.tsx';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { IDBFactory } from 'fake-indexeddb';
@@ -72,6 +76,9 @@ afterEach(() => {
   sourceDrivers = [];
   hosts = undefined;
   strict = false;
+  // The next test starts with the tutorial neither offered nor asked for yet, whichever test ran
+  // before it. Within a test, reopening the page keeps it, as it keeps the other stores' state
+  useFirstAppStore.setState(useFirstAppStore.getInitialState());
   store.close();
   container.remove();
   vi.restoreAllMocks();
@@ -176,10 +183,10 @@ export interface OpenApp {
 
 /**
  * Opens the app at `path`, as a new tab would, and waits for its route to load. `starting` gets the
- * router first, as main.tsx's analytics do. A page that a link loads outside the router is recorded
+ * router first, as main.tsx's analytics do, and the backend, before the page asks it anything. A page that a link loads outside the router is recorded
  * in `loaded`, and the app stays.
  */
-export async function openApp(path: string, starting?: (router: AppRouter) => void): Promise<OpenApp> {
+export async function openApp(path: string, starting?: (router: AppRouter, backend: WorkerBackend) => void): Promise<OpenApp> {
   closeApp();
   const backend = withPreviews(connect());
   const router = createAppRouter({ backend, history: createMemoryHistory({ initialEntries: [path] }) });
@@ -189,7 +196,7 @@ export async function openApp(path: string, starting?: (router: AppRouter) => vo
     if (!options.reloadDocument) return navigate(options);
     loaded.push(router.buildLocation(options as Parameters<AppRouter['buildLocation']>[0]).publicHref);
   };
-  starting?.(router);
+  starting?.(router, backend);
   root = createRoot(container);
   await act(async () => {
     const app = <AppProviders backend={backend} router={router} />;
@@ -212,14 +219,20 @@ export function closeApp() {
   frameTimers.forEach((timer) => window.clearTimeout(timer));
   frameTimers.clear();
   opened.splice(0).forEach((it) => it.close());
+  blurring?.disconnect();
+  blurring = undefined;
   // A new tab starts with no queries, its drawers as the device keeps them, no overlay, such as
-  // Settings, no conversation or conversion in the panel, and nothing in the prompt
+  // Settings, no conversation or conversion in the panel, nothing in the prompt, Make's dialog and
+  // the search closed, and no toast
   queryClient.clear();
   loadDrawers();
   useOverlayStore.setState({ activeOverlay: null });
   useAiChatStore.setState({ thread: undefined, threadTooLong: false, pendingQuestion: undefined, pendingNote: undefined });
   usePanelConversion.getState().clear();
   usePromptText.setState({ text: '', files: [], repo: '', handedOff: undefined });
+  closeMakeDialog();
+  spotlight.close();
+  notifications.clean();
 }
 
 /** Waits until `check` passes, letting the monoserver answer and React render in between. */
@@ -269,6 +282,37 @@ export async function openSettingsFromSidebar(section?: string) {
   if (section !== undefined) {
     await click(await find(`[data-section="${section}"]`));
   }
+}
+
+let blurring: MutationObserver | undefined;
+
+/**
+ * From now until the page closes, blurs the focused element as it turns disabled, as Chrome does
+ * to a busy button and jsdom doesn't, so that the focus falls to the page. Returns a count of the
+ * elements it blurred so far, so that a test knows the button was busy.
+ */
+export function blurWhenDisabled(): () => number {
+  let blurred = 0;
+  blurring?.disconnect();
+  blurring = new MutationObserver((records) => {
+    for (const { target } of records) {
+      if (target === document.activeElement && (target as HTMLElement).matches(':disabled')) {
+        blurred += 1;
+        // jsdom won't blur a disabled element: the focus moves to one that then goes
+        const away = document.body.appendChild(document.createElement('button'));
+        away.focus();
+        away.remove();
+      }
+    }
+  });
+  blurring.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['disabled'] });
+  return () => blurred;
+}
+
+/** Clicks `button` from the keyboard's focus, as Enter or Space presses it. */
+export async function press(button: HTMLElement) {
+  act(() => button.focus());
+  await click(button);
 }
 
 /** Types `value` into a React-controlled input. */

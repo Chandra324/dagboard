@@ -1,70 +1,43 @@
-import { t } from '@microquant/model/core/i18n/locale';
 import {
   fromZoneTime,
   zoneTime,
 } from '@microquant/model/core/utils/date-utils';
+import { t } from '@microquant/model/core/i18n/locale';
 import { useLocaleChoice } from '@microquant/ui-kit/core/i18n/useT.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  init,
-  type ECElementEvent,
-  type ECharts,
-  type EChartsCoreOption,
-} from 'echarts/core';
+import { format, init, type ECharts } from 'echarts/core';
 
-import { echartsTheme, type ChartLook } from '../chart-theme.ts';
+import { echartsTheme } from '../chart-theme.ts';
 import { fitWithCharts } from '../report-layout.ts';
 import { echartsLocale } from '../utils/echarts-locale.ts';
-import { hasTimeAxis, inTimeZone, movesTimes } from '../utils/echarts-option.ts';
+import {
+  fitAxisNames,
+  hasTimeAxis,
+  type MeasureName,
+  inTimeZone,
+  movesTimes,
+} from '../utils/echarts-option.ts';
 import { useSelectionReset } from '../view-state.ts';
-import ChartLegend, {
-  type LegendItem,
-  type LegendMarker,
-} from './ChartLegend.tsx';
+import {
+  ChartFocusRing,
+  focusChartBox,
+  useChartBoxFocus,
+} from './chart-focus.tsx';
+import ChartLegend, { type LegendItem } from './ChartLegend.tsx';
+import { clickPlot, type TimeAxis } from './echart/clicks.ts';
+import { legendOf } from './echart/legend.ts';
+import { plotOf, type Rect } from './echart/plot.ts';
+import type { EChartProps } from './echart/props.ts';
+import ResetZoomButton from './echart/ResetZoomButton.tsx';
+import { selectByDrag } from './echart/select-by-drag.ts';
+import { useKeyPoints } from './echart/useKeyPoints.ts';
+import { useTouchScroll } from './echart/useTouchScroll.ts';
 
-/**
- * An ECharts chart that fills its container, in the look's theme and renderer: SVG in a report and
- * while a dagboard prints, so that it prints as vectors. It can show its legend in HTML below it
- * (ChartLegend.tsx), and marks where its plot is with `data-chart-plot`, as the app's browser tests
- * find it. It draws its times in the chosen time zone (inTimeZone), and a chart of days in UTC, and
- * gives the times of a drag and a click as the instants they are.
- */
-export interface EChartProps {
-  /** The chart's option, which replaces the one before in place: only the first animates. */
-  option: EChartsCoreOption;
-  look: ChartLook;
-  /**
-   * Shows the series' legend below the chart, as buttons that show and hide them, in place of
-   * ECharts' own, which the option hides then.
-   */
-  legend?: boolean;
-  /**
-   * Called with the range of the x axis that a drag across the plot picks, which the chart zooms
-   * to, as Highcharts' `zoomType: 'x'` does, and with none when the zoom goes back to the whole
-   * range, as its Reset zoom button, which shows while zoomed, does. The option needs the toolbox's
-   * dataZoom feature. On a time axis, its times are the instants, in whatever time zone the chart
-   * shows them. Each new option while zoomed calls it again with the range it keeps, so that the
-   * widget can send the range's rows of the new data where they changed (`sameValues`).
-   */
-  onRange?: (range: [number, number] | undefined, chart: ECharts) => void;
-  /** The output the widget sends its range as, which the dagboard's Reset zoom clears. */
-  rangeOutput?: string;
-  /**
-   * The range the widget's output holds, as instants, which the chart starts zoomed to when it's
-   * drawn anew, such as after a reload or in the report, so that it shows the range its linked
-   * bricks read, with its Reset zoom.
-   */
-  range?: [number, number];
-  /**
-   * Called with a click on the plot: its value on the x axis, the instant on a time axis, and its
-   * pixel.
-   */
-  onPlotClick?: (chart: ECharts, x: number, pixel: [number, number]) => void;
-  /** Called with a click on a series' point, bar or slice, as Highcharts' `point.events.click`. */
-  onPointClick?: (point: ECElementEvent, chart: ECharts) => void;
-  /** Called with a click on none of the chart's elements, such as the space around a pie. */
-  onBlankClick?: (chart: ECharts, pixel: [number, number]) => void;
-}
+export type { EChartProps } from './echart/props.ts';
+
+// The axes' names in an option that fitAxisNames gave, to tell whether they changed
+const namesOf = (fitted: ReturnType<typeof fitAxisNames>): string =>
+  JSON.stringify([fitted?.xAxis, fitted?.yAxis].map((axes) => axes?.map(({ name }) => name)));
 
 export default function EChart({
   option,
@@ -76,6 +49,10 @@ export default function EChart({
   onPlotClick,
   onPointClick,
   onBlankClick,
+  pointKeys = true,
+  keyPointsOf,
+  onPointKey,
+  keysLabel,
 }: EChartProps) {
   const { renderer } = look;
   const theme = useMemo(() => echartsTheme(look), [look]);
@@ -91,7 +68,7 @@ export default function EChart({
   // Which of the option's first x and y axes are time axes, and whether the chart draws their times
   // moved into the chosen time zone, which it gives back, from a drag along them or a click, as
   // instants. A chart of days draws them as they are.
-  const timeAxis = useRef({ x: false, y: false, moved: false });
+  const timeAxis = useRef<TimeAxis>({ x: false, y: false, moved: false });
   timeAxis.current = {
     ...hasTimeAxis(option as Record<string, unknown>),
     moved: movesTimes(option as Record<string, unknown>),
@@ -99,9 +76,39 @@ export default function EChart({
   const element = useRef<HTMLDivElement>(null);
   const chart = useRef<ECharts>(undefined);
   // The handlers as the last render gave them, which the chart's events call
-  const handlers = useRef({ onRange, onPlotClick, onPointClick, onBlankClick });
-  handlers.current = { onRange, onPlotClick, onPointClick, onBlankClick };
+  const handlers = useRef({
+    onRange,
+    onPlotClick,
+    onPointClick,
+    onBlankClick,
+    keyPointsOf,
+    onPointKey,
+  });
+  handlers.current = {
+    onRange,
+    onPlotClick,
+    onPointClick,
+    onBlankClick,
+    keyPointsOf,
+    onPointKey,
+  };
   const [items, setItems] = useState<LegendItem[]>([]);
+  // The option as drawn, and the series or slices the legend hides, which the keys move past
+  const shown = useRef({ option: drawnOption, hidden: new Set<string>() });
+  shown.current = {
+    option: drawnOption,
+    hidden: new Set(
+      items.filter((item) => !item.shown).map(({ name }) => name)
+    ),
+  };
+  // A chart whose points a click selects takes the keyboard too, as Highcharts' points did: the
+  // arrow keys move between the points, showing each one's tooltip, and Enter or Space selects
+  // the point, as a click on it does
+  const keys =
+    pointKeys &&
+    (onPointClick !== undefined ||
+      onPlotClick !== undefined ||
+      onPointKey !== undefined);
   const [plot, setPlot] = useState<Rect>();
   // The range a drag zoomed to, which the chart keeps over a new option, as Highcharts keeps its
   // zoom over new data: a selection's linked bricks compute again while the chart shows it. Its
@@ -111,10 +118,29 @@ export default function EChart({
   const [zoomed, setZoomed] = useState(zoom.current !== undefined);
   // Whether the chart has drawn an option, which only the first draws with its animation
   const drawn = useRef(false);
+  // An axis name's width in the look's font, or the name's own, as ECharts measures it
+  const measureName = useRef<MeasureName>(() => 0);
+  measureName.current = (text, style) => {
+    const size = (style?.fontSize as number | undefined) ?? look.fontSize;
+    const family = (style?.fontFamily as string | undefined) ?? look.fontFamily;
+    return format.getTextRect(text, `${size}px ${family}`).width;
+  };
+  // The axes' names as the chart last wrapped them, which a resize draws again only if they change
+  const wrappedNames = useRef('');
   // Whether the last press on the chart was a finger's, which scrolls the page rather than
   // selecting, as a one-finger drag does in Highcharts: a mouse or a pen still selects
   const touched = useRef(false);
   const box = useRef<HTMLDivElement>(null);
+  const boxFocus = useChartBoxFocus();
+  const keyboard = useKeyPoints({
+    keys,
+    chart,
+    box,
+    boxFocus,
+    shown,
+    handlers,
+    timeAxis,
+  });
 
   useEffect(() => {
     const instance = init(element.current!, theme, { renderer, locale });
@@ -156,19 +182,26 @@ export default function EChart({
       const pixel: [number, number] = [event.offsetX, event.offsetY];
       if (event.target === undefined)
         handlers.current.onBlankClick?.(instance, pixel);
-      if (instance.containPixel({ gridIndex: 'all' }, pixel)) {
-        const x = instance.convertFromPixel({ xAxisIndex: 0 }, pixel[0]);
-        if (typeof x == 'number')
-          handlers.current.onPlotClick?.(
-            instance,
-            timeAxis.current.x && timeAxis.current.moved
-              ? fromZoneTime(x)
-              : x,
-            pixel
-          );
-      }
+      clickPlot(
+        instance,
+        pixel,
+        timeAxis.current,
+        handlers.current.onPlotClick
+      );
     });
-    const resize = () => instance.resize();
+    // At its new size, the chart wraps its axes' names to its new room
+    const resize = () => {
+      instance.resize();
+      const fitted = fitAxisNames(
+        shown.current.option,
+        instance.getWidth(),
+        instance.getHeight(),
+        measureName.current
+      );
+      const names = namesOf(fitted);
+      if (fitted && names != wrappedNames.current) instance.setOption(fitted);
+      wrappedNames.current = names;
+    };
     const observer =
       typeof ResizeObserver == 'undefined'
         ? undefined
@@ -191,9 +224,18 @@ export default function EChart({
     if (handlers.current.onRange) {
       selectByDrag(instance, false);
     }
-    const shown = legend
-      ? { ...drawnOption, legend: { show: false } }
-      : drawnOption;
+    const fitted = fitAxisNames(
+      drawnOption,
+      instance.getWidth(),
+      instance.getHeight(),
+      measureName.current
+    );
+    wrappedNames.current = namesOf(fitted);
+    const shown = {
+      ...drawnOption,
+      ...(legend && { legend: { show: false } }),
+      ...fitted,
+    };
     // An option after the first, such as new data while bricks compute again, draws in place:
     // its series would grow in again, and the zoom kept over it would move in from the whole range
     instance.setOption(drawn.current ? { ...shown, animation: false } : shown, {
@@ -217,33 +259,22 @@ export default function EChart({
       // A drag across the plot selects, as it does in Highcharts, without the toolbox's button
       selectByDrag(instance, true);
     }
+    // The point the keyboard is on shows its tooltip again over the new option, such as the one
+    // that the point's selection draws
+    keyboard.showAgain();
   }, [option, drawnOption, theme, renderer, locale, legend, look]);
 
-  // ECharts' select takes the drag's touch events, and so the page's scroll, from the moment a
-  // finger touches the plot: it goes off before ECharts hears a touch, and on again before it hears
-  // a mouse or a pen
+  // A finger on the plot scrolls the page, where a mouse or a pen selects
+  useTouchScroll(box, chart, touched, handlers);
+
+  // Escape hides the tooltip that the pointer shows, which covers part of the plot, without the
+  // pointer having to move off the chart. It shows again as the pointer moves on.
   useEffect(() => {
-    const target = box.current!;
-    const pressed = (byTouch: boolean) => {
-      const instance = chart.current;
-      if (touched.current === byTouch) return;
-      touched.current = byTouch;
-      if (instance && handlers.current.onRange) selectByDrag(instance, !byTouch);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') chart.current?.dispatchAction({ type: 'hideTip' });
     };
-    const onPointerDown = (event: PointerEvent) =>
-      pressed(event.pointerType === 'touch');
-    const onTouchStart = () => pressed(true);
-    target.addEventListener('pointerdown', onPointerDown, { capture: true });
-    target.addEventListener('touchstart', onTouchStart, {
-      capture: true,
-      passive: true,
-    });
-    return () => {
-      target.removeEventListener('pointerdown', onPointerDown, {
-        capture: true,
-      });
-      target.removeEventListener('touchstart', onTouchStart, { capture: true });
-    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   const toggle = (name: string) =>
@@ -252,6 +283,7 @@ export default function EChart({
   const resetZoom = () => {
     const instance = chart.current;
     if (!instance) return;
+    focusChartBox(box.current);
     instance.dispatchAction({ type: 'dataZoom', start: 0, end: 100 });
     zoom.current = undefined;
     setZoomed(false);
@@ -268,7 +300,29 @@ export default function EChart({
         width: '100%',
       }}
     >
-      <div ref={box} style={{ position: 'relative', flex: 1, minHeight: 0 }}>
+      <div
+        ref={box}
+        tabIndex={keys ? 0 : -1}
+        role={keys ? 'group' : undefined}
+        aria-label={
+          keys
+            ? (keysLabel ??
+              t(
+                'Points: the arrow keys move between them, and Enter selects one'
+              ))
+            : undefined
+        }
+        onKeyDown={keyboard.onKeyDown}
+        onFocus={keyboard.onFocus}
+        onBlur={keyboard.onBlur}
+        style={{
+          position: 'relative',
+          flex: 1,
+          minHeight: 0,
+          outline: 'none',
+        }}
+      >
+        {boxFocus.ringed && <ChartFocusRing />}
         <div
           ref={element}
           role="img"
@@ -281,27 +335,11 @@ export default function EChart({
             style={{ position: 'absolute', pointerEvents: 'none', ...plot }}
           />
         )}
-        {zoomed && (
-          <button
-            type="button"
-            className="report-screen-only"
-            onClick={resetZoom}
-            style={{
-              position: 'absolute',
-              top: 4,
-              right: 8,
-              padding: '2px 8px',
-              border: `1px solid ${look.lines}`,
-              borderRadius: 4,
-              background: look.background,
-              color: look.text,
-              cursor: 'pointer',
-              fontFamily: look.fontFamily,
-              fontSize: look.fontSize * 0.75,
-            }}
-          >
-            {t('Reset zoom')}
-          </button>
+        {zoomed && <ResetZoomButton look={look} onClick={resetZoom} />}
+        {keys && (
+          <div aria-live="polite" style={VISUALLY_HIDDEN}>
+            {keyboard.spoken}
+          </div>
         )}
       </div>
       {legend && <ChartLegend items={items} look={look} onToggle={toggle} />}
@@ -309,114 +347,12 @@ export default function EChart({
   );
 }
 
-/** Turns on or off the toolbox's zoom select, with which a drag across the plot selects a range. */
-function selectByDrag(chart: ECharts, active: boolean) {
-  chart.dispatchAction({
-    type: 'takeGlobalCursor',
-    key: 'dataZoomSelect',
-    dataZoomSelectActive: active,
-  });
-}
-
-interface Rect {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
-// Where the chart's first grid draws its plot, which ECharts' API doesn't give but its model keeps
-function plotOf(chart: ECharts): Rect | undefined {
-  type Grid = {
-    coordinateSystem?: { getRect(): Rect & { x: number; y: number } };
-  };
-  const model = (
-    chart as unknown as {
-      getModel?: () => {
-        getComponent(type: string, index: number): Grid | undefined;
-      };
-    }
-  ).getModel?.();
-  const rect = model?.getComponent('grid', 0)?.coordinateSystem?.getRect();
-  return (
-    rect && {
-      left: rect.x,
-      top: rect.y,
-      width: rect.width,
-      height: rect.height,
-    }
-  );
-}
-
-/**
- * The series in a chart's legend, as ECharts' own legend lists them: each series by its name, or
- * each of a pie's slices, in the colors the chart gives them.
- */
-function legendOf(
-  chart: ECharts,
-  option: EChartsCoreOption,
-  look: ChartLook
-): LegendItem[] {
-  const colorOf = (finder: Record<string, number>) => {
-    const color = chart.getVisual(finder, 'color');
-    return typeof color == 'string' ? color : look.text;
-  };
-  const series = [option.series ?? []].flat() as {
-    type?: string;
-    name?: string;
-    data?: unknown[];
-    symbol?: string;
-    symbolRotate?: number;
-  }[];
-  const items = series.flatMap((entry, seriesIndex): LegendItem[] => {
-    if (entry.type == 'pie')
-      return (entry.data ?? []).flatMap((slice, dataIndex) => {
-        const { name } = (slice ?? {}) as { name?: unknown };
-        return typeof name == 'string'
-          ? [
-              {
-                name,
-                color: colorOf({ seriesIndex, dataIndex }),
-                symbol: 'rect',
-                shown: true,
-              },
-            ]
-          : [];
-      });
-    if (typeof entry.name != 'string') return [];
-    return [
-      {
-        name: entry.name,
-        color: colorOf({ seriesIndex }),
-        symbol:
-          entry.type == 'line'
-            ? 'line'
-            : entry.type == 'scatter'
-              ? 'circle'
-              : 'rect',
-        marker: markerOf(entry.symbol, entry.symbolRotate),
-        shown: true,
-      },
-    ];
-  });
-  // ECharts' legend lists a name once, with the first marker its series set, such as a scatter's
-  // points under its trend line
-  const marked = (name: string) =>
-    items.find((item) => item.name == name && item.marker)?.marker;
-  return items
-    .filter(
-      (item, index) =>
-        items.findIndex((other) => other.name == item.name) == index
-    )
-    .map((item) => ({ ...item, marker: marked(item.name) }));
-}
-
-// The Highcharts marker an ECharts symbol draws, as the widgets map them
-function markerOf(
-  symbol: string | undefined,
-  rotate: number | undefined
-): LegendMarker | undefined {
-  if (symbol == 'rect') return 'square';
-  if (symbol == 'triangle') return rotate == 180 ? 'triangle-down' : 'triangle';
-  return symbol == 'circle' || symbol == 'diamond' ? symbol : undefined;
-}
+// Read by a screen reader, and not drawn
+const VISUALLY_HIDDEN = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
+} as const;

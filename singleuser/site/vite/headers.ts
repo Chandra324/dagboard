@@ -16,10 +16,12 @@ type Policy = Record<string, string[]>;
 const PLAUSIBLE = 'https://plausible.io';
 
 /** The site's Content-Security-Policy, by directive, with no analytics. */
-export const CSP: Policy = {
+const CSP: Policy = {
   'default-src': ["'none'"],
   'style-src': ["'self'"],
   'img-src': ["'self'"],
+  // The app's fonts, which the build copies into the site's own files
+  'font-src': ["'self'"],
   'base-uri': ["'none'"],
   'form-action': ["'none'"],
   'frame-ancestors': ["'none'"],

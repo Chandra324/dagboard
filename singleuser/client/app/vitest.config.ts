@@ -27,13 +27,16 @@ export default mergeConfig(
       // or one-click sign-in to the git hosts
       __GIT_SIGN_IN__: 'null',
       __PROVENANCE_TRUSTED_ROOT__: 'null',
-      // and has no default sources
-      __DEFAULT_SOURCES__: 'null',
+      // and lists no default sources, since the app's pages run on a monoserver of the tests' own
+      // that reads none (test/app.tsx); the tests of the default sources give them where they need
+      // them (default-sources.test.ts, scope.test.ts)
+      __DEFAULT_SOURCES__: '[]',
     },
     // The docs' pages, which the app's routes load
     plugins: [docs()],
     resolve: { alias: ALIASES },
     // The app's tests load its pages and build it
-    test: { testTimeout: 30_000, exclude: [...configDefaults.exclude, 'test/pyodide/**'] },
+    // after fetching the libraries' pinned releases, which they read (@microquant/pyodide-host/fetch-libraries)
+    test: { testTimeout: 30_000, exclude: [...configDefaults.exclude, 'test/pyodide/**'], globalSetup: ['@microquant/pyodide-host/fetch-libraries'] },
   }),
 );

@@ -1,9 +1,10 @@
 // The top bars' icons, in a browser, where jsdom has no layout: at 1440 px the dagboard's
 // toolbar has Edit and Graph with their labels, then Share, Full screen, ⋯ and the
-// assistant, and a brick's bar Run, Save, Share, ⋯ and the assistant, each an icon only, each named
+// assistant, and a brick's bar Run, Save, unless the brick is a read-only source's, Share, ⋯ and
+// the assistant, each an icon only, each named
 // for a screen reader, that the keyboard reaches in that order and whose tooltip shows on hover; while
-// editing, the dagboard's name is a field; at 390 px both bars are icons only and keep Share, and the
-// toolbar's ⋯ has Full screen. Each bar's look is attached.
+// editing, the dagboard's name is a field; at 390 px both bars are icons only and keep Share, the
+// toolbar has no Edit, since a phone only views a dagboard, and its ⋯ has Full screen. Each bar's look is attached.
 import type { Locator, Page, TestInfo } from '@playwright/test';
 import { expect, openSample, test } from './fixtures.ts';
 
@@ -63,7 +64,7 @@ test("the dagboard's toolbar and a brick's bar at 1440 px: Edit and Graph with t
   await page.goto(BRICK);
   const bar = page.getByTestId('brick-bar');
   await expect(bar).toContainText('Your bricks/txt.uppercase');
-  await iconsInOrder(page, bar, ['Run', 'Save', 'Share', 'More', 'Open AI assistant']);
+  await iconsInOrder(page, bar, ['Run', 'Share', 'More', 'Open AI assistant']);
   await bar.getByRole('button', { name: 'Run', exact: true }).hover();
   await expect(page.getByRole('tooltip', { name: 'Run', exact: true })).toBeVisible();
   await attach(page, testInfo, 'brick-1440');
@@ -73,7 +74,8 @@ test("on a 390 px phone, both bars are icons only and keep Share, inside the scr
   await page.setViewportSize(PHONE);
   await openSample(page, PRICES);
   const toolbar = page.locator('[data-tour="dagboard-toolbar"]');
-  await iconsInOrder(page, toolbar, ['Edit', 'Graph', 'Share', 'More']);
+  await iconsInOrder(page, toolbar, ['Graph', 'Share', 'More']);
+  await expect(toolbar.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
   await expect(toolbar.getByRole('button', { name: 'Full screen' })).toHaveCount(0);
   const bounds = (await toolbar.boundingBox())!;
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(PHONE.width);
@@ -87,7 +89,7 @@ test("on a 390 px phone, both bars are icons only and keep Share, inside the scr
   await page.goto(BRICK);
   const bar = page.getByTestId('brick-bar');
   await expect(bar).toContainText('Your bricks/txt.uppercase');
-  await iconsInOrder(page, bar, ['Run', 'Save', 'Share', 'More']);
+  await iconsInOrder(page, bar, ['Run', 'Share', 'More']);
   const more2 = (await bar.getByRole('button', { name: 'More', exact: true }).boundingBox())!;
   expect(more2.x + more2.width).toBeLessThanOrEqual(PHONE.width);
   await attach(page, testInfo, 'brick-390');

@@ -33,15 +33,15 @@ export const noGitSources = (): RpcError => new RpcError(Code.UNAVAILABLE, 'This
 export const unknownSource = (bucket: string): RpcError =>
   new RpcError(Code.NOT_FOUND, `No source is called ${bucket}`, [errorInfo(UNKNOWN_SOURCE, { source: bucket })]);
 
-/** FAILED_PRECONDITION, with BUILT_IN_SOURCE: a change or removal of one of the app's own libraries. */
+/** FAILED_PRECONDITION, with BUILT_IN_SOURCE: a change or removal of a source by the name of one of the app's libraries that isn't a source of its own. */
 export const builtIn = (namespace: string): RpcError => new RpcError(
-  Code.FAILED_PRECONDITION, `${namespace} is built into the app, which updates it with its releases: it can't be removed or changed`,
+  Code.FAILED_PRECONDITION, `${namespace} is one of the app's libraries, which its default sources hold: it can't be removed or changed on its own`,
   [errorInfo(BUILT_IN_SOURCE, { source: namespace })],
 );
 
-/** FAILED_PRECONDITION, with BUILT_IN_SOURCE: a change or removal of one of the app's default sources, called `title`. */
+/** FAILED_PRECONDITION, with BUILT_IN_SOURCE: a change of the name, title or access of one of the app's default sources, called `title`. */
 export const defaultSource = (namespace: string, title: string): RpcError => new RpcError(
-  Code.FAILED_PRECONDITION, `${title} is one of the app's default sources, which the app's releases update: it can't be removed or changed`,
+  Code.FAILED_PRECONDITION, `${title} is one of the app's default sources, whose name, title and access stay as they are: remove it if you don't use it`,
   [errorInfo(BUILT_IN_SOURCE, { source: namespace })],
 );
 

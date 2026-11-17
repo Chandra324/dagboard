@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // jsdom provides the browser globals that React and Mantine read.
-import { act, forwardRef } from 'react';
+import { act, forwardRef, StrictMode } from 'react';
 import { AppShell, MantineProvider } from '@mantine/core';
 import { emotionTransform, MantineEmotionProvider } from '@mantine/emotion';
 import { ModalsProvider } from '@mantine/modals';
@@ -112,10 +112,18 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// The editor where Settings' Appearance shows it, in place of its own settings while it's open
+function AppearanceSection() {
+  const editing = useAppearanceEditorStore((state) => state.editing);
+  return editing ? <AppearanceEditor /> : <p>Appearance&apos;s settings</p>;
+}
+
 async function renderPanel(
   slots: ShellSlots,
   stored = defaultValuesOf(DEFAULTS.fields),
-  deleteAppearance = async () => defaultValuesOf(DEFAULTS.fields)
+  deleteAppearance = async () => defaultValuesOf(DEFAULTS.fields),
+  // In Appearance's place, under React's StrictMode, as the app's development server renders it
+  { strict = false }: { strict?: boolean } = {}
 ) {
   const store = createMutationStore(
     stored,
@@ -123,24 +131,25 @@ async function renderPanel(
     deleteAppearance
   );
 
+  const panel = (
+    <MantineProvider stylesTransform={emotionTransform}>
+      <MantineEmotionProvider>
+        <ShellSlotsProvider slots={slots}>
+          <AppearanceContext.Provider
+            value={{ store, defaults: DEFAULTS, reload: () => {} }}
+          >
+            <ModalsProvider modals={modals}>
+              <AppShell>
+                {strict ? <AppearanceSection /> : <AppearanceEditor />}
+              </AppShell>
+            </ModalsProvider>
+          </AppearanceContext.Provider>
+        </ShellSlotsProvider>
+      </MantineEmotionProvider>
+    </MantineProvider>
+  );
   await act(async () =>
-    root.render(
-      <MantineProvider stylesTransform={emotionTransform}>
-        <MantineEmotionProvider>
-          <ShellSlotsProvider slots={slots}>
-            <AppearanceContext.Provider
-              value={{ store, defaults: DEFAULTS, reload: () => {} }}
-            >
-              <ModalsProvider modals={modals}>
-                <AppShell>
-                  <AppearanceEditor />
-                </AppShell>
-              </ModalsProvider>
-            </AppearanceContext.Provider>
-          </ShellSlotsProvider>
-        </MantineEmotionProvider>
-      </MantineProvider>
-    )
+    root.render(strict ? <StrictMode>{panel}</StrictMode> : panel)
   );
   return store;
 }
@@ -224,6 +233,44 @@ describe("the appearance's reset", () => {
     const values = fields().map((field) => field.value);
     expect(values).toContain('#228be6');
     expect(values).not.toContain('#ff0000');
+  });
+
+  it('says so once the reset is done, with the focus in the editor as its form shows the defaults', async () => {
+    await renderPanel(
+      { useCanEditAppearance: () => true },
+      { ...defaultValuesOf(DEFAULTS.fields), primaryColor: '#ff0000' }
+    );
+    const revert = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Reset to defaults'
+    )!;
+    revert.focus();
+    act(() => revert.click());
+    const input = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLInputElement>(
+        '[role="dialog"] input'
+      );
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    act(() => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value'
+      )!.set!.call(input, 'Delete');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => input.form!.requestSubmit());
+
+    await vi.waitFor(() =>
+      expect(notices.success).toHaveBeenCalledWith(
+        'Appearance reset to the defaults'
+      )
+    );
+    // The form remounts with the defaults, and its first field takes the focus, not the page
+    await vi.waitFor(() => {
+      expect(fields().map((field) => field.value)).toContain('#228be6');
+      expect(container.contains(document.activeElement)).toBe(true);
+    });
   });
 });
 
@@ -316,5 +363,48 @@ describe("the appearance's reset, where it fails", () => {
         'Try again.'
       )
     );
+  });
+});
+
+describe("the appearance's editor, under React's StrictMode", () => {
+  const editor = () =>
+    container.querySelector('[data-testid="appearance-editor"]');
+
+  it('stays open as it opens, though StrictMode runs its cleanup once on mount', async () => {
+    useAppearanceEditorStore.setState({ editing: true });
+    await renderPanel(
+      { useCanEditAppearance: () => true },
+      undefined,
+      undefined,
+      { strict: true }
+    );
+
+    expect(useAppearanceEditorStore.getState().editing).toBe(true);
+    expect(editor()).not.toBeNull();
+    expect(container.textContent).not.toContain("Appearance's settings");
+    expect(useSettingsLeaveStore.getState().leave).toBeDefined();
+  });
+
+  it('still keeps no changes once it closes with Settings, and opens at Appearance next time', async () => {
+    useAppearanceEditorStore.setState({ editing: true });
+    const store = await renderPanel(
+      { useCanEditAppearance: () => true },
+      undefined,
+      undefined,
+      { strict: true }
+    );
+    act(() =>
+      store.getState().update((state) => ({ ...state, name: 'Mine' }))
+    );
+    expect(store.getState().isDirty).toBe(true);
+
+    act(() => root.unmount());
+    root = createRoot(container);
+    expect(useAppearanceEditorStore.getState().editing).toBe(false);
+    expect(store.getState().isDirty).toBe(false);
+    expect(store.getState().state).toStrictEqual(
+      defaultValuesOf(DEFAULTS.fields)
+    );
+    expect(useSettingsLeaveStore.getState().leave).toBeUndefined();
   });
 });

@@ -6,15 +6,18 @@ The Python bridge between microQuant's DAG engines and Python bricks: it imports
 |---|---|
 | `bridge_core.importer` | Imports bricks: a library's from a folder, a library's bundle as a tree of modules, a temporary brick from its code |
 | `bridge_core.meta` | Describes a brick from its signature and annotations, as `FunctionMetadata` |
+| `bridge_core.describing` | The describer's code, one module per part of a brick's description: what its module says in `brick_kind`, `brick_cache` and `brick_secrets`, the data type of a type hint, and its inputs' and outputs' specs. Callers import it from `bridge_core.meta`, which re-exports the names of these modules |
 | `bridge_core.encoder` | Decodes `wire_types.Value` into what a brick receives, and encodes what it returns |
-| `bridge_core.encoding` | The encoder's code, one module per kind of value: scalars, arrays, index, series, dataframes and multimaps, with the scalar types and their compatibility. Callers import it from `bridge_core.encoder`, which picks the module for each value |
+| `bridge_core.encoding` | The encoder's code, one module per kind of value: scalars, arrays, index, series, dataframes and multimaps, with the scalar types and their compatibility, and `encode` and `decode`, which pick the module for each value. Callers import it from `bridge_core.encoder` |
 | `bridge_core.runner` | Runs a brick on a request: faasd-worker's compute path, without gRPC |
+| `bridge_core.running` | The runner's code, one module per part of a call: its arguments, its env vars and working directory, the capture of its stdout and stderr, its warnings, and its error's stack trace and message. Callers import it from `bridge_core.runner`, which re-exports the names of these modules |
 | `bridge_core.syntax` | Checks that a brick's code compiles, and says where it doesn't |
 | `bridge_core.library` | Describes a library's bricks when an app is built: `python -m bridge_core.library` |
+| `bridge_core.workspace` | Reads a workspace kept in a folder in format 4, as far as its Python library needs: its settings, its declarations and where its package is |
 | `bridge_core.analysis` | Analyses a notebook, a module or a project's zip to import, without running it, and an Excel workbook or a CSV file to convert, without evaluating it: `python -m bridge_core.analysis` |
 | `bridge_core.scan` | Finds what code from outside the workspace does, before the user trusts it, without running it: `python -m bridge_core.scan` |
 
-faasd-worker runs bricks on this package: its `faasd_worker.importer`, `meta` and `encoder` are these modules under their old names, for the code that imports them, and its gRPC servicer calls `runner` and `syntax`. It installs the `bridge-core` package: from this folder in the monorepo, and in its own repository from `bridge-core/`, a submodule of the repository this folder syncs to.
+faasd-worker runs bricks on this package: its `faasd_worker.importer`, `meta` and `encoder` are these modules under their old names, for the code that imports them, and its gRPC servicer calls `runner` and `syntax`. It installs the `bridge-core` package from a copy of this folder.
 
 ## For a host
 
@@ -46,18 +49,33 @@ It runs on numpy 2, pandas 2.3 and 3, and protobuf 6 and 7, and its tests pin Py
 
 ## A library's bricks, at build time
 
-The single-user app lists the bricks of its libraries, `userlibs/py/brickutils` and `userlibs/examples/py`, from metadata computed when the app is built, so no Pyodide worker imports a library to list it. From the repo root, in a venv with the library's requirements and protobuf 6.31:
+The single-user app lists a Python library's bricks from metadata computed outside the browser, so no Pyodide worker imports a library to list it.
+A library's release writes it at each tag, as `.dagboard/libraries/<name>.json`, and the Pyodide host's build writes it for a library whose release has none.
+From the repo root, in a venv with the library's requirements and protobuf 6.31, for the tests' library:
 
 ```bash
 PYTHONPATH=common/workers/py:common/contracts/shared/py \
-  python -m bridge_core.library userlibs/py/brickutils --browser -o brickutils.json
+  python -m bridge_core.library common/workers/py/tests/library --browser -o singleuser/monoserver/test/registry/shapes.json
 ```
 
-- **The library** is a folder with a `pyproject.toml` and one import package. `[project]` gives its distribution and version, and `[tool.bricks]` its `name` in the app and, in `browser-exclude`, the module paths in the package that a browser can't run, each with what's under it.
+- **The library** is a workspace's folder, in format 3 or 4:
+  - format 3: a folder with a `pyproject.toml` and one import package. `[project]` gives its distribution and version, and `[tool.bricks]` its `name` in the app and, in `browser-exclude`, the module paths in the package that a browser can't run, each with what's under it;
+  - format 4: a workspace with its package in `logicbricks/python/<library>/`. `settings.json`'s `library.python` names the library and its package, and its `version` is the library's, and `pyenv.json`'s `browserExclude` lists the module paths a browser can't run. Format 4 names no distribution, so the library's name stands for it, as an R library's does.
+- **The format** is format 4 when the folder has what only format 4 has: a lock of format 4, or `settings.json`, `pyenv.json`, `renv.json` or `logicbricks/`. Any other folder reads as format 3, exactly as before.
+- **The ids stay:** the package's folder has the library's name in both formats, so its bricks get the same module paths, and the app the same ids, `<library>/<module.path>`.
 - **Bricks** are found as the importer finds them. With `--browser`, the excluded modules are left out before anything is imported, and the command fails, naming both, when a module it keeps imports one of them.
 - **The file** has the library's name, package, distribution and version, and each brick's module path and `FunctionInfo` (its metadata with fixtures, and its code) in protobuf's JSON, with sorted keys, so the same library gives the same bytes. The monoserver's `loadLibrary` reads it (`singleuser/monoserver/src/registry/library.ts`).
 - **It's a host:** it sets `TZ=UTC` before importing the bridge, and a brick's output at import goes to stderr, not into the file.
-- **A workspace** that the single-user app keeps in a folder is such a library too: its `pyproject.toml` names the workspace's library, whose package holds its bricks, and its `dagboards/`, `data/` and `.dagboard/` hold no package (`test_library.py`).
+- **A workspace** that the single-user app keeps in a folder is such a library too: its `pyproject.toml`, or in format 4 its `settings.json`, names the workspace's library, whose package holds its bricks, and its `dagboards/`, `data/` and `.dagboard/` hold no package (`test_library.py`).
+
+## A workspace in format 4
+
+`bridge_core.workspace` reads a workspace's files as the app's readers do (`@microquant/contracts/repo-layout`), with the standard library only, so the scan imports it too:
+- `read_settings`, `read_pyenv` and `read_renv` read `settings.json`, `pyenv.json` and `renv.json`, and check each against its JSON Schema, which the module holds without its descriptions;
+- a file of a newer format raises `NewerFormatError`, and one the schema refuses `WorkspaceError`, naming each problem;
+- `library_names` gives the libraries' names, with their defaults: `workspace` for Python, and the Python library's name for R when that's letters and digits alone;
+- `detect_format` tells a listing's format as the app does, and `folder_format` a folder's;
+- `python_library` gives a format-4 workspace's Python library: its name, the folder its package is in, `logicbricks/python`, which a runner puts on `sys.path`, its version, and what `pyenv.json` declares for it.
 
 ## Analysing a notebook or a module
 
@@ -126,6 +144,7 @@ PYTHONPATH=common/workers/py python -m bridge_core.scan path/to/repo --lock pyod
 - **The lock:** `modules` are the top-level modules the code may import besides the standard library and the files' own: `lock_modules(lock)` gives them from a Pyodide lock's packages, as `--lock` does, and the repo's own top-level modules go with them when only some of its files are given. Without it, imports aren't checked against a lock.
 - **The managed environment:** `environment_modules(lock, environment, declared)` gives the modules of the environment's base and of the packages a library declares in its `pyproject.toml`'s `[tool.bricks]` packages, with what they depend on, and refuses a declared package off the allow-list.
   `--environment environment.json`, with `--lock` and one library's folder, checks the library as CI does: its code, but its tests and the modules its `browser-exclude` lists, against them, exiting with 1 for an import outside them.
+  In a format-4 workspace, its code is its package's, in `logicbricks/python/<library>/`, and `pyenv.json` declares its packages and `browserExclude`.
 - **It runs nothing:** it reads the files' text with the standard library only, so it imports none of their modules. A third import-linter contract forbids it numpy, pandas, protobuf, `importlib`, `runpy` and the importer and runner.
 
 ## Run
@@ -138,6 +157,7 @@ python -m pytest
 The tests:
 - `test_importer.py`, `test_meta.py` and `test_encoder.py` cover those modules;
 - `test_runner.py` and `test_syntax.py` cover the compute path and the syntax check, which faasd-worker's `handler_test.py` also runs through its gRPC servicer;
+- `test_running.py` covers the runner's parts in `bridge_core.running` on their own;
 - `test_encoder_vectors.py` runs the encoder vectors (`common/conformance`) against bridge_core in this Python, through the conformance runner's `bridge-core` target. It needs Node 22.13 or later, and is skipped without it. A check must fail exactly when faasd-worker's does: they share one list of known failures, `common/conformance/vectors/encoder/known/faasd-worker.json`;
 - `test_import_contract.py` runs the three import contracts on sample packages and on `bridge_core`. `lint-imports` runs them by hand.
 - `test_scan.py` runs `bridge_core.scan` on the fixtures in `tests/scan`: a case of each rule, code hidden in literals and handed to `exec`, and bricks that raise nothing. Every result is checked against the schema with jsonschema.
@@ -145,6 +165,7 @@ The tests:
 - `test_analysis.py` runs `bridge_core.analysis` on notebooks and modules it builds, and on the samples in `tests/analysis/notebooks`, which were saved with their outputs from one Jupyter run, and in `tests/analysis/modules`. Each sample's expected analysis is beside it: after changing the analysis, write them again with the command in the test's docstring. Every result is checked against the schema with jsonschema. `test_read_code.py` reads the samples back step by step, and the files `analyze` refuses. `test_project.py` reads projects it zips, and `tests/analysis/projects/sales_project`, whose zip and expected overview `python tests/projects.py` writes again, with hidden, generated and environment files added to show what's left out.
 - `test_importer_directory.py` imports a small library from a folder, as faasd-worker imports one when it starts, with a brick that imports another.
 - `test_library.py` runs `bridge_core.library` on `tests/library`, a library the app calls `shapes`, whose package is `geo` and which leaves out `geo.web` for the browser. The monoserver's tests read the file it writes for it, `singleuser/monoserver/test/registry/shapes.json`: when `tests/library` changes, write that file again with the command above.
+- `test_workspace.py` checks that `bridge_core.workspace`'s schemas are the app's, `common/contracts/schemas/`, and runs the cases in `common/contracts/test/fixtures/workspace-format.json`, which the app's readers run too. It converts `tests/library` to format 4 and checks that both describe the same bricks, with the same metadata and code.
 
 ### Under Pyodide
 

@@ -2,19 +2,21 @@
 // workspaces in fake-indexeddb: an empty repo gets the workspace, and one that keeps a workspace
 // opens as it is in another browser; a repo with other files is refused; each sync is one commit,
 // whose message names what was saved, and a sync that finds nothing new reads the ref alone and
-// writes nothing; another device's commit comes in, and one change on both sides keeps both; a
+// writes nothing; another device's commit comes in, and one change on both sides keeps both; two
+// devices keep their own theme and tips, and share the favourites; a
 // branch that moves while the sync commits, one GitHub's rules protect, a token GitHub refuses, a
 // repo or branch that isn't there, a token that can't write, and a file over the limit, which
 // stays in the browser. Also
-// Storage's RepoToken, UseRepo and Share for a repo, and each commit's message. GitLab's are in
+// Storage's RepoToken, UseRepo and Share for a repo, the first sync that names a new workspace's
+// library, and each commit's message. GitLab's are in
 // repo-gitlab.test.ts.
 
 import { Code, RpcError } from '@microquant/contracts/rpc';
-import { STORAGE_REPO_TOKEN, STORAGE_SHARE, STORAGE_SYNC, STORAGE_USE_REPO, type StorageRepo } from '@microquant/contracts/storage';
+import { STORAGE_REPO_TOKEN, STORAGE_SHARE, STORAGE_SYNC, STORAGE_USE_BROWSER, STORAGE_USE_REPO, type StorageRepo } from '@microquant/contracts/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { commitMessage, Repos } from '../../src/store/repo/index.ts';
 import { StorageService } from '../../src/store/index.ts';
-import { DAGBOARD, dagboardUsing, searchMetadata, type Workspace } from '../bundles/fixtures.ts';
+import { DAGBOARD, dagboardUsing, saveSettings, searchMetadata, SETTINGS_ID, USER_SETTINGS, type Workspace } from '../bundles/fixtures.ts';
 import { Clock } from './folder-fakes.ts';
 import { device, tab, type Tab } from './folder-fixtures.ts';
 import { FakeGitHub } from './repo-fakes.ts';
@@ -157,6 +159,43 @@ describe('a workspace kept in a GitHub repo', () => {
     expect(github.log(repo)[0]).toBe('Save dagboard "D1"');
   });
 
+  it("keeps each device's own settings, such as its theme and tips, out of the repo, and shares the workspace's favourites", async () => {
+    const { a, repo } = await synced();
+    const settingsOf = async (t: Tab) => (await t.store.get(USER_SETTINGS, SETTINGS_ID)).object;
+    const favourites = (...ids: string[]) => ids.map((id) => `dashboard:_root._private.${id}`);
+    await saveSettings(a, { userSettings: { favourites: favourites('D1'), siteAppearance: { colorScheme: 'dark', styles: { tipsOff: true } } } });
+    clock.tick();
+    expect(await a.driver.sync()).toMatchObject({ written: ['.dagboard/settings/user.json'] });
+    expect(JSON.parse(github.text(repo, '.dagboard/settings/user.json')!)).toEqual({ id: SETTINGS_ID, userSettings: { favourites: ['dagboard:D1'] } });
+
+    // B takes A's favourite, and none of A's theme or tips, and picks its own, which commits nothing
+    const b = tabOver();
+    await b.useRepo(repo);
+    expect(await settingsOf(b)).toMatchObject({ favourites: favourites('D1'), siteAppearance: null });
+    const commits = github.log(repo).length;
+    await saveSettings(b, { userSettings: { favourites: favourites('D1'), siteAppearance: { colorScheme: 'light', styles: { seenTips: ['home'] } } } });
+    clock.tick();
+    expect(await b.driver.sync()).toMatchObject({ written: [] });
+    expect(github.log(repo)).toHaveLength(commits);
+
+    // A stars D2, which B takes, keeping its own theme and tips
+    await saveSettings(a, { userSettings: { favourites: favourites('D1', 'D2'), siteAppearance: { colorScheme: 'dark', styles: { tipsOff: true } } } });
+    clock.tick();
+    expect(await a.driver.sync()).toMatchObject({ written: ['.dagboard/settings/user.json'] });
+    clock.tick();
+    expect(await b.driver.sync()).toMatchObject({ imported: ['.dagboard/settings/user.json'] });
+    expect(await settingsOf(b)).toMatchObject({ favourites: favourites('D1', 'D2'), siteAppearance: { colorScheme: 'light', styles: { seenTips: ['home'] } } });
+
+    // and B's next pick stays B's
+    await saveSettings(b, { userSettings: { favourites: favourites('D1', 'D2'), siteAppearance: { colorScheme: 'dark', styles: { seenTips: ['home', 'edit'] } } } });
+    clock.tick();
+    expect(await b.driver.sync()).toMatchObject({ written: [] });
+    clock.tick();
+    expect(await a.driver.sync()).toMatchObject({ imported: [] });
+    expect(await settingsOf(a)).toMatchObject({ favourites: favourites('D1', 'D2'), siteAppearance: { colorScheme: 'dark', styles: { tipsOff: true } } });
+    expect(await settingsOf(a)).not.toHaveProperty('siteAppearance.styles.seenTips');
+  });
+
   it('records nothing when the branch moves while it commits, and the next sync merges the move', async () => {
     const { a, repo } = await synced();
     await save(a, 'D1', 'Here');
@@ -194,7 +233,7 @@ describe('a workspace kept in a GitHub repo', () => {
     // The sync the save scheduled is refused too, and no other one follows
     const settle = async (ms: number) => {
       a.timers.advance(ms);
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await a.settled();
     };
     await settle(1_000);
     const sent = github.requests.length;
@@ -299,6 +338,35 @@ describe("Storage's methods for a repo", () => {
     });
   });
 
+  it("names a new workspace's library at its first sync, which leaves no settings file for the next sync to write, or for another repo's first sync to add", async () => {
+    const repos = new Repos({ fetch: github.fetch });
+    const a = tabOver(repos);
+    await save(a, 'Prices', 'one');
+    // This browser's own theme, which no file keeps
+    await saveSettings(a, { userSettings: { siteAppearance: { colorScheme: 'dark' } } });
+    const repo = github.repo('ada/dagboards');
+    const storage = serviceOf(a, repos);
+    await storage[STORAGE_REPO_TOKEN]({ host: 'github.com', token: github.token });
+
+    expect(await storage[STORAGE_USE_REPO]({ host: 'github.com', path: 'ada/dagboards' })).toMatchObject({ review: {
+      deleted: [], replaced: [], first: { toFolder: [{ kind: 'dagboard', name: 'Prices', path: 'dagboards/Prices.dgb' }], toBrowser: [] },
+    } });
+    await storage[STORAGE_SYNC]({ confirm: true });
+    expect(github.paths(repo)).toContain('ada_dagboards/__init__.py');
+    expect(github.paths(repo)).not.toContain('.dagboard/settings/user.json');
+    const commits = github.log(repo).length;
+    clock.tick();
+    expect(await a.driver.sync()).toMatchObject({ written: [], imported: [] });
+    expect(github.log(repo)).toHaveLength(commits);
+
+    // Another repo, with the same files and a data file this browser doesn't have, has only that to add
+    github.repo('ada/other', { ...Object.fromEntries(github.files(repo)), 'data/rates.csv': 'date,rate\n2026-11-02,1.08\n' });
+    await storage[STORAGE_USE_BROWSER]({});
+    expect(await storage[STORAGE_USE_REPO]({ host: 'github.com', path: 'ada/other' })).toMatchObject({ review: {
+      deleted: [], replaced: [], first: { toFolder: [], toBrowser: [{ kind: 'data', name: 'rates.csv', path: 'data/rates.csv' }] },
+    } });
+  });
+
   it("refuses a repo the token can't see or write, a branch that isn't there, a host it doesn't know and a path that isn't a repo's", async () => {
     const repos = github.repos();
     const a = tabOver(repos);
@@ -316,6 +384,38 @@ describe("Storage's methods for a repo", () => {
     expect(await code({ host: 'example.com', path: 'ada/dagboards' })).toBe(Code.INVALID_ARGUMENT);
     expect(await code({ host: 'github.com', path: 'ada' })).toBe(Code.INVALID_ARGUMENT);
     expect(await a.driver.status()).toEqual({ location: 'browser' });
+  });
+
+  it("syncs a repo with its own token in place of the host's, sends none once GitHub refuses it, and the host's once it's forgotten", async () => {
+    const repos = new Repos({ fetch: github.fetch });
+    const a = tabOver(repos);
+    await save(a, 'Prices', 'one');
+    const repo = github.repo('ada/dagboards');
+    const storage = serviceOf(a, repos);
+    // The repo's own token alone, with none for the host
+    await storage[STORAGE_REPO_TOKEN]({ host: 'github.com', path: 'Ada/Dagboards', token: github.token });
+    expect(await storage[STORAGE_USE_REPO]({ host: 'github.com', path: 'ada/dagboards' })).toMatchObject({ location: 'folder' });
+    await storage[STORAGE_SYNC]({ confirm: true });
+    expect(await storage[STORAGE_SHARE]({ dagboard: 'Prices' })).toMatchObject({ where: 'repo', access: 'granted', saved: true });
+    expect(repos.signedIn('github.com')).toBe(false);
+
+    // GitHub now takes another token, which the host's is: the repo's own goes, and its syncs send no other
+    github.token = 'github-token-2';
+    await storage[STORAGE_REPO_TOKEN]({ host: 'github.com', token: 'github-token-2' });
+    await save(a, 'Prices', 'two');
+    clock.tick();
+    expect((await rejection(a.driver.sync())).code).toBe(Code.UNAUTHENTICATED);
+    expect(await a.driver.status()).toMatchObject({ access: 'prompt' });
+    expect(repos.repoToken('github.com', 'ada/dagboards')).toBeUndefined();
+    expect(repos.token('github.com')).toBe('github-token-2');
+    expect(await a.driver.sync()).toBeUndefined();
+    expect(tabsIn(repo, 'Prices')).toEqual(['one']);
+
+    // Forgotten, the repo's calls send the host's
+    await storage[STORAGE_REPO_TOKEN]({ host: 'github.com', path: 'ada/dagboards' });
+    expect(repos.repoToken('github.com', 'ada/dagboards')).toBe('github-token-2');
+    expect(await a.driver.sync()).toMatchObject({ written: ['dagboards/Prices.dgb'] });
+    expect(tabsIn(repo, 'Prices')).toEqual(['two']);
   });
 
   it("takes a private source's own token by its repo's path, which leaves the host's and the syncs as they are", async () => {

@@ -4,12 +4,11 @@
 // and times with their fraction's trailing zeros dropped and a zero offset written as Z. It
 // throws on anything that isn't a description, so a typo in a vector fails loudly.
 
-const isObject = (x: unknown): x is Record<string, unknown> =>
-  x !== null && typeof x === 'object' && !Array.isArray(x);
+import { isObject } from '../guards.ts';
 
 /** The element types, which a scalar's `kind` or a container's `dtype` names. */
-export const DTYPES = ['float', 'int', 'string', 'bool', 'timestamp', 'datetime', 'date', 'bytes', 'object'] as const;
-export type Dtype = (typeof DTYPES)[number];
+const DTYPES = ['float', 'int', 'string', 'bool', 'timestamp', 'datetime', 'date', 'bytes', 'object'] as const;
+type Dtype = (typeof DTYPES)[number];
 
 const SCALARS = new Set<string>([...DTYPES.filter((d) => d !== 'object'), 'none']);
 

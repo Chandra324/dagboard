@@ -1,7 +1,7 @@
 // Settings → Account, the app's section of ui-core's Settings dialog where the build offers
 // sign-in: Sign in, with Google or an email and password, whose Forgot password? sends Firebase's
-// reset email (password.ts), and Sign out; and where it offers
-// subscribing, the subscriber's plan, with Subscribe or Manage billing (Billing.tsx);
+// reset email (password.ts), and Sign out; the paid side's part, where the paid build fills the
+// slot (`#paid`);
 // the subscriber's storage on our servers, with its archive (Storage.tsx), where their
 // workspace can be kept from Your data; the subscriber's data, Export and Delete account
 // (AccountData.tsx); and while their managed AI is suspended, why (AiSuspension.tsx).
@@ -13,10 +13,12 @@ import { Alert, Anchor, Button, Group, PasswordInput, Stack, Text, TextInput } f
 import { t } from '@microquant/model/core/i18n/locale';
 import type { SettingsSection } from '@microquant/ui-core/core/layouts/main-layout/ShellSlots.tsx';
 import { lazyPart } from '@microquant/ui-core/core/common/lazy-part.tsx';
+import { useBusyFocus } from '@microquant/ui-core/core/hooks/useBusyFocus.ts';
 import { pathOpeningSettings } from '@microquant/ui-core/core/user-settings/openSettings.ts';
 import { SectionIntro, SettingsGroup } from '@microquant/ui-core/core/user-settings/SettingsParts.tsx';
 import { useRouterState } from '@tanstack/react-router';
 import { Suspense, useCallback, useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { PAID } from '#paid';
 import { messageOf } from '../errors.ts';
 import { loadAccountAuth } from './access.ts';
 import { AccountData } from './AccountData.tsx';
@@ -26,11 +28,14 @@ import { whoAmI } from './service.ts';
 import { StoragePanel } from './Storage.tsx';
 import { resetNeedsEmail, resetSent, sendReset } from './password.ts';
 import { signInEnded, signInEndedMessage, signInMessage } from './sign-in-errors.ts';
-import { BILLING } from './subscribe.ts';
 import type { Session } from './types.ts';
 
-/** The plan and the AI credits, loaded once a subscriber's section shows them, so the app's first load carries none of billing. */
-const PlanPanel = lazyPart(() => import('./Billing.tsx').then(({ PlanPanel: panel }) => ({ default: panel })));
+/**
+ * The paid side's part, where the paid build fills the slot (`#paid`), loaded once a subscriber's
+ * section shows it, so the app's first load carries none of it: none in the free build.
+ */
+const loadPaidPanel = PAID.ui?.accountPanel ?? null;
+const PaidPanel = loadPaidPanel === null ? null : lazyPart(loadPaidPanel);
 
 /** Where Google's sign-in goes: the sign-in page, which unloads the app. Tests watch it. */
 export const navigation = { assign: (url: string) => location.assign(url) };
@@ -53,6 +58,9 @@ function AccountForm({ config }: { config: AccountConfig }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  // Sign out, and the form's buttons, which the browser takes the focus from while they're busy
+  const signOutRef = useBusyFocus(busy);
+  const formRef = useBusyFocus<HTMLFormElement>(busy);
   const [error, setError] = useState<string>();
   const [sent, setSent] = useState(false);
   // What the section says once it signed out for the subscriber, such as after deleting the account
@@ -257,9 +265,9 @@ function AccountForm({ config }: { config: AccountConfig }) {
               </Text>
             )}
             {state.subject && <AiSuspensionNotice config={config} session={state.session} />}
-            {BILLING !== null && state.subject && (
+            {PaidPanel !== null && state.subject && (
               <Suspense fallback={null}>
-                <PlanPanel config={BILLING.config} session={state.session} documents={BILLING.documents} />
+                <PaidPanel config={config} session={state.session} />
               </Suspense>
             )}
             {state.subject && <StoragePanel config={config} session={state.session} />}
@@ -277,7 +285,7 @@ function AccountForm({ config }: { config: AccountConfig }) {
                 }}
               />
             )}
-            <Button size="xs" variant="default" loading={busy} onClick={() => void signOut()}>
+            <Button ref={signOutRef} size="xs" variant="default" loading={busy} onClick={() => void signOut()}>
               {t('Sign out')}
             </Button>
           </Stack>
@@ -291,7 +299,7 @@ function AccountForm({ config }: { config: AccountConfig }) {
             </Button>
           </SettingsGroup>
           <SettingsGroup>
-            <form onSubmit={(event) => void withEmail(false)(event)}>
+            <form ref={formRef} onSubmit={(event) => void withEmail(false)(event)}>
               <Stack gap="xs">
                 <TextInput label={t('Email')} type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.currentTarget.value)} />
                 <PasswordInput

@@ -4,19 +4,20 @@
 // writes, exporting chosen dagboards with the data files their
 // bricks name, the brick ids the dagboards' files name, where snapshots go, the bricks' metadata cache, previewing, importing with conflicts
 // both ways, each refusal writing nothing, and another tab hearing an import. Also the user's
-// settings and the appearance, which only the whole workspace takes, without the export
-// reminder's state, and a bundle from outside: its untrusted import, which writes nothing,
+// settings and the appearance, which only the whole workspace takes, the workspace's part of the
+// user's settings alone, with the device's kept by each browser, and a bundle from outside: its untrusted import, which writes nothing,
 // and where its dagboards came from, which the import the user trusts records.
 
 import { IDBFactory } from 'fake-indexeddb';
-import { create, type JsonObject } from '@bufbuild/protobuf';
+import { create, fromJson, toJson, type JsonObject } from '@bufbuild/protobuf';
 import type { BundleConflicts } from '@microquant/contracts/bundles';
 import { Code, RpcError } from '@microquant/contracts/rpc';
 import { FunctionInfoSchema } from '@microquant/contracts/shared/faasd';
+import { UserSettingsSchema } from '@microquant/contracts/shared/settings';
 import { describe, expect, it, vi } from 'vitest';
 import { writeBundle } from '../../src/bundles/index.ts';
 import { sha256, unzip, zip } from '../../src/bundles/files.ts';
-import { fromTopFolder, LOCK, pyprojectText, readLock, readPyproject, readRepo, type Repo } from '../../src/bundles/repo.ts';
+import { fromTopFolder, LOCK, pyprojectText, readLock, readPyproject, readRepo, sharedSettings, type Repo } from '../../src/bundles/repo.ts';
 import { mapBricks } from '../../src/sources/index.ts';
 import { previewKey, type ObjectChange } from '../../src/store/index.ts';
 import { DRIVERS } from '../store/drivers.ts';
@@ -62,16 +63,27 @@ const functionIds = (dagboard: unknown): string[] =>
 // The bricks a dagboard's file names
 const dgbFunctionIds = (bytes: Uint8Array | undefined): string[] => functionIds((json(bytes) as { dagboard: unknown }).dagboard);
 
-// Everything a workspace holds, to compare: each object with its search metadata, and the data
+// The workspace's part of the user's settings that a stored object holds, which its bundles carry:
+// each browser keeps the rest, the device's
+function workspacePart(object: JsonObject | null): JsonObject | null {
+  if (object === null) {
+    return null;
+  }
+  const { '@type': type, ...settings } = object;
+  return { '@type': type!, ...(toJson(UserSettingsSchema, sharedSettings(fromJson(UserSettingsSchema, settings))) as JsonObject) };
+}
+
+// Everything a workspace holds, to compare: each object with its search metadata, and the data,
+// and the workspace's part of the user's settings
 async function contents(ws: Workspace) {
-  const objects = async (type: string) =>
-    Object.fromEntries((await ws.store.list(type)).map(({ id, object, metadata }) => [id, { object, searchMetadata: metadata.searchMetadata }]));
+  const objects = async (type: string, part = (object: JsonObject | null) => object) =>
+    Object.fromEntries((await ws.store.list(type)).map(({ id, object, metadata }) => [id, { object: part(object), searchMetadata: metadata.searchMetadata }]));
   return {
     dagboards: await objects(DAGBOARD),
     functions: await objects(FUNCTION_INFO),
     snapshots: await objects(SNAPSHOT),
     data: (await ws.store.dataFiles()).map(({ path, bytes }) => [path, [...bytes]]),
-    userSettings: await objects(USER_SETTINGS),
+    userSettings: await objects(USER_SETTINGS, workspacePart),
     appearance: await objects(APPEARANCE),
     sources: await objects(SOURCES),
   };
@@ -164,8 +176,9 @@ const USER = {
   favourites: ['dashboard:_root._private.D1'],
   siteAppearance: { colorScheme: 'dark', displayKeyboardShortcuts: true, styles: { spotlightResults: 'contextual', functionPage: { runOnSave: true } } },
 };
-// and as a backup writes them, a favourite of the user's own by its title
-const USER_FILE = { ...USER, favourites: ['dagboard:D1'] };
+// and as a backup writes them: the workspace's part alone, a favourite of the user's own by its
+// title, without the device's, such as the theme, which stay with each browser
+const USER_FILE = { favourites: ['dagboard:D1'] };
 const LOOK = { primaryColor: 'teal', customCss: '.title { font-weight: 600; }', styles: { radius: 'md' } };
 const reminder = (lastExport: string) => ({ off: false, lastExport });
 // The user's settings with these styles too
@@ -242,7 +255,8 @@ describe.each(DRIVERS)('round trips over the $name driver give a byte-identical 
     expect(repo.dagboards.map(({ id, snapshot: s }) => [id, s !== undefined])).toEqual([['D1', true], ['D2', false]]);
     expect(repo.bricks.map(({ id }) => id)).toEqual(['_private/double', '_private/fit', '_private/unused']);
     expect(repo.data.map(({ path }) => path)).toEqual(['prices.csv']);
-    expect(repo.settings.user).toMatchObject({ id: SETTINGS_ID, userSettings: { favourites: USER.favourites, siteAppearance: USER.siteAppearance } });
+    expect(repo.settings.user).toMatchObject({ id: SETTINGS_ID, userSettings: { favourites: USER.favourites } });
+    expect(repo.settings.user?.userSettings.siteAppearance).toBeUndefined();
     expect(repo.settings.appearance).toMatchObject({ id: SETTINGS_ID, appearance: LOOK });
   });
 
@@ -262,7 +276,7 @@ describe.each(DRIVERS)('round trips over the $name driver give a byte-identical 
     const empty = open();
     await empty.bundles.import(first, 'skip');
     expect(Buffer.compare(await empty.bundles.export(), first)).toBe(0);
-    expect((await readExport(first)).settings.user?.userSettings.siteAppearance?.styles).toEqual({});
+    expect((await readExport(first)).settings.user?.userSettings.siteAppearance).toBeUndefined();
   });
 
   it('of a format 1 bundle, whose import exports in the repo layout what the workspace it came from does', async () => {
@@ -343,6 +357,19 @@ describe('export', () => {
     const repo = await readExport(await ws.bundles.export(['Sales']));
     expect(repo.data.map(({ path, bytes }) => [path, [...bytes]])).toEqual([['prices.csv', [2]], ['rates.csv', [3]], ['sales/Orders.csv', [0]], ['sales/Returns.csv', [1]]]);
     expect((await readExport(await ws.bundles.export(['Sales', 'Sales']))).data).toHaveLength(4);
+  });
+
+  it("exports a chosen dagboard with the data file its value names as a brick reads it, with spaces at its ends or Windows' separator", async () => {
+    const ws = workspace();
+    await ws.store.write({ data: ['prices.csv', 'sales/Orders.csv', 'rates.csv', 'other.csv'].map((path, i) => ({ path, bytes: new Uint8Array([i]) })) });
+    const dagboard = dagboardUsing('_root.lib/examples/math.sqrt', '_root.lib/examples/math.sqrt', '_root.lib/examples/math.sqrt') as { dag: { nodes: Record<string, { function: JsonObject }> } };
+    dagboard.dag.nodes['1'].function.inputs = [{ name: 'x', spec: { fixture: { scalar: { string: 'data\\prices.csv' } } } }];
+    dagboard.dag.nodes['2'].function.inputs = [{ name: 'x', spec: { fixture: { scalar: { string: ' data/sales/Orders.csv ' } } } }];
+    dagboard.dag.nodes['3'].function.inputs = [{ name: 'x', spec: { fixture: { scalar: { string: '.\\data\\rates.csv\n' } } } }];
+    await ws.store.save({ type: DAGBOARD, id: 'Sales', object: dagboard as JsonObject });
+
+    const repo = await readExport(await ws.bundles.export(['Sales']));
+    expect(repo.data.map(({ path }) => path)).toEqual(['prices.csv', 'rates.csv', 'sales/Orders.csv']);
   });
 
   it("names the workspace's bricks by their module path, relative, and the library's <library>/<module.path> in the dagboards' files, and imports them as their ids", async () => {
@@ -577,7 +604,7 @@ describe('preview', () => {
       const err = await rejection(workspace().bundles.preview(bytes));
       expect({ code: err.code, message: err.message }).toEqual({
         code: Code.INVALID_ARGUMENT,
-        message: 'the zip has no pyproject.toml at its top, as a backup that Export workspace writes has, nor the manifest.json of an older bundle',
+        message: "the zip has no pyproject.toml at its top, as a backup that Export workspace writes has, nor a workspace's settings.json, nor the manifest.json of an older bundle",
       });
     }
   });
@@ -606,8 +633,8 @@ describe('preview', () => {
     const unread = { backup: false, runtimes: [], dagboards: [], functions: [], data: [], settings: [], missingRuntimes: [], missingBricks: [] };
     const newer = zip(new Map([['manifest.json', text({ formatVersion: 2, edition: 'single-user', build: 'next' })]]));
     expect(await workspace().bundles.preview(newer)).toEqual({ formatVersion: 2, readable: false, edition: 'single-user', build: 'next', ...unread });
-    const newerRepo = edited(await (await sample()).bundles.export(), (files) => files.set('.dagboard/lock.json', text({ format: 4, edition: 'single-user' })));
-    expect(await workspace().bundles.preview(newerRepo)).toEqual({ formatVersion: 4, readable: false, edition: 'single-user', build: '', ...unread });
+    const newerRepo = edited(await (await sample()).bundles.export(), (files) => files.set('.dagboard/lock.json', text({ format: 5, edition: 'single-user' })));
+    expect(await workspace().bundles.preview(newerRepo)).toEqual({ formatVersion: 5, readable: false, edition: 'single-user', build: '', ...unread });
     // A dagboard's file in a newer format than dgb/1, in a repo of this one
     const newerDgb = edited(await (await sample()).bundles.export(), (files) => {
       const dgb = json(files.get('dagboards/D1.dgb')!) as JsonObject;
@@ -698,29 +725,32 @@ describe('import', () => {
     expect(await libraryAfter(await (await sample()).bundles.export())).toBe('workspace');
   });
 
-  it('keeps the workspace\'s own export reminder, and never takes the bundle\'s', async () => {
+  it("keeps the browser's own device settings, takes the bundle's as starting values for those it has none of, and never its export reminder", async () => {
     const mine = reminder('2026-03-01T00:00:00.000Z');
     const theirs = reminder('2025-01-01T00:00:00.000Z');
     const source = workspace();
     await saveSettings(source, { userSettings: USER });
-    // A bundle that holds a reminder, as one written elsewhere might
+    // A bundle whose settings hold the device's too, as one an earlier release wrote, with a reminder
     const bundle = edited(await source.bundles.export(), (files) => {
       const user = json(files.get('.dagboard/settings/user.json')) as { userSettings: typeof USER };
-      files.set('.dagboard/settings/user.json', text({ ...user, userSettings: { ...USER, siteAppearance: { ...USER.siteAppearance, styles: { exportReminder: theirs } } } }));
+      files.set('.dagboard/settings/user.json', text({ ...user, userSettings: { ...USER, siteAppearance: { ...USER.siteAppearance, styles: { ...USER.siteAppearance.styles, exportReminder: theirs } } } }));
     });
-    const stylesAfter = async (target: Workspace, conflicts: BundleConflicts) => {
+    const settingsAfter = async (target: Workspace, conflicts: BundleConflicts) => {
       await target.bundles.import(bundle, conflicts);
       const [{ object }] = await target.store.list(USER_SETTINGS);
-      return (object as { siteAppearance: { styles: JsonObject } }).siteAppearance.styles;
+      return object as { siteAppearance: { styles: JsonObject } };
     };
 
     // A workspace without settings takes the bundle's, with no reminder
-    expect(await stylesAfter(workspace(), 'skip')).toEqual({});
-    // Replacing the workspace's settings keeps its reminder
+    const fresh = await settingsAfter(workspace(), 'skip');
+    expect(fresh).toMatchObject({ favourites: USER.favourites, siteAppearance: { colorScheme: 'dark', displayKeyboardShortcuts: true, styles: USER.siteAppearance.styles } });
+    expect(fresh.siteAppearance.styles).not.toHaveProperty('exportReminder');
+    // Replacing the workspace's settings takes the bundle's favourites, and keeps this browser's theme and reminder
     const target = workspace();
     await saveSettings(target, { userSettings: { siteAppearance: { colorScheme: 'light', styles: { exportReminder: mine } } } });
-    expect(await stylesAfter(target, 'replace')).toEqual({ exportReminder: mine });
-    expect((await target.store.list(USER_SETTINGS))[0].object).toMatchObject({ favourites: USER.favourites, siteAppearance: { colorScheme: 'dark' } });
+    expect(await settingsAfter(target, 'replace')).toMatchObject({
+      favourites: USER.favourites, siteAppearance: { colorScheme: 'light', displayKeyboardShortcuts: true, styles: { ...USER.siteAppearance.styles, exportReminder: mine } },
+    });
   });
 
   it('imports bricks whose runtime the app doesn\'t have, which the answer lists', async () => {
@@ -796,7 +826,7 @@ describe('import', () => {
     const withManifest = (fields: object) => edited(one, (files) => files.set('manifest.json', text({ ...manifest, ...fields })));
     const dgb = json(filesOf(good).get('dagboards/D1.dgb')) as JsonObject;
     const cases: [string, Uint8Array, number, BundleConflicts?][] = [
-      ['a newer format version', change((files) => files.set('.dagboard/lock.json', text({ format: 4, edition: 'single-user' }))), Code.FAILED_PRECONDITION],
+      ['a newer format version', change((files) => files.set('.dagboard/lock.json', text({ format: 5, edition: 'single-user' }))), Code.FAILED_PRECONDITION],
       ['a dagboard in a newer format', change((files) => files.set('dagboards/D1.dgb', text({ ...dgb, format: 'dgb/2' }))), Code.FAILED_PRECONDITION],
       ['bytes that aren\'t a zip', encode('PK not really'), Code.INVALID_ARGUMENT],
       ['a pyproject.toml without the library\'s name', change((files) => files.set('pyproject.toml', encode('[project]\nname = "x"\n'))), Code.INVALID_ARGUMENT],
@@ -912,6 +942,47 @@ describe('a bundle from outside', () => {
     expect(libraryBricks).toEqual(['_root.lib/examples/math.sqrt']);
     // A trusting import has no untrusted answer
     expect(await target.bundles.import(bytes, 'skip', { source: 'shared.zip' })).not.toHaveProperty('untrusted');
+  });
+
+  it("brings none of the user settings or the appearance of whoever exported it, trusted or not, and a backup restores them", async () => {
+    // A whole workspace, as Share via git pushes it, with its author's settings: the repo they push to, the dagboards whose results they commit, and the app's look
+    const shared = await author('D1', DOUBLE);
+    await saveSettings(shared, { userSettings: userWith({ gitRemote: 'https://github.com/someone/work', committedResults: ['D1', 'Prices'] }), appearance: LOOK });
+    const bytes = await shared.bundles.export();
+    const none = { dagboards: [], functions: [], data: [], settings: [] };
+
+    // A new workspace keeps the app's defaults
+    const fresh = workspace();
+    expect((await fresh.bundles.import(bytes, 'skip', { untrusted: true })).imported).toEqual({ ...none, dagboards: ['D1'], functions: ['_private/double'] });
+    expect(await fresh.bundles.import(bytes, 'skip', { source: 'shared.zip' })).toMatchObject({ imported: { ...none, dagboards: ['D1'], functions: ['_private/double'] }, skipped: none });
+    expect((await contents(fresh)).userSettings).toEqual({});
+    expect((await contents(fresh)).appearance).toEqual({});
+
+    // A user's own stay, even when they replace what the bundle has too
+    const own = workspace();
+    await saveSettings(own, { userSettings: { language: 'de' }, appearance: { primaryColor: 'grape' } });
+    const before = await contents(own);
+    const origin = { kind: 'git', repo: { host: 'github.com', path: 'someone/work' }, ref: 'main', commit: 'a'.repeat(40) } as const;
+    expect(await own.bundles.import(bytes, 'replace', { source: origin })).toMatchObject({ imported: { settings: [] }, skipped: { settings: [] } });
+    expect((await contents(own)).userSettings).toEqual(before.userSettings);
+    expect((await contents(own)).appearance).toEqual(before.appearance);
+
+    // A backup, imported as it is, restores them
+    const restored = workspace();
+    expect((await restored.bundles.import(bytes, 'skip')).imported.settings).toEqual([APPEARANCE, USER_SETTINGS]);
+    expect(Object.keys((await contents(restored)).userSettings)).toEqual([SETTINGS_ID]);
+  });
+
+  it("imported untrusted, names a default source's library's bricks in its preview as the app does, and writes nothing", async () => {
+    const bytes = await (await sample()).bundles.export(['D1']);
+    const target = workspace({ shortLibraries: ['examples'] });
+    const before = await contents(target);
+    const { untrusted } = await target.bundles.import(bytes, 'skip', { untrusted: true });
+    expect(await contents(target)).toEqual(before);
+    expect(functionIds(untrusted!.dagboards[0]!.dagboard)).toEqual(['_private/double', 'examples/math.sqrt', 'test.shared/examples/upper']);
+    expect(untrusted!.libraryBricks).toEqual(['examples/math.sqrt']);
+    // The files are the bundle's, as the repo layout writes them
+    expect(untrusted!.files.find(({ kind }) => kind === 'dagboard')!.text).toBe(decode(filesOf(bytes).get('dagboards/D1.dgb')));
   });
 
   it("imported untrusted from format 1, shows each dagboard's file as the repo layout writes it, and runs no brick that lacks its metadata", async () => {

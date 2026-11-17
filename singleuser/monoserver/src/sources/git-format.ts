@@ -5,6 +5,7 @@
 // committer.
 
 import { Code, RpcError } from '@microquant/contracts/rpc';
+import { hex, hexBytes } from '../bytes.ts';
 import type { GitTree } from '../bundles/git-hosts.ts';
 import { objectSha, type PackObject } from './git-pack.ts';
 
@@ -12,10 +13,11 @@ import { objectSha, type PackObject } from './git-pack.ts';
 export const LOCAL_AUTHOR = { name: 'dagboard.ai', email: 'noreply@dagboard.ai' };
 const AUTHOR = `${LOCAL_AUTHOR.name} <${LOCAL_AUTHOR.email}>`;
 
-// A tree's mode, and a submodule's, as git writes them in a tree
+// A tree's mode, a submodule's, a file's and a symbolic link's, as git writes them in a tree
 export const TREE_MODE = '40000';
 export const SUBMODULE_MODE = '160000';
 export const FILE_MODE = '100644';
+export const LINK_MODE = '120000';
 
 /** An entry of a tree, as git keeps it. */
 export interface GitTreeEntry {
@@ -152,12 +154,9 @@ export function parseTree(bytes: Uint8Array, where: string): GitTreeEntry[] {
     if (nul < 0 || nul + 21 > bytes.length) {
       throw new RpcError(Code.INVALID_ARGUMENT, `${where} holds a tree that isn't one`);
     }
-    const sha = [...bytes.subarray(nul + 1, nul + 21)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    const sha = hex(bytes.subarray(nul + 1, nul + 21));
     entries.push({ mode: decoder.decode(bytes.subarray(at, space)), name: decoder.decode(bytes.subarray(space + 1, nul)), sha });
     at = nul + 21;
   }
   return entries;
 }
-
-
-const hexBytes = (hex: string): Uint8Array => Uint8Array.from(hex.match(/../g) ?? [], (pair) => parseInt(pair, 16));

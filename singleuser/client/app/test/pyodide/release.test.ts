@@ -1,8 +1,9 @@
 // The app's real release build, with the Pyodide host's assets that the root's
-// npm run test:pyodide builds first: their folder, pyodide/<h>/; release.json's install set,
-// which is the app's files, licenses.txt among them, what a worker starts with and the libraries
-// with their wheels and ta's, and the managed environment's environment.json, but not the
-// allow-list's packages, which wait for their first import; every licence allowed, and the libraries' datasets credited; the
+// npm run test:pyodide builds first: their folder, pyodide/<h>/, which holds no library;
+// release.json's install set, which is the app's files, licenses.txt among them, what a worker
+// starts with and ta's wheel, and the managed environment's environment.json, but not the
+// allow-list's packages, which wait for their first import; every licence allowed, and no
+// library's dataset, since the app's libraries come from the default sources' repos; the
 // build in About, and Pyodide's folder in the monoserver's worker and the page's entry, which
 // prestarts and relays the hosts' frame its files; nothing the artifact scan looks for, inside the
 // wheels and the standard library too; and the three budgets with Brotli:
@@ -21,7 +22,7 @@ import {
   BUDGETS, budgetSizes, buildRelease, isWebR, PYODIDE_START, RELEASES_FILE, sizes, WEBR_RELEASES_FILE, WEBR_WORKER_SCRIPT, WORKER_SCRIPT, type ReleaseBuild,
 } from '../../build/release.ts';
 import { READ_BY_HAND } from '../../vite/allowed-licenses.ts';
-import { termsRead } from '../../vite/artifact-scan.ts';
+import { namesRead, termsRead } from '../../vite/artifact-scan.ts';
 import { DATA } from '../../vite/licenses.ts';
 import { PYODIDE_ASSETS } from '../../vite/pyodide-assets.ts';
 import { WEBR_ASSETS } from '../../vite/webr-assets.ts';
@@ -46,16 +47,15 @@ const read = (path: string) => readFileSync(join(out, path), 'utf8');
 const files = () => new Map(built.release.files.map((file) => [file.path, file]));
 
 describe("the app's release build", () => {
-  it("puts the host's assets in pyodide/<h>/, and installs what a worker starts with and the libraries, but not scipy", async () => {
+  it("puts the host's assets in pyodide/<h>/, which hold no library, and installs what a worker starts with, but not scipy", async () => {
     const p = built.pyodidePath;
     expect(p).toMatch(/^pyodide\/[0-9a-f]{16}\/$/);
     const pyodide = [...files().values()].filter((file) => file.path.startsWith(p));
     expect(pyodide.map((file) => file.path.slice(p.length))).toEqual(await listFiles(PYODIDE_ASSETS));
     const installed = pyodide.filter((file) => file.install).map((file) => file.path.slice(p.length));
-    expect(installed).toEqual(expect.arrayContaining([
-      ...PYODIDE_START, 'environment.json', 'libraries/index.json', 'libraries/examples.json', 'libraries/brickutils.json',
-    ]));
-    for (const wheel of ['pyodide_host', 'bridge_core', 'numpy', 'pandas', 'protobuf', 'microquant_examples', 'microquant_brickutils', 'ta']) {
+    expect(installed).toEqual(expect.arrayContaining([...PYODIDE_START, 'environment.json']));
+    expect(pyodide.map((file) => file.path.slice(p.length)).filter((file) => file.startsWith('libraries/') || file.startsWith('microquant_'))).toEqual([]);
+    for (const wheel of ['pyodide_host', 'bridge_core', 'numpy', 'pandas', 'protobuf', 'ta']) {
       expect(installed.some((file) => file.startsWith(`${wheel}-`)), wheel).toBe(true);
     }
     for (const later of ['scipy', 'networkx', 'statsmodels', 'scikit_learn']) {
@@ -112,7 +112,7 @@ describe("the app's release build", () => {
     expect(built.release).toMatchObject({ build: BUILD, schema: SCHEMA_VERSION });
   });
 
-  it("ships only allowed licences, with the wheels' read by hand at the lock's versions, and credits the libraries' datasets", () => {
+  it("ships only allowed licences, with the wheels' read by hand at the lock's versions, and credits each public dataset of its own wheels", () => {
     // The licences plugin fails the build on any other, so this says what it read
     const lock = JSON.parse(read(`${built.pyodidePath}pyodide-lock.json`)) as { packages: Record<string, { name: string; version: string }> };
     const versions = new Map(Object.values(lock.packages).map(({ name, version }) => [name, version]));
@@ -133,7 +133,7 @@ describe("the app's release build", () => {
     expect(Object.values(JSON.parse(read(RELEASES_FILE)) as Record<string, string>)).toEqual([built.pyodidePath]);
     expect(Object.values(JSON.parse(read(WEBR_RELEASES_FILE)) as Record<string, string>)).toEqual([built.webrPath]);
     expect(built.scan.files).toBe(built.release.files.length + 4 + site.length);
-    console.log(termsRead(built.scan.terms));
+    console.log(termsRead(built.scan.terms), namesRead(built.scan.names));
   });
 
   it("keeps within the budgets: the initial JavaScript, a first visit to Python, and the install set's cap", () => {

@@ -16,7 +16,7 @@ import type { JsonObject, JsonValue } from '@bufbuild/protobuf';
 import { readPinnedCommits, RepoLayoutError, type PinnedCommit } from '@microquant/contracts/repo-layout';
 import { Code, RpcError } from '@microquant/contracts/rpc';
 import { isObject } from '../json.ts';
-import type { ObjectKey, ObjectStore } from '../store/object-store.ts';
+import type { ObjectKey, ObjectStore, SaveRequest } from '../store/object-store.ts';
 import { untrustedCommit } from './refusals.ts';
 
 /** The type of the objects the pins are kept in. */
@@ -43,7 +43,7 @@ export function pinObject({ repo, commit, tag, local, kept, trusted }: Pin): Jso
 }
 
 /** A pin as its object holds it. Throws INVALID_ARGUMENT, naming `where`, for an object that doesn't hold one. */
-export function readPin(object: JsonValue | null, where: string): Pin {
+function readPin(object: JsonValue | null, where: string): Pin {
   const { repo, commit, tag, local, kept, trusted } = isObject(object) ? object : {};
   if (typeof kept !== 'string' || (trusted !== undefined && typeof trusted !== 'string')) {
     throw new RpcError(Code.INVALID_ARGUMENT, `${where} must hold {"repo", "commit", "tag"?, "local"?, "kept", "trusted"?}`);
@@ -94,7 +94,12 @@ export function versionTag(ref: string): string | undefined {
 
 /** Keeps a pin in the store, under its repo's namespace and its commit, or under `key`, where it was read. */
 export async function savePin(store: ObjectStore, pin: Pin, key: ObjectKey = pinnedKey(pin.repo, pin.commit)): Promise<void> {
-  await store.save({ type: key.type, id: key.id, object: pinObject(pin) });
+  await store.save(pinSave(pin, key));
+}
+
+/** The save that keeps a pin, as savePin() keeps it, for a batch that writes it with other objects in the same commit. */
+export function pinSave(pin: Pin, key: ObjectKey = pinnedKey(pin.repo, pin.commit)): SaveRequest {
+  return { type: key.type, id: key.id, object: pinObject(pin) };
 }
 
 /** The commits of a repo's namespace that only the workspace has, the user's own, as the store's pins say. */
@@ -112,4 +117,15 @@ export async function readTrustedPin(store: ObjectStore, repo: string, commit: s
     throw untrustedCommit(repo, commit);
   }
   return pin;
+}
+
+/**
+ * Of a repo's commits, the one kept last that the user trusted, never one of their own on the
+ * library, or undefined when none is. Two kept at once go by their commit, so the choice is stable.
+ */
+export async function latestTrustedCommit(store: ObjectStore, repo: string, commits: Iterable<string>): Promise<Pin | undefined> {
+  const pins = await Promise.all([...new Set(commits)].map((commit) => readPinOf(store, repo, commit)));
+  const usable = pins.filter((pin): pin is Pin => pin !== undefined && pin.local !== true && pin.trusted !== undefined);
+  usable.sort((a, b) => (a.kept === b.kept ? (a.commit < b.commit ? -1 : 1) : a.kept > b.kept ? -1 : 1));
+  return usable[0];
 }

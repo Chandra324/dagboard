@@ -9,21 +9,22 @@
 // before Chromium refused a page's writes to `.git/config`. The app writes no config,
 // which git doesn't need. A `.git` with a config and neither is the user's own, which the app leaves
 // alone, and so it does while git holds a lock in the repo, or HEAD names no branch. A folder in a cloud drive gets
-// no repo, since drive sync clients corrupt `.git`'s many small files under concurrent writes.
+// no history, since drive sync clients corrupt `.git`'s many small files under concurrent writes:
+// its `.git`, which the app makes the same way, holds only packs, of the workspace's forks (drive/forks.ts).
 //
 // A commit holds the folder's files but `.git`, those the root's .gitignore leaves out, and the
 // system's own, such as .DS_Store, which the sync leaves alone too. Each is mode 100644, since the
 // browser can't tell an executable. A commit's author and committer are the app.
 
 import { zlibSync } from 'fflate';
-import { hex } from '../../bytes.ts';
+import { concat, hex, hexBytes, sha1, uint32 } from '../../bytes.ts';
 import { HISTORY_MARKER, openRepo } from './git.ts';
 import { bytesOf, findFile, named, writeFile, type FileHandle, type FolderHandle } from './handles.ts';
 
 /** The folder git keeps a repo in. */
 const GIT_DIR = '.git';
 /** The branch a repo the app makes starts on. */
-const HISTORY_BRANCH = 'main';
+export const HISTORY_BRANCH = 'main';
 /** Who the app's commits are by. */
 const HISTORY_AUTHOR = 'dagboard.ai <noreply@dagboard.ai>';
 
@@ -64,25 +65,11 @@ export async function canKeepHistory(folder: FolderHandle): Promise<boolean> {
  * or the repo is the user's, busy or on no branch, which the next sync tries again.
  */
 export async function commitHistory(folder: FolderHandle, { message, now, known = new Map() }: HistoryOptions): Promise<string | undefined> {
-  let dir = await gitDir(folder);
-  if (dir === 'own') {
+  const dir = await makeAppRepo(folder);
+  if (dir === undefined || (await gitBusy(dir))) {
     return undefined;
   }
-  dir ??= await folder.getDirectoryHandle(GIT_DIR, { create: true });
   const repo = (await openRepo(folder))!;
-  if ((await findFile(dir, HISTORY_MARKER)) === undefined) {
-    if ((await findFile(dir, 'config')) !== undefined && !(await repo.keptByApp())) {
-      return undefined;
-    }
-    // The marker first, which says the repo is the app's, so a repo half made is finished next time
-    await writeFile(dir, HISTORY_MARKER, text(MARKER));
-  }
-  await makeRepo(dir);
-  for (const lock of LOCKS) {
-    if ((await findFile(dir, lock)) !== undefined) {
-      return undefined;
-    }
-  }
   const { branch, head } = await repo.state();
   if (branch === undefined || (await findFile(dir, `refs/heads/${branch}.lock`)) !== undefined) {
     return undefined;
@@ -119,6 +106,46 @@ export async function commitHistory(folder: FolderHandle, { message, now, known 
   await writeFile(dir, 'index', await indexFile(entries));
   await writeFile(dir, `refs/heads/${branch}`, text(`${commit}\n`));
   return commit;
+}
+
+/**
+ * The folder's `.git` where the repo is the app's, as its marker or its config says, without
+ * writing anything: undefined where the folder has no `.git`, or one of the user's own.
+ */
+export async function appRepo(folder: FolderHandle): Promise<FolderHandle | undefined> {
+  const dir = await gitDir(folder);
+  return dir === undefined || dir === 'own' || !(await (await openRepo(folder))!.keptByApp()) ? undefined : dir;
+}
+
+/**
+ * The folder's `.git` once the repo is the app's, which it makes where the folder has no `.git`,
+ * and finishes where it began to make it: undefined for a `.git` of the user's own.
+ */
+export async function makeAppRepo(folder: FolderHandle): Promise<FolderHandle | undefined> {
+  let dir = await gitDir(folder);
+  if (dir === 'own') {
+    return undefined;
+  }
+  dir ??= await folder.getDirectoryHandle(GIT_DIR, { create: true });
+  if ((await findFile(dir, HISTORY_MARKER)) === undefined) {
+    if ((await findFile(dir, 'config')) !== undefined && !(await (await openRepo(folder))!.keptByApp())) {
+      return undefined;
+    }
+    // The marker first, which says the repo is the app's, so a repo half made is finished next time
+    await writeFile(dir, HISTORY_MARKER, text(MARKER));
+  }
+  await makeRepo(dir);
+  return dir;
+}
+
+/** Whether git holds a lock in the repo whose `.git` is `dir`, on the index, HEAD, the config or the packed refs, as it does while it changes them. */
+export async function gitBusy(dir: FolderHandle): Promise<boolean> {
+  for (const lock of LOCKS) {
+    if ((await findFile(dir, lock)) !== undefined) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // The folder's `.git` folder, `own` for a `.git` that's a file, or undefined when it has none
@@ -255,8 +282,8 @@ const escape = (char: string): string => char.replace(/[.*+?^${}()|[\]\\/]/gu, '
 
 type ObjectType = 'blob' | 'tree' | 'commit';
 
-// The repo's objects, written loose, each once
-class Objects {
+/** The repo's objects, written loose, each once, in the `.git` folder it's made with. */
+export class Objects {
   private readonly dir: FolderHandle;
 
   constructor(dir: FolderHandle) {
@@ -338,24 +365,6 @@ async function indexFile(entries: readonly IndexEntry[]): Promise<Uint8Array> {
 
 const encoder = new TextEncoder();
 const text = (value: string): Uint8Array => encoder.encode(value);
-
-function uint32(value: number): Uint8Array {
-  const bytes = new Uint8Array(4);
-  new DataView(bytes.buffer).setUint32(0, value);
-  return bytes;
-}
-
-const hexBytes = (sha: string): Uint8Array => Uint8Array.from(sha.match(/../g) ?? [], (pair) => parseInt(pair, 16));
-
-async function sha1(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
-  return new Uint8Array(await crypto.subtle.digest('SHA-1', bytes));
-}
-
-function concat(parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
-  const bytes = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
-  parts.reduce((at, part) => (bytes.set(part, at), at + part.length), 0);
-  return bytes;
-}
 
 function compareBytes(a: Uint8Array, b: Uint8Array): number {
   for (let i = 0; i < Math.min(a.length, b.length); i++) {

@@ -65,7 +65,15 @@ export const AppSpotlight = ({
     ({ title, disabled }) =>
       !disabled && title.toLowerCase().includes(query.trim().toLowerCase())
   );
-  const { groups, totals, isLoading, newActions, brickTypes, refetch } =
+  const {
+    groups,
+    totals,
+    isLoading,
+    failed,
+    newActions,
+    brickTypes,
+    refetch,
+  } =
     useSearchResults({
       pathname,
       scope,
@@ -103,7 +111,10 @@ export const AppSpotlight = ({
         <Modal.Title>{t('Search')}</Modal.Title>
       </VisuallyHidden>
 
-      <SearchBox />
+      <SearchBox
+        query={query}
+        loading={Object.values(isLoading).some(Boolean)}
+      />
 
       <Divider />
 
@@ -149,6 +160,7 @@ export const AppSpotlight = ({
                 shown={actions.length}
                 total={totals[category]}
                 loading={isLoading[category]}
+                onTryAgain={failed[category] ? refetch : undefined}
                 onViewMore={() => setActiveCategory(category)}
                 onBack={
                   categoryToShow === null || spotlightResults === 'contextual'

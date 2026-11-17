@@ -1,18 +1,24 @@
-// The single-user app's backend: the api-core ports over postMessage to the
-// monoserver, which runs in a Web Worker and answers the gateway methods backend-http calls, in
-// the gateway's JSON. Streams arrive as async iterators, and an AbortSignal cancels a call in the
-// monoserver too. The window also starts the runtime workers the monoserver runs bricks in, asks
-// the browser to keep the workspace, and, where it has a folder picker, picks the folder the
-// workspace is kept in too and allows it again, the folder of a source from outside, and
-// those of the sources side by side, which only a window can. The widgets port has the
-// sources packages may be downloaded from, and the publishers they may come from, only
-// where the app asks for them. The window keeps the
-// user's AI key and git host tokens, and, where the app offers it, the user's one-click
-// sign-in to each git host (host-tokens.ts). Where the app offers cloud drives, the
-// window keeps the user's sign-in to each, and gives the monoserver its access token
-// (drive-sign-in.ts), and opens a drive's own picker, for a source in a folder there. Where the app
-// offers sign-in, a subscriber with no key of their own asks on their managed AI credits, and the
-// assistant port reads them (managed-ai.ts). The workspace can be kept in the
+// The single-user app's backend: the api-core ports over postMessage to the monoserver, which runs
+// in a Web Worker and answers the gateway methods backend-http calls, in the gateway's JSON. Streams
+// arrive as async iterators, and an AbortSignal cancels a call in the monoserver too.
+//
+// The window also starts the runtime workers the monoserver runs bricks in, and asks the browser to
+// keep the workspace. Where it has a folder picker, it picks the folder the workspace is kept in too
+// and allows it again, the folder of a source from outside, and those of the sources side by side,
+// which only a window can.
+//
+// The widgets port has the sources packages may be downloaded from, and the publishers they may come
+// from, only where the app asks for them.
+//
+// The window keeps the user's AI key and git host tokens, and, where the app offers it, the user's
+// one-click sign-in to each git host (host-tokens.ts).
+//
+// Where the app offers cloud drives, the window keeps the user's sign-in to each, and gives the
+// monoserver its access token (drive-sign-in.ts), and opens a drive's own picker, for a source in a
+// folder there.
+//
+// Where the app offers sign-in, a subscriber with no key of their own asks on their managed AI
+// credits, and the assistant port reads them (managed-ai.ts). The workspace can be kept in the
 // subscriber's dagboard.ai account too, which the window gives the monoserver the subscriber's ID
 // token for (account-drive.ts).
 
@@ -40,11 +46,11 @@ import {
   followVisibility, REPO_HOSTS, windowPicker, windowStorage, type FolderPicker, type PageVisibility, type StorageManagerLike,
 } from './workspace-storage.ts';
 
-export { expiry, READY_WAIT_MS, WindowAccountDrive, type AccountDriveOptions, type AccountSignIn } from './account-drive.ts';
+export { expiry, WindowAccountDrive, type AccountDriveOptions, type AccountSignIn } from './account-drive.ts';
 export type { KeyStorage, KeyStore } from './assistant-key.ts';
 export type { AccountAccess } from './managed-ai.ts';
 export {
-  RENEW_BEFORE_MS, RENEW_RETRY_MS, SIGN_IN_GRACE_MS, SIGN_IN_WAIT_MS, WindowDriveSignIn, WindowSignIn, type DrivePick, type DriveSignInConfig, type DriveSignInOptions,
+  RENEW_BEFORE_MS, RENEW_RETRY_MS, SIGN_IN_GRACE_MS, SIGN_IN_WAIT_MS, WindowDriveSignIn, type DrivePick, type DriveSignInConfig, type DriveSignInOptions,
   type SignInChannel, type SignInOptions, type SignInWindow, type Timers,
 } from './drive-sign-in.ts';
 export type { GitSignInConfig, GitSignInOptions } from './host-tokens.ts';
@@ -145,8 +151,8 @@ export function createWorkerBackend(
   const client = new Client(port);
   const gateway = new Gateway(client);
   const assistantKey = new WindowAssistantKey(keyStorage);
-  // The monoserver holds the token of each host the workspace can be kept in a repo on, and of each git server by its URL
-  // and of each private source with a token of its own
+  // The monoserver holds the token of each host the workspace can be kept in a repo on, and of each git server by its URL,
+  // and of each repo with a token of its own
   const hostTokens = new WindowHostTokens(keyStorage, (host, token, path) => ((REPO_HOSTS as readonly string[]).includes(host) || isGitServer(host)
     ? gateway.call(STORAGE_REPO_TOKEN, { host, ...(path !== undefined && { path }), ...(token !== undefined && { token }) } satisfies RepoTokenRequest)
     : Promise.resolve()), gitSignIns);
@@ -163,8 +169,9 @@ export function createWorkerBackend(
   const accountDrive = accountSignIn === undefined ? undefined : windowAccountDrive(
     gateway, accountSignIn, (token) => gateway.call(STORAGE_DRIVE_TOKEN, { drive: ACCOUNT_DRIVE, ...(token !== undefined && { token }) } satisfies DriveTokenRequest),
   );
-  // Every browser can keep the workspace in a repo, whose syncs follow the tab's visibility
-  const unfollow = followVisibility(gateway, page);
+  // Every browser can keep the workspace in a repo, whose syncs follow the tab's visibility,
+  // after renewing the sign-ins that a sleeping computer's timers left due
+  const unfollow = followVisibility(gateway, page, () => Promise.all([driveSignIn?.wake(), accountDrive?.wake(), hostTokens.wake()]));
   return {
     dagCompute: workerDagCompute(gateway),
     functionCatalog: workerFunctionCatalog(gateway),
@@ -172,7 +179,7 @@ export function createWorkerBackend(
     settingsRepository: workerSettingsRepository(gateway),
     assistant: workerAssistant(gateway, keyMetadata, ai.offersCredits ? ai : undefined),
     runtimeCatalog: workerRuntimeCatalog(gateway),
-    bundles: workerBundles(gateway, (host) => hostTokens.metadata(host)),
+    bundles: workerBundles(gateway, (host, path) => hostTokens.metadata(host, path)),
     assistantKey,
     hostTokens,
     snapshots: workerSnapshots(gateway),
@@ -180,7 +187,7 @@ export function createWorkerBackend(
     codeImport: workerCodeImport(gateway, () => keyMetadata()),
     codeReview: workerCodeReview(gateway, () => keyMetadata()),
     sources: windowSources(gateway, folderPicker, driveSignIn),
-    workspaceSources: windowWorkspaceSources(gateway, folderPicker, (host) => hostTokens.metadata(host)),
+    workspaceSources: windowWorkspaceSources(gateway, folderPicker, (host, path) => hostTokens.metadata(host, path)),
     widgets: {
       ...workerWidgets(gateway),
       ...(packageSources && { sources: workerPackageSources(gateway), publishers: workerAllowedPublishers(gateway) }),

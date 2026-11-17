@@ -611,7 +611,7 @@ describe('the sections', () => {
 });
 
 describe('Storage', () => {
-  it('is ruled groups, with no card: Workspace storage, Space used and Advanced, with no export, no import and no Share via git', async () => {
+  it('is ruled groups, with no card: Workspace storage, Space used, Download workspace and Advanced, with no import and no Share via git', async () => {
     await render({
       storage: { status: async () => ({ ...STORAGE }) },
       bundles: { listSources: async () => [] },
@@ -627,6 +627,7 @@ describe('Storage', () => {
       'Where the workspace is kept and synced.',
       'Workspace storage',
       'Space used',
+      'Download workspace',
       'Advanced',
     ].map((part) => text.indexOf(part));
     expect(order).not.toContain(-1);
@@ -634,12 +635,15 @@ describe('Storage', () => {
     const buttons = [
       ...section()!.querySelectorAll<HTMLElement>('.mantine-Button-root'),
     ];
-    expect(buttons.map((b) => b.textContent)).toEqual(['Ask the browser']);
+    expect(buttons.map((b) => b.textContent)).toEqual([
+      'Ask the browser',
+      'Download',
+    ]);
     for (const b of buttons) {
       expect([b.dataset.variant, b.dataset.size]).toEqual(['default', 'xs']);
     }
-    expect(groups()).toBe(3);
-    // The workspace's download is the edition's, such as Privacy's
+    expect(groups()).toBe(4);
+    // Download workspace is the one zip of the workspace, and nothing imports one
     expect(text).not.toContain('Export workspace');
     expect(text).not.toContain('Last export');
     expect(text).not.toContain('Restore from a backup');
@@ -647,7 +651,7 @@ describe('Storage', () => {
     expect(dialog()?.textContent).not.toContain('Share via git');
   });
 
-  it('has the library name alone, with no export or import, for a backend with bundles alone', async () => {
+  it('has Download workspace and the library name alone, with no import, for a backend with bundles alone', async () => {
     await render({ bundles: {} });
     await open('storage');
 
@@ -656,7 +660,7 @@ describe('Storage', () => {
       [...section()!.querySelectorAll('button')]
         .map((b) => b.textContent)
         .filter(Boolean)
-    ).toEqual(['Advanced']);
+    ).toEqual(['Download', 'Advanced']);
     expect(section()?.textContent).not.toContain('Workspace storage');
   });
 
@@ -768,6 +772,38 @@ describe("Storage's library name", () => {
     expect(dialog()?.textContent).not.toContain(
       "is one of the app's libraries"
     );
+  });
+
+  it("takes the app's libraries from Sources, where the backend has them: the built-in ones and each library of the default sources", async () => {
+    await render({
+      bundles: {},
+      // A catalogue that names none of them by a stored id, as with default sources
+      functionCatalog: { list: async () => ({ items: { 'brickutils/txt.uppercase': {}, 'examples/math.sqrt': {} } }) },
+      workspaceSources: {
+        list: async () => ({
+          sources: [
+            { namespace: 'workspace', kind: 'browser', title: 'workspace', access: 'read-write', library: 'workspace', published: false, status: { writable: true } },
+            {
+              namespace: 'examples', kind: 'git', title: 'Samples', access: 'read-only', library: 'examples', default: true,
+              libraries: ['examples', 'rexamples'], published: false, status: { writable: false },
+            },
+          ],
+          kinds: [],
+          builtIn: [{ library: 'legacy' }],
+        }),
+      },
+    });
+    await openLibrary();
+
+    for (const name of ['rexamples', 'examples', 'legacy']) {
+      await type(libraryName(), name);
+      await leave(libraryName());
+      expect(dialog()?.textContent).toContain(`${name} is one of the app's libraries: pick another name.`);
+    }
+    // brickutils is no library of this backend's, as Sources lists them
+    await type(libraryName(), 'brickutils');
+    await leave(libraryName());
+    expect(dialog()?.textContent).not.toContain("is one of the app's libraries");
   });
 
   it.each([
@@ -955,6 +991,14 @@ describe('Appearance', () => {
         (label) => label.textContent
       )
     ).toEqual(['Light', 'Dark', 'System']);
+    // in a radio group named by its label, Theme
+    const group = document.querySelector<HTMLElement>(
+      '[data-testid="theme"] [role="radiogroup"]'
+    )!;
+    expect(
+      document.getElementById(group.getAttribute('aria-labelledby') ?? '')
+        ?.textContent
+    ).toBe('Theme');
     expect(option('Light')?.checked).toBe(true);
     expect(link('appearance')?.textContent).toContain('Theme: light');
 
@@ -1144,6 +1188,23 @@ describe('on a phone', () => {
 
     expect(openTitle()).toBeUndefined();
     expect(ids()).toHaveLength(3);
+  });
+
+  it("moves the focus to the section's title as it opens, and back to its line on Back", async () => {
+    await render({ bundles: {} }, { settingsSections: [LINK_AI] });
+    await open();
+
+    // The line pressed goes as the section takes the list's place
+    link('appearance')!.focus();
+    await click(link('appearance'));
+    const title = document.querySelector('[data-testid="settings-section"] h4');
+    expect(document.activeElement).toBe(title);
+
+    // So does Back, as the list comes back
+    const back = document.querySelector<HTMLElement>('[aria-label="Back"]')!;
+    back.focus();
+    await click(back);
+    expect(document.activeElement).toBe(link('appearance'));
   });
 
   it('opens at the section asked for, with its back button, and the close button in the header', async () => {

@@ -51,15 +51,22 @@ async function fromLearnMore(title: string): Promise<void> {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Learn more's pages", () => {
-  it('opens About as a page, with the version, and its links to the shortcuts and the licences', async () => {
+  it('opens About as a page, with the version, and its links to the docs, the shortcuts and the licences', async () => {
     const { router } = await openApp('/');
     await fromLearnMore('About dagboard.ai');
     await eventually(() => expect(router.state.location.pathname).toBe('/about'));
     await find('#about-title', 'About dagboard.ai');
     expect(textOf(await find('[data-testid="about-version"]'))).toMatch(/^Version \S+/);
+    // The logo has a height of its own, as the page has no header, whose height it would take
+    const logo = document.querySelector<HTMLImageElement>('[aria-labelledby="about-title"] img')!;
+    expect(logo.alt).toBe('dagboard.ai');
+    expect(logo.style.height).not.toBe('');
+    expect(logo.style.height).not.toContain('--app-shell-header-height');
     expect(document.querySelector('.mantine-Modal-content')).toBeNull();
     const links = [...document.querySelectorAll('[aria-labelledby="about-title"] a')].map((link) => [textOf(link), link.getAttribute('href')]);
     expect(links).toEqual([
+      // Its cards, each a link named by its title alone, the docs the site's pages
+      ['Docs', '/docs/'],
       ['Keyboard shortcuts', '/shortcuts'],
       ['Third-party licences', '/licences'],
       // The legal documents at its foot, the site's pages
@@ -98,11 +105,16 @@ describe("Learn more's pages", () => {
     await click((await find('[data-testid="licence"] button p', 'zustand 5.0.3')).closest('button')!);
     await eventually(() => expect(document.body.textContent).toContain('MIT License, for zustand.'));
 
+    // The status region a search's no-match line goes in is there, empty, before it's needed
+    const status = document.querySelector('[data-testid="licences-search-status"]');
+    expect(status?.getAttribute('role')).toBe('status');
+    expect(status?.textContent).toBe('');
     await typeInto(await find<HTMLInputElement>('[data-testid="licences-search"]'), 'bsd');
     await eventually(() => expect(entries()).toEqual(['pandas 2.2.3']));
     expect(groups()).toEqual(['Python1']);
     await typeInto(await find<HTMLInputElement>('[data-testid="licences-search"]'), 'gpl');
     await find('[aria-labelledby="licences-title"] p', 'No licence matches "gpl".');
+    expect(document.querySelector('[data-testid="licences-search-status"]')?.textContent).toBe('No licence matches "gpl".');
   });
 
   it("credits the charting libraries the build ships at the top, with TradingView's notice and a link to it, as its licence asks", async () => {

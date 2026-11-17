@@ -21,6 +21,7 @@ import {
 import { useShellSlotsIfAny } from '../core/layouts/main-layout/ShellSlots.tsx';
 import { RendererLogger } from '../core/logging/utils/logger.ts';
 import { LibrariesBanner } from '../core/sources/LibrariesBanner.tsx';
+import { FocusChecksOwner } from '../core/utils/menu-focus.ts';
 import {
   LibraryNoteBanner,
   useLibraryNote,
@@ -41,7 +42,9 @@ import FirstAppTutorial from './components/FirstAppTutorial.tsx';
 import RootDashboardResizableLayout from './components/layouts/RootDashboardResizableLayout.tsx';
 import SubdagboardLayout from './components/layouts/subdagboard-layout/SubdagboardLayout.tsx';
 import RootDashboard from './components/RootDashboard.tsx';
+import { RunStatus } from './components/run/RunStatus.tsx';
 import CanvasAdd from './edit-mode/CanvasAdd.tsx';
+import { newDagboardEditMode, useEditOffered } from './edit-mode/edit-offered.ts';
 import EditSession, { ViewOnlySaveKey } from './edit-mode/EditSession.tsx';
 import { useFirstBrickStore } from './edit-mode/FirstBrickCallout.tsx';
 import FunctionTab from './edit-mode/FunctionTab.tsx';
@@ -54,6 +57,7 @@ import DagboardProvider, {
   useDagboardContext,
 } from './providers/DagboardProvider/DagboardProvider.tsx';
 import { ViewOnlyContext } from './providers/ViewOnlyContext.ts';
+import { WidgetCrashStatus } from './widgets/WidgetCrashStatus.tsx';
 import { DagboardShare } from './toolbar/DagboardShare.tsx';
 import DagboardToolbar from './toolbar/DagboardToolbar.tsx';
 
@@ -92,12 +96,19 @@ function DashboardPage({
     [dagboardToolbar, viewOnly, dashboardId]
   );
 
+  // A new dagboard opens in edit mode, where the screen has one, read as it opens: a window that
+  // narrows later keeps edit mode on, and one that widens offers Edit
+  const editMode = useMemo(
+    () => (dashboardId == NEW_PAGE_ID ? newDagboardEditMode() : undefined),
+    [dashboardId]
+  );
+
   // ** effects ** //
   useInitializedLayoutStore(
     {
       pageTitle: name,
       spotlightSearchType: 'dashboards',
-      dashboardEditMode: dashboardId == NEW_PAGE_ID ? 'layout' : undefined,
+      dashboardEditMode: editMode,
       dashboardGraphShown: graphShown,
       // Compact, as every dagboard opens
       dashboardFullView: false,
@@ -133,14 +144,18 @@ function DashboardPage({
       : { kind: 'dagboard', path: `${bucket}/${dashboardId}`, title: name }
   );
 
+  // The focus checks of the controls that go with what they remove, as a widget's ⋯ goes with
+  // the widget, end with the page
   return (
-    <DagboardProviderWrap
-      org={org}
-      bucket={bucket}
-      dashboardId={dashboardId}
-      viewOnly={viewOnly}
-      name={name}
-    />
+    <FocusChecksOwner>
+      <DagboardProviderWrap
+        org={org}
+        bucket={bucket}
+        dashboardId={dashboardId}
+        viewOnly={viewOnly}
+        name={name}
+      />
+    </FocusChecksOwner>
   );
 }
 
@@ -162,10 +177,13 @@ export function DagboardLayout({
   viewOnly: boolean;
   banner?: ReactNode;
 }) {
+  // The first-app tutorial builds a dagboard in edit mode, which a phone's screen doesn't have
+  const editOffered = useEditOffered();
   return (
-    <>
+    <WidgetCrashStatus>
       <DagboardTips viewOnly={viewOnly} />
-      <FirstAppTutorial viewOnly={viewOnly} />
+      <RunStatus />
+      <FirstAppTutorial viewOnly={viewOnly || !editOffered} />
       <NewDagboardStart />
       {viewOnly ? <ViewOnlySaveKey /> : <EditSession />}
       {!viewOnly && <DagboardShare name={name} />}
@@ -184,7 +202,7 @@ export function DagboardLayout({
         </GraphSplit>
         <FunctionTab />
       </Flex>
-    </>
+    </WidgetCrashStatus>
   );
 }
 
@@ -216,14 +234,19 @@ function NewDagboardStart() {
 const NO_HIDDEN_NODES: number[] = [];
 
 // A dagboard from outside whose bricks another import has changed since the user trusted it runs
-// nothing, and only shows it, until the user trusts it again. A dagboard of a source the
-// app may not write to, where the backend has sources side by side, only shows it, and computes,
-// with a banner that saves a copy to a source it may write to. One built with an older
-// default library than the app's says so in a banner of its own, once the backend answers.
-// One that pins git libraries the user hasn't trusted only shows them too, with a banner that names
-// them for the user to vet, until the user trusts them all.
-// The page shows the dagboard as it was read until the stored one changes, as the assistant, a sync
-// or another tab saves it, and then follows it unless that drops unsaved changes.
+// nothing, and only shows it, until the user trusts it again.
+//
+// A dagboard of a source the app may not write to, where the backend has sources side by side,
+// only shows it, and computes, with a banner that saves a copy to a source it may write to.
+//
+// One built with an older default library than the app's says so in a banner of its own, once
+// the backend answers.
+//
+// One that pins git libraries the user hasn't trusted only shows them too, with a banner that
+// names them for the user to vet, until the user trusts them all.
+//
+// The page shows the dagboard as it was read until the stored one changes, as the assistant, a
+// sync or another tab saves it, and then follows it unless that drops unsaved changes.
 function DagboardProviderWrap({
   org: dashboardOrg,
   bucket,

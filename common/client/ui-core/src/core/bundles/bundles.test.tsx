@@ -55,6 +55,7 @@ import {
 } from '../appearance/AppearanceProvider.tsx';
 import { BackendProvider } from '../backend/BackendProvider.tsx';
 import { fakeBackend, type FakePorts } from '../backend/fake-backend.ts';
+import { stopBlurring } from '../hooks/useBusyFocus.testing.ts';
 import useOverlayStore from '../hooks/useOverlayStore.ts';
 import MenuDrawer from '../layouts/main-layout/drawers/MenuDrawer.tsx';
 import {
@@ -67,7 +68,7 @@ import { TenantProvider } from '../tenant/TenantProvider.tsx';
 import { queryClient } from '../utils/queryClient.tsx';
 import { openSource } from './sources/sources.ts';
 import { useUntrustedStore } from './untrusted/untrusted-store.ts';
-import { useBundleExport, useBundleStore } from './useBundleExport.ts';
+import { useBundleStore } from './useBundleExport.ts';
 
 // Iconify fetches icons over the network, so a test sees each one it would load, and where
 const icons: string[] = [];
@@ -286,6 +287,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  stopBlurring();
   act(() => root.unmount());
   container.remove();
   document.body.innerHTML = '';
@@ -474,7 +476,6 @@ async function click(element: HTMLElement | undefined) {
   await settle();
 }
 
-const modal = () => document.querySelector('.mantine-Modal-content');
 const screenText = (testId: string) =>
   document.querySelector(`[data-testid="${testId}"]`)?.textContent;
 /** The first save's warning, a notification. */
@@ -498,34 +499,6 @@ async function openYourData() {
       .querySelector('[data-section="storage"]')
       ?.getAttribute('aria-current')
   ).toBe('true');
-}
-
-/** Opens the import modal, Restore from a backup, which Settings doesn't offer, from the overlay store. */
-async function restore() {
-  await act(async () =>
-    useOverlayStore.getState().setActiveOverlay({ type: 'importBundle' })
-  );
-  await settle();
-}
-
-/** Picks a file in the import modal's file button. */
-async function pickFile(name: string, bytes: Uint8Array) {
-  const input = document.querySelector<HTMLInputElement>(
-    '.mantine-Modal-content input[type="file"]'
-  )!;
-  expect(input.accept).toBe('.zip,application/zip');
-  // jsdom's File has no arrayBuffer()
-  const file = Object.assign(
-    new File([bytes as Uint8Array<ArrayBuffer>], name),
-    {
-      arrayBuffer: async () => bytes.slice().buffer,
-    }
-  );
-  Object.defineProperty(input, 'files', { value: [file], configurable: true });
-  await act(async () => {
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  await settle();
 }
 
 describe('without bundles', () => {
@@ -584,51 +557,50 @@ describe('the entry points', () => {
     expect(button('Import a bundle')).toBeUndefined();
   });
 
-  it("are no Export workspace or Restore from a backup in Settings' Storage", async () => {
+  it("are Download workspace in Settings' Storage, the one zip of the workspace, and no import", async () => {
     await render('/', fakeBundles());
 
     await openYourData();
 
-    const text = document.querySelector(
+    const section = document.querySelector(
       '[data-testid="settings-section"]'
-    )!.textContent!;
-    expect(text).not.toContain('Last export');
-    expect(text).not.toContain('Remind me to export');
-    // The workspace's download is the edition's, and a workspace comes back from the repo or
-    // folder it's kept in
+    )!;
+    const group = section
+      .querySelector('[data-testid="download-workspace"]')!
+      .closest('[role="group"]')!;
+    expect(
+      document.getElementById(group.getAttribute('aria-labelledby')!)
+        ?.textContent
+    ).toBe('Download workspace');
+    expect(
+      document.getElementById(group.getAttribute('aria-describedby')!)
+        ?.textContent
+    ).toContain('unzip it into a folder or a repo');
+    expect(section.textContent).not.toContain('Last export');
+    expect(section.textContent).not.toContain('Remind me to export');
+    // A workspace comes back from the folder or repo it's kept in, so nothing imports a .zip
     expect(button('Export workspace')).toBeUndefined();
     expect(button('Restore from a backup')).toBeUndefined();
+    expect(section.querySelector('input[type="file"]')).toBeNull();
     expect(icons).not.toContain('tabler:file-export');
     expect(icons).not.toContain('tabler:file-import');
   });
 });
 
-/** An edition's section that downloads the workspace, as the single-user edition's Privacy does. */
-const DOWNLOAD: ShellSlots = {
-  settingsSections: [
-    {
-      id: 'privacy',
-      label: 'Privacy',
-      icon: 'tabler:lock',
-      Component: function Download() {
-        const exportBundle = useBundleExport();
-        return (
-          <button type="button" onClick={() => void exportBundle()}>
-            Download
-          </button>
-        );
-      },
-    },
-  ],
-};
+/** Clicks Download workspace in Settings' Storage. */
+async function downloadWorkspace() {
+  await openYourData();
+  await click(
+    document.querySelector<HTMLElement>('[data-testid="download-workspace"]')!
+  );
+}
 
-describe('export', () => {
+describe('Download workspace', () => {
   it('downloads the workspace as a zip named for today, and records the export', async () => {
     const bundles = fakeBundles();
-    await render('/', bundles, DOWNLOAD);
+    await render('/', bundles);
 
-    await click(menuItem('User Settings'));
-    await click(button('Download'));
+    await downloadWorkspace();
 
     expect(bundles.export).toHaveBeenCalledWith();
     expect(clicked).toEqual([
@@ -641,7 +613,7 @@ describe('export', () => {
     expect(useBundleStore.getState().status).toBeNull();
   });
 
-  it("keeps the backend's message when the workspace's export fails, and records none", async () => {
+  it("says why under its button when the workspace's export fails, as an alert, and records none", async () => {
     const bundles = fakeBundles({
       export: vi.fn<Bundles['export']>(async () => {
         throw errorResponse({
@@ -651,393 +623,20 @@ describe('export', () => {
         });
       }),
     });
-    await render('/', bundles, DOWNLOAD);
+    await render('/', bundles);
 
-    await click(menuItem('User Settings'));
-    await click(button('Download'));
+    await downloadWorkspace();
 
     expect(clicked).toHaveLength(0);
     expect(useBundleStore.getState().status).toEqual({
       failed: 'the store is closed',
     });
+    const failed = document.querySelector('[data-testid="export-failed"]')!;
+    expect(failed.textContent).toBe(
+      "Couldn't export the workspace: the store is closed"
+    );
+    expect(failed.getAttribute('role')).toBe('alert');
     expect(stored).toBeNull();
-  });
-});
-
-describe('import', () => {
-  it('previews the bundle, with what exists marked and what is missing, and imports it keeping mine', async () => {
-    const bundles = fakeBundles();
-    await render('/dashboards', bundles);
-
-    await restore();
-    // The modal alone, with no dialog behind it
-    expect(useOverlayStore.getState().activeOverlay).toEqual({
-      type: 'importBundle',
-    });
-    expect(document.querySelector('[data-section]')).toBeNull();
-    expect(document.querySelector('.mantine-Modal-title')!.textContent).toBe(
-      'Restore from a backup'
-    );
-    expect(modal()!.textContent).toContain('Choose a backup');
-
-    await pickFile('backup.zip', ZIP);
-
-    expect(bundles.preview).toHaveBeenCalledWith(ZIP);
-    const shown = [
-      ...document.querySelectorAll('[data-testid="bundle-dagboard"]'),
-    ].map((dagboard) => dagboard.textContent);
-    expect(shown).toEqual([
-      'priceswith resultsin your workspaceDaily pricesmarketsdaily',
-      'rates',
-    ]);
-    const bricks = [
-      ...document.querySelectorAll('[data-testid="bundle-brick"]'),
-    ].map((brick) => brick.textContent);
-    expect(bricks).toEqual(['mine/clean', 'mine/loadin your workspace']);
-    expect(
-      document.querySelector('[data-testid="bundle-data"]')!.textContent
-    ).toBe('3 data files, 1 already in your workspace');
-    expect(
-      document.querySelector('[data-testid="bundle-settings"]')!.textContent
-    ).toBe('Settings and appearancein your workspace');
-    const missing = document.querySelector(
-      '[data-testid="bundle-missing"]'
-    )!.textContent;
-    expect(missing).toContain('the runtime microquant/r-4');
-    expect(missing).toContain('microquant/plots/plot.line');
-    expect(missing).toContain("doesn't stop the import");
-    // No Iconify icon in the modal, the dagboard's own included
-    expect(icons).not.toContain('tabler:coin');
-    expect(modal()!.querySelector('[data-iconify]')).toBeNull();
-
-    const keepMine = document.querySelector<HTMLInputElement>(
-      '.mantine-Modal-content input[value="skip"]'
-    )!;
-    expect(keepMine.checked).toBe(true);
-
-    // The import adds rates to the workspace
-    bundles.import.mockImplementation(async () => {
-      dagboards = [listed('rates', new Date().toISOString())];
-      return IMPORTED;
-    });
-    await click(button('Import'));
-
-    expect(bundles.import).toHaveBeenCalledWith(ZIP, 'skip');
-    expect(
-      document.querySelector('[data-testid="bundle-imported"]')!.textContent
-    ).toBe('Imported1 dagboard: rates1 Logic Brick: mine/clean');
-    expect(
-      document.querySelector('[data-testid="bundle-skipped"]')!.textContent
-    ).toBe(
-      "Kept yours, and skipped the backup's1 dagboard: prices1 Logic Brick: mine/loadSettings"
-    );
-    // The list behind the modal reads the workspace again
-    expect(
-      [...container.querySelectorAll('.dashboard-card')].map(
-        (card) => card.textContent
-      )
-    ).toEqual([expect.stringContaining('rates')]);
-
-    await click(button('Open rates'));
-    expect(router.state.location.pathname).toBe('/dashboards/mine/rates');
-    // The modal is closing
-    expect(useOverlayStore.getState().activeOverlay).toBeNull();
-  });
-
-  it('passes Replace mine to the import', async () => {
-    const bundles = fakeBundles();
-    await render('/', bundles);
-    await restore();
-    await pickFile('backup.zip', ZIP);
-
-    await click(
-      document.querySelector<HTMLInputElement>(
-        '.mantine-Modal-content input[value="replace"]'
-      )!
-    );
-    await click(button('Import'));
-
-    expect(bundles.import).toHaveBeenCalledWith(ZIP, 'replace');
-  });
-
-  it('offers no choice when nothing exists', async () => {
-    const bundles = fakeBundles({
-      preview: vi.fn<Bundles['preview']>(async () => ({
-        ...PREVIEW,
-        dagboards: [
-          { id: 'rates', searchMetadata: null, snapshot: false, exists: false },
-        ],
-        functions: [],
-        data: [],
-        settings: [
-          {
-            type: 'mq.settings.Appearance',
-            id: 'studio.settings',
-            exists: false,
-          },
-        ],
-        missingRuntimes: [],
-        missingBricks: [],
-      })),
-    });
-    await render('/', bundles);
-    await restore();
-    await pickFile('rates.zip', ZIP);
-
-    expect(document.querySelector('input[value="skip"]')).toBeNull();
-    expect(document.querySelector('[data-testid="bundle-missing"]')).toBeNull();
-    expect(
-      document.querySelector('[data-testid="bundle-settings"]')!.textContent
-    ).toBe('Appearance');
-    expect(button('Import')).toBeDefined();
-  });
-
-  it("lists the outside widget packages it carries, with what's installed and what can't be, and refreshes the installed ones once it has imported them", async () => {
-    const bundles = fakeBundles({
-      preview: vi.fn<Bundles['preview']>(async () => ({
-        ...PREVIEW,
-        widgets: WIDGETS,
-      })),
-      import: vi.fn<Bundles['import']>(async () => ({
-        ...IMPORTED,
-        imported: { ...IMPORTED.imported, widgets: [] },
-        skipped: {
-          ...IMPORTED.skipped,
-          widgets: ['@acme/candlestick', '@acme/symbol'],
-        },
-      })),
-    });
-    await render('/', bundles);
-    await restore();
-    await pickFile('backup.zip', ZIP);
-
-    expect(screenText('bundle-widgets')).toContain(
-      "Each runs in a sandboxed frame of its own: it gets only its own slot's values, and can't reach your data, your AI key or the network."
-    );
-    const shown = [
-      ...document.querySelectorAll('[data-testid="bundle-widget"]'),
-    ];
-    expect(shown.map((widget) => widget.textContent)).toEqual([
-      `@acme/candlestick 1.2.0in your workspaceCandlestick, a visualization. Licence: MIT. Source SHA-256 ${'ab'.repeat(6)}…`,
-      `@acme/symbol 0.3.0Symbol Input, an input. Licence: Apache-2.0. Source SHA-256 ${'cd'.repeat(6)}…Won't be installed: its widget's type, Symbol Input, is @other/symbol's, which is installed`,
-    ]);
-    expect(shown[0]!.querySelector('a')!.getAttribute('href')).toBe(
-      'https://github.com/acme/candlestick'
-    );
-    expect(
-      shown[0]!.querySelector(`[title="${'ab'.repeat(32)}"]`)
-    ).not.toBeNull();
-    // The installed one makes a choice
-    expect(
-      document.querySelector<HTMLInputElement>('input[value="skip"]')!.checked
-    ).toBe(true);
-
-    // What the app's registry reads, dropped once it has imported, since nothing shows it here
-    queryClient.setQueryData(['installed-widgets'], []);
-    await click(button('Import'));
-
-    expect(screenText('bundle-skipped')).toContain(
-      '2 outside widgets: @acme/candlestick, @acme/symbol'
-    );
-    expect(queryClient.getQueryData(['installed-widgets'])).toBeUndefined();
-  });
-
-  it('reads the settings and the appearance again once it has imported them, so the new look shows at once', async () => {
-    stored = { siteAppearance: { colorScheme: 'light' } };
-    const bundles = fakeBundles({
-      import: vi.fn<Bundles['import']>(async () => {
-        stored = { siteAppearance: { colorScheme: 'dark' } };
-        appearance = { styles: { primaryColor: 'teal' } };
-        return {
-          ...IMPORTED,
-          imported: {
-            ...IMPORTED.imported,
-            settings: ['mq.settings.Appearance', 'mq.settings.UserSettings'],
-          },
-          skipped: { ...IMPORTED.skipped, settings: [] },
-        };
-      }),
-    });
-    await render('/', bundles);
-    expect(queryClient.getQueryData(['user-settings'])).toMatchObject({
-      colorScheme: 'light',
-    });
-    expect(screenText('home')).toBe('home ');
-
-    await restore();
-    await pickFile('backup.zip', ZIP);
-    await click(button('Import'));
-
-    expect(
-      document.querySelector('[data-testid="bundle-imported"]')!.textContent
-    ).toBe(
-      'Imported1 dagboard: rates1 Logic Brick: mine/cleanSettings and appearance'
-    );
-    expect(queryClient.getQueryData(['user-settings'])).toMatchObject({
-      colorScheme: 'dark',
-    });
-    expect(screenText('home')).toBe('home teal');
-  });
-
-  it('reads neither again after an import that wrote no settings', async () => {
-    stored = { siteAppearance: { colorScheme: 'light' } };
-    const bundles = fakeBundles({
-      import: vi.fn<Bundles['import']>(async () => {
-        // As another tab might have, meanwhile
-        stored = { siteAppearance: { colorScheme: 'dark' } };
-        appearance = { styles: { primaryColor: 'teal' } };
-        return IMPORTED;
-      }),
-    });
-    await render('/', bundles);
-    await restore();
-    await pickFile('backup.zip', ZIP);
-    await click(button('Import'));
-
-    expect(
-      document.querySelector('[data-testid="bundle-imported"]')
-    ).not.toBeNull();
-    expect(queryClient.getQueryData(['user-settings'])).toMatchObject({
-      colorScheme: 'light',
-    });
-    expect(screenText('home')).toBe('home ');
-  });
-
-  it('says a newer format needs an updated app, with no import', async () => {
-    const bundles = fakeBundles({
-      preview: vi.fn<Bundles['preview']>(async () => ({
-        ...PREVIEW,
-        formatVersion: 2,
-        readable: false,
-        build: '2.0.0',
-        dagboards: [],
-        functions: [],
-        data: [],
-        settings: [],
-        missingRuntimes: [],
-        missingBricks: [],
-      })),
-    });
-    await render('/', bundles);
-    await restore();
-    await pickFile('new.zip', ZIP);
-
-    expect(modal()!.textContent).toContain(
-      'new.zip has backup format 2, from single-user 2.0.0, which is newer than this app reads. Open it in an updated app.'
-    );
-    expect(button('Import')).toBeUndefined();
-    expect(button('Choose another file')).toBeDefined();
-  });
-
-  it("says a malformed file isn't a backup, with the backend's message, and takes another", async () => {
-    const bundles = fakeBundles({
-      preview: vi
-        .fn()
-        .mockRejectedValueOnce(
-          errorResponse({
-            code: Code.INVALID_ARGUMENT,
-            message: 'the file is not a zip',
-            details: [],
-          })
-        )
-        .mockResolvedValueOnce(PREVIEW),
-    });
-    await render('/', bundles);
-    await restore();
-    await pickFile('notes.zip', new Uint8Array([1, 2, 3]));
-
-    expect(modal()!.textContent).toContain(
-      "This file isn't a backup this app reads"
-    );
-    expect(modal()!.textContent).toContain('notes.zip: the file is not a zip');
-    expect(button('Import')).toBeUndefined();
-
-    await pickFile('backup.zip', ZIP);
-    expect(button('Import')).toBeDefined();
-  });
-
-  it("refuses a file that isn't a backup of the workspace, and offers to add a source instead", async () => {
-    const bundles = fakeBundles({
-      preview: vi.fn<Bundles['preview']>(async () => ({
-        ...PREVIEW,
-        backup: false,
-      })),
-    });
-    await render('/', bundles, {}, { sources: {} });
-    await restore();
-    await pickFile('shared.zip', ZIP);
-
-    expect(screenText('bundle-outside')).toBe(
-      "This file isn't a backup of your workspace" +
-        "shared.zip isn't a backup that Export workspace wrote, so it isn't restored. Dagboards and Logic Bricks from somewhere else open from a repo on GitHub or GitLab, or a folder, where they can be traced back to: add one as a source."
-    );
-    expect(button('Import')).toBeUndefined();
-    expect(button('Open')).toBeUndefined();
-    expect(button('Review and trust…')).toBeUndefined();
-    await click(button('Import from a repo or folder…'));
-
-    expect(bundles.import).not.toHaveBeenCalled();
-    expect(useUntrustedStore.getState().bundle).toBeNull();
-    expect(useOverlayStore.getState().activeOverlay).toEqual({
-      type: 'addSource',
-    });
-  });
-
-  it('previews again when another tab saved one of its ids meanwhile', async () => {
-    const bundles = fakeBundles({
-      import: vi.fn<Bundles['import']>(async () => {
-        throw errorResponse({
-          code: Code.ALREADY_EXISTS,
-          message: 'rates was saved meanwhile',
-          details: [],
-        });
-      }),
-    });
-    await render('/', bundles);
-    await restore();
-    await pickFile('backup.zip', ZIP);
-    bundles.preview.mockResolvedValueOnce({
-      ...PREVIEW,
-      dagboards: PREVIEW.dagboards.map((d) => ({ ...d, exists: true })),
-    });
-
-    await click(button('Import'));
-
-    expect(bundles.preview).toHaveBeenCalledTimes(2);
-    expect(modal()!.textContent).toContain(
-      'saved in another tab during the import, so nothing was imported'
-    );
-    expect(
-      [...document.querySelectorAll('[data-testid="bundle-dagboard"]')].every(
-        (d) => d.textContent!.includes('in your workspace')
-      )
-    ).toBe(true);
-  });
-
-  it("shows the backend's message for any other failure, and can try again", async () => {
-    const bundles = fakeBundles({
-      import: vi
-        .fn()
-        .mockRejectedValueOnce(
-          errorResponse({
-            code: Code.INTERNAL,
-            message: 'the store is full',
-            details: [],
-          })
-        )
-        .mockResolvedValueOnce(IMPORTED),
-    });
-    await render('/', bundles);
-    await restore();
-    await pickFile('backup.zip', ZIP);
-
-    await click(button('Import'));
-    expect(modal()!.textContent).toContain('the store is full');
-
-    await click(button('Import'));
-    expect(
-      document.querySelector('[data-testid="bundle-imported"]')
-    ).not.toBeNull();
   });
 });
 
@@ -1103,7 +702,8 @@ describe('a source from outside', () => {
           text: LOAD,
         },
       ],
-      libraryBricks: [`${ROOT_ORG}.${LIBRARY_BUCKET}/examples/math.sqrt`],
+      // A default source's library's, by its short id, and another library's, by its stored id
+      libraryBricks: ['brickutils/txt.uppercase', `${ROOT_ORG}.${LIBRARY_BUCKET}/examples/math.sqrt`],
     },
   };
   const outsideBundles = () =>
@@ -1168,7 +768,7 @@ describe('a source from outside', () => {
     });
     expect(screenText('trust-code')).toBe(LOAD);
     const parts = screenText('trust-app-parts');
-    expect(parts).toContain("the app's own Logic Bricks microquant/examples/math.sqrt");
+    expect(parts).toContain("the app's own Logic Bricks brickutils/txt.uppercase and microquant/examples/math.sqrt");
     expect(parts).toContain('Python 3.13.2, with pandas 2.2.3');
     expect(screenText('bundle-missing')).toContain('microquant/r-4');
     // It has some of the workspace's ids
@@ -1190,6 +790,34 @@ describe('a source from outside', () => {
     expect(useUntrustedStore.getState()).toMatchObject({
       bundle: null,
       review: null,
+    });
+  });
+
+  it('starts each review with Keep mine, so a Replace mine picked in a review the user cancelled overwrites nothing', async () => {
+    const bundles = outsideBundles();
+    await render('/dashboards', bundles);
+    await review(bundles);
+    const replace = () =>
+      document.querySelector<HTMLInputElement>('input[value="replace"]')!;
+    const keep = () =>
+      document.querySelector<HTMLInputElement>('input[value="skip"]')!;
+    await click(replace());
+    expect(replace().checked).toBe(true);
+    await click(button('Cancel'));
+
+    // The same file reviewed again, then another file held in its place
+    await act(async () => useUntrustedStore.getState().openReview());
+    await settle();
+    expect(keep().checked).toBe(true);
+    await click(replace());
+    await click(button('Cancel'));
+    await act(async () => useUntrustedStore.getState().discard());
+    await review(bundles);
+    expect(keep().checked).toBe(true);
+
+    await click(button('Trust and keep'));
+    expect(bundles.import).toHaveBeenLastCalledWith(ZIP, 'skip', {
+      source: SHARED,
     });
   });
 

@@ -2,8 +2,8 @@
 // packages whose code a bundle holds, a worker's included, each with its licence files, the icon
 // sets, and, with the Pyodide assets, Pyodide, CPython and the packages of their lock that this
 // repo doesn't build, with the licences in their wheels, and the public datasets in this repo's
-// wheels. It fails the build on a licence that vite/allowed-licenses.ts doesn't allow, and on a
-// data file that DATA doesn't list.
+// wheels, each distinct licence text once, after every package that ships it. It fails the build on
+// a licence that vite/allowed-licenses.ts doesn't allow, and on a data file that DATA doesn't list.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -12,6 +12,7 @@ import { build, resolveConfig } from 'vite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { IconSet } from '../vite/icon-subset.ts';
 import { SYNTHETIC } from '@microquant/samples';
+import { MANIFEST, packageLicenseFile, R_PACKAGE_FILES } from '@microquant/webr-host/plan';
 import { dataFiles, licenses, licensesFile, packageFolder, readLicenses, sourceUrl, wheelLicense } from '../vite/licenses.ts';
 
 let root: string;
@@ -109,6 +110,28 @@ describe('licenses.txt', () => {
     expect(file).not.toContain('Pyodide');
   });
 
+  it('prints a licence text that packages share once, after each of their headers, and keeps a different copyright line apart', () => {
+    const mit = (holder: string) => `MIT License\n\nCopyright (c) 2024 ${holder}\n`;
+    npmPackage('@ui/core', { version: '1.0.0', license: 'MIT', repository: 'o/ui' }, { LICENSE: mit('UI') });
+    npmPackage('@ui/hooks', { version: '1.0.0', license: 'MIT', repository: 'o/ui' }, { LICENSE: mit('UI') });
+    npmPackage('other', { version: '2.0.0', license: 'MIT' }, { LICENSE: mit('Other') });
+    npmPackage('bare-a', { version: '3.0.0', license: 'MIT' }, {});
+    npmPackage('bare-b', { version: '3.0.0', license: 'MIT' }, {});
+    const folders = ['@ui/hooks', 'other', '@ui/core', 'bare-a', 'bare-b'].map((name) => join(root, 'app', 'node_modules', name));
+
+    const file = licensesFile(folders, { assets: join(root, 'assets'), iconSets: () => [], root });
+
+    const rule = '-'.repeat(80);
+    expect(file).toContain(
+      [rule, '@ui/core 1.0.0', 'License: MIT', 'Source: https://github.com/o/ui', rule, '@ui/hooks 1.0.0', 'License: MIT', 'Source: https://github.com/o/ui', rule, mit('UI')].join('\n'),
+    );
+    expect(file.split('Copyright (c) 2024 UI')).toHaveLength(2);
+    expect(file).toContain([rule, 'other 2.0.0', 'License: MIT', rule, mit('Other')].join('\n'));
+    // Each package without a licence file keeps its own section
+    expect(file).toContain([rule, 'bare-a 3.0.0', 'License: MIT', rule, 'The package has no licence file.'].join('\n'));
+    expect(file).toContain([rule, 'bare-b 3.0.0', 'License: MIT', rule, 'The package has no licence file.'].join('\n'));
+  });
+
   it('lists a package whose file the build copies, as a font that a stylesheet names', async () => {
     write('app/index.html', '<!doctype html><script type="module" src="./main.js"></script>');
     write('app/main.js', "import './fonts.css';");
@@ -158,6 +181,43 @@ describe('licenses.txt', () => {
     expect(python).toContain('pytz 2025.2\nLicense: MIT License\n');
     expect(python).toContain('The MIT License\nCopyright (c) pytz');
     expect(python).not.toContain('bridge-core');
+  });
+
+  it('prints a licence text that wheels share once', () => {
+    const files = (name: string) => ({
+      [`${name}-1.0.dist-info/METADATA`]: `Name: ${name}\nLicense-Expression: BSD-3-Clause\n`,
+      [`${name}-1.0.dist-info/licenses/LICENSE`]: 'Copyright (c) Team\n',
+    });
+    assets('3.14.2', {
+      a: { version: '1.0', file_name: 'a-1.0-py3-none-any.whl', files: files('a') },
+      b: { version: '1.0', file_name: 'b-1.0-py3-none-any.whl', files: files('b') },
+    });
+
+    const file = licensesFile([], { assets: join(root, 'assets'), iconSets: () => [], root });
+
+    const rule = '-'.repeat(80);
+    expect(file).toContain(
+      [rule, 'a 1.0', 'License: BSD-3-Clause', 'Source: https://pypi.org/project/a/1.0/', rule, 'b 1.0', 'License: BSD-3-Clause', 'Source: https://pypi.org/project/b/1.0/', rule, 'Copyright (c) Team'].join('\n'),
+    );
+    expect(file.split('Copyright (c) Team')).toHaveLength(2);
+  });
+
+  it("prints the licence text that R and R's packages share once, after each of their headers", () => {
+    write(`webr/${MANIFEST}`, JSON.stringify({ webr: '0.6.0', r: '4.6.0', packages: [], files: {} }));
+    write('webr/LICENSE.md', "webR's licence");
+    write('webr/R-COPYING', 'GNU GENERAL PUBLIC LICENSE');
+    for (const pkg of R_PACKAGE_FILES) write(`webr/${packageLicenseFile(pkg)}`, 'GNU GENERAL PUBLIC LICENSE\n');
+
+    const file = licensesFile([], { assets: join(root, 'assets'), webr: join(root, 'webr'), iconSets: () => [], root });
+
+    const r = file.slice(file.indexOf('\nR\n'));
+    expect(r.split('GNU GENERAL PUBLIC LICENSE')).toHaveLength(2);
+    expect(r.split("webR's licence")).toHaveLength(2);
+    const rule = '-'.repeat(80);
+    const last = R_PACKAGE_FILES.at(-1)!;
+    expect(r).toContain(`${rule}\n${last.name} ${last.version}, an R package a brick loads with library(${last.name})`);
+    expect(r).toContain(`Source: ${last.source}\n${rule}\nGNU GENERAL PUBLIC LICENSE`);
+    expect(r.indexOf('R 4.6.0, with its base packages')).toBeLessThan(r.indexOf(`${last.name} ${last.version}`));
   });
 
   it("is in the app's build", async () => {
@@ -219,44 +279,27 @@ describe('the licence check', () => {
     expect(file).not.toContain('\nData\n');
   });
 
-  it("credits the public datasets in this repo's wheels, and refuses a data file that DATA doesn't list", () => {
-    write('userlibs/examples/py/pyproject.toml', '[project]\nname = "microquant-examples"\nversion = "0.1.0"\n');
-    const data = (file: string) => [`examples/data/${file}`, 'a,b\n1,2\n'];
+  it("refuses a data file in this repo's wheels that DATA doesn't list, credits no made-up one, and lists the repo's own packages in no section", () => {
+    write('singleuser/workers/pyodide-host/py/pyproject.toml', '[project]\nname = "pyodide-host"\nversion = "0.1.0"\n');
     assets('3.14.2', {
-      'microquant-examples': {
+      'pyodide-host': {
         version: '0.1.0',
-        file_name: 'microquant_examples-0.1.0-py3-none-any.whl',
-        files: Object.fromEntries([
-          ['examples/__init__.py', ''],
-          ['microquant_examples-0.1.0.dist-info/METADATA', 'Name: microquant-examples\n'],
-          data('ecb_euro_rates_monthly.csv'),
-          data('positions.csv'),
-          data('new.csv'),
-        ]),
+        file_name: 'pyodide_host-0.1.0-py3-none-any.whl',
+        files: {
+          'pyodide_host/__init__.py': '',
+          'pyodide_host-0.1.0.dist-info/METADATA': 'Name: pyodide-host\n',
+          'pyodide_host_environment.json': '{}',
+          'pyodide_host/new.csv': 'a,b\n1,2\n',
+        },
       },
     });
 
     const { file, refused } = readLicenses([], app());
 
-    expect(refused).toEqual(["microquant_examples-0.1.0-py3-none-any.whl!examples/data/new.csv: a data file that DATA doesn't list (vite/licenses.ts)"]);
-    const rule = '-'.repeat(80);
-    const section = file.slice(file.indexOf('\nData\n'));
-    expect(section).toContain(
-      [
-        rule,
-        'examples/data/ecb_euro_rates_monthly.csv',
-        rule,
-        "The European Central Bank's euro foreign exchange reference rates for ten currencies, on the last day of each month that has a rate, from 1999-01-29 to 2026-09-30.",
-        "Source: The ECB's reference rates, as published, through the Frankfurter API (https://api.frankfurter.dev/v1), retrieved on 2026-10-19.",
-        'License: The ECB allows its statistics to be reused with the source acknowledged.',
-        'Cite as: Source: European Central Bank.',
-      ].join('\n'),
-    );
-    // The made-up positions aren't credited, and a dataset the wheels lack isn't listed
-    expect(section).not.toContain('positions.csv');
-    expect(section).not.toContain('co2_mauna_loa_monthly.csv');
-    // The repo's own packages aren't in the Python section
-    expect(file.slice(file.indexOf('\nPython\n'), file.indexOf('\nData\n'))).not.toContain('microquant-examples');
+    expect(refused).toEqual(["pyodide_host-0.1.0-py3-none-any.whl!pyodide_host/new.csv: a data file that DATA doesn't list (vite/licenses.ts)"]);
+    // The host's environment.json is made up, so there's no public dataset to credit
+    expect(file).not.toContain('\nData\n');
+    expect(file.slice(file.indexOf('\nPython\n'))).not.toContain('pyodide-host 0.1.0');
   });
 
   it("credits the samples' data that isn't made up, from their credits and licences", () => {

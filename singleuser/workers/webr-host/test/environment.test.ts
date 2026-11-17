@@ -1,21 +1,25 @@
-// The managed R environment: its base and allow-list, the build's record of what each
-// library declares, which refuses a declaration off both by name, and the packages a library's
-// bricks may load, with those R loads with them.
+// The managed R environment: its base and allow-list, which the assets' environment.json gives
+// with no library's declaration, since libraries come with Start, the record of what a library
+// declares, which refuses a declaration off both by name, and the packages a library's bricks may
+// load, with those R loads with them.
 
-import { join } from 'node:path';
+import { rLibraryFolder } from '@microquant/pyodide-host/library';
 import { readRLibrary } from '@microquant/r-bridge/read-library';
 import { describe, expect, it } from 'vitest';
 import { rEnvironment } from '../build/plan.ts';
 import { isREnvironment, loadablePackages, R_ALLOWED, R_BASE, undeclarable } from '../src/environment.ts';
 
-const USERLIBS = join(import.meta.dirname, '..', '..', '..', '..', 'userlibs');
-// The R library rexamples, in the examples library's r/
-const REXAMPLES = join(USERLIBS, 'examples', 'r');
+// The R library rexamples, in the default library's release
+const REXAMPLES = rLibraryFolder('rexamples');
 
 describe('the managed R environment', () => {
   it("has R's base packages and the bridge's in its base, and R's recommended ones on its allow-list", () => {
     expect(R_BASE).toEqual(expect.arrayContaining(['base', 'stats', 'utils', 'bit64', 'nanotime', 'bit', 'Rcpp', 'RcppCCTZ', 'zoo']));
     expect([...R_ALLOWED].sort()).toEqual(['MASS', 'Matrix', 'lattice', 'nlme', 'survival']);
+  });
+
+  it("holds no library's declaration in the assets' file", () => {
+    expect(rEnvironment()).toEqual({ base: [...R_BASE], packages: [...R_ALLOWED], libraries: {} });
   });
 
   it('records what rexamples declares off the base: survival, MASS and nlme', () => {

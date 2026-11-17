@@ -5,7 +5,7 @@
 // the internet, and the inputs and data files dagboards give them. A bundle's dialog also lists the
 // outside widget packages that trusting it installs, with their files to read.
 // An update of a source shows each file it changes as its diff. It shows no Iconify icon,
-// as the import modal doesn't.
+// as the bundles' other dialogs don't.
 import { useState, type ReactNode } from 'react';
 import {
   Alert,
@@ -31,6 +31,7 @@ import { formatList, t } from '@microquant/model/core/i18n/locale';
 
 import { Missing } from '../Missing.tsx';
 import { WidgetPackages } from '../WidgetPackages.tsx';
+import { useBusyFocus } from '../../hooks/useBusyFocus.ts';
 import { useFocusReturnOnMount } from '../../hooks/useFocusReturnOnMount.ts';
 
 // The code wraps long lines, so no part of what's trusted, such as a change at a long
@@ -57,7 +58,11 @@ interface TrustDialogProps {
   reading?: boolean;
   /** The bricks whose code another import changed since the user last trusted them, by id, and the widgets' files it changed, by path. */
   changed?: string[];
-  /** The app's Logic Bricks its dagboards use, `_root.lib/<library>/<module.path>`. */
+  /**
+   * The app's Logic Bricks its dagboards use, by the ids the app gives them: `<library>/<module.path>`
+   * for a default source's library, shown as they are, and `_root.lib/<library>/<module.path>` for
+   * any other, shown as `microquant/<library>/<module.path>`.
+   */
   libraryBricks?: string[];
   runtimes?: BundlePreview['runtimes'];
   /** The outside widget packages a bundle carries, which trusting it installs. */
@@ -116,6 +121,8 @@ export function TrustDialog({
 
   // A parent that shows it only while it's open mounts it open, where Mantine can't give the focus back
   useFocusReturnOnMount(opened);
+  // Where trusting fails, the dialog stays to say why, and the trust button takes back the focus
+  const trustRef = useBusyFocus(trusting);
 
   return (
     <Modal
@@ -249,6 +256,7 @@ export function TrustDialog({
             {t('Cancel')}
           </Button>
           <Button
+            ref={trustRef}
             color="orange"
             loading={trusting}
             disabled={reading}

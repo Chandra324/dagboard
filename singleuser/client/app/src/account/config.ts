@@ -11,7 +11,7 @@ import { accountServiceOf } from './service-origin.ts';
 export type AccountConfig = NonNullable<typeof __ACCOUNT__>;
 
 /** Where a test asks a browser for the fake account: '1' in its localStorage. */
-export const FAKE_ACCOUNT_KEY = 'dagboard.fake-account';
+const FAKE_ACCOUNT_KEY = 'dagboard.fake-account';
 
 // The fake, where a test asked for it, with its service on the app's origin. A worker has no localStorage
 function fakeAccount(config: AccountConfig): AccountConfig | null {
@@ -71,7 +71,9 @@ const PLACEHOLDER_ORIGIN = 'https://return.invalid';
 /**
  * A path of the app to go back to: `text` if it's a path on this origin, or the base. The text is
  * resolved as the browser would, since its URL parser drops tabs and newlines (`/\t/evil.example`
- * is `//evil.example`), and kept only when it stays on the origin.
+ * is `//evil.example`), and kept only when it stays on the origin. The resolved path must not start
+ * with `//` either: dot segments collapse (`/.//evil.example` resolves to the path
+ * `//evil.example`), and the browser reads such a path as another host.
  */
 export function returnPath(text: string | null, base: string): string {
   if (text === null || !text.startsWith('/')) {
@@ -83,7 +85,7 @@ export function returnPath(text: string | null, base: string): string {
   } catch {
     return base;
   }
-  return url.origin === PLACEHOLDER_ORIGIN ? url.pathname + url.search + url.hash : base;
+  return url.origin === PLACEHOLDER_ORIGIN && !url.pathname.startsWith('//') ? url.pathname + url.search + url.hash : base;
 }
 
 /** The sign-in page's URL, under `base`, for Google, coming back to `back`. */

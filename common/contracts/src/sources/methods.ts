@@ -16,9 +16,14 @@ export const SOURCES_PREVIEW = `${SERVICE}/Preview`;
 export const SOURCES_UPDATE = `${SERVICE}/Update`;
 /**
  * RemoveSourceRequest → {}: the app forgets the source, and leaves its files as they are. A built-in
- * source is refused, with BUILT_IN_SOURCE.
+ * source is refused, with BUILT_IN_SOURCE. A default source may be removed, and added back.
  */
 export const SOURCES_REMOVE = `${SERVICE}/Remove`;
+/**
+ * {} → ListSourcesResponse: adds back the app's default sources that the workspace doesn't have, as
+ * List's missingDefaults names them, each at the release the app names, and answers the list.
+ */
+export const SOURCES_ADD_DEFAULTS = `${SERVICE}/AddDefaults`;
 /** SourceUsageRequest → SourceUsage: the workspace's dagboards that removing a source would break, and its own, which leave with it. */
 export const SOURCES_USAGE = `${SERVICE}/Usage`;
 /** CopyDagboardRequest → CopyDagboardResponse: copies or moves a dagboard to another source, pinning its git source's bricks it uses. */
@@ -59,6 +64,29 @@ export const SOURCES_TRUST_GIT_VERSION = `${SERVICE}/TrustGitVersion`;
  * a dry run → PublishGitBranchResponse: pushes the user's local commits to a repo of theirs.
  */
 export const SOURCES_PUBLISH_GIT_BRANCH = `${SERVICE}/PublishGitBranch`;
+/**
+ * CheckLibraryUpdateRequest → LibraryUpdateCheck: checks each dagboard of the workspace that uses a
+ * git library at another commit at the commit the user reviewed and trusted, or at their own
+ * fork of it: its bricks' API there, and its results recomputed there beside its saved ones. No
+ * dagboard changes.
+ */
+export const SOURCES_CHECK_LIBRARY_UPDATE = `${SERVICE}/CheckLibraryUpdate`;
+/**
+ * ApplyLibraryUpdateRequest → LibraryUpdateResult: moves the dagboards the user confirmed after the
+ * check, those that passed, to the library's commit, which the workspace's lock pins from then on.
+ */
+export const SOURCES_APPLY_LIBRARY_UPDATE = `${SERVICE}/ApplyLibraryUpdate`;
+/**
+ * {} → LockHistory: the states the workspace's lock has had, each the git libraries' commits its
+ * dagboards pinned, the one it's in now first, which the workspace records first where it's new.
+ */
+export const SOURCES_LOCK_HISTORY = `${SERVICE}/LockHistory`;
+/**
+ * RollBackLockRequest → LockRollback: the workspace keeps the commits of one of the lock's states
+ * again, and names the libraries whose commit differs, each to check and apply as a library's
+ * update, so the dagboards that pass move back. NOT_FOUND for a state the history doesn't have.
+ */
+export const SOURCES_ROLL_BACK_LOCK = `${SERVICE}/RollBackLock`;
 /**
  * PinnedCommitRequest → PinnedCommit, or null: a git library's commit the workspace keeps, as a
  * pinned brick's page names it.

@@ -68,7 +68,7 @@ async function buildPages(input: string[], mode = 'production', privacy?: string
 }
 
 describe('the gallery', () => {
-  it("escapes the sample's text, makes the whole card one link to its file in the app, on the page's origin, with its picture, line, facts, and its credit as text", () => {
+  it("escapes the sample's text, makes the whole card one link to its file in the app, on the page's origin, with its picture, line and facts, which end it", () => {
     const html = gallery([SAMPLE]);
     expect(html).toBe(`<ul class="gallery">
 <li class="card" data-sample="rates &amp; spreads">
@@ -77,7 +77,6 @@ describe('the gallery', () => {
     <h2 id="sample-rates---spreads">Rates &lt;&amp;&gt; &quot;spreads&quot;</h2>
     <p class="card-line" id="sample-rates---spreads-line">A sample&#39;s line.</p>
     <ul class="facts"><li title="Category">Finance</li><li title="Language">Python</li></ul>
-    <p class="credit">Data: the Bank (bank.example.org/data/), via feeds.bank.rates, under bank.example.org/terms. Licence: Reuse with the source.</p>
   </a>
 </li>
 </ul>`);
@@ -113,7 +112,7 @@ describe("the docs' menu", () => {
 });
 
 describe('the docs pages', () => {
-  it("link another page at its /docs/ path, a legal page at its own, the app's pages and actions in the app on their origin, and its gallery's path to the site's page", () => {
+  it("link another page at its /docs/ path, a legal page at its own, the app's pages and actions in the app on their origin, a Settings section at its ?settings=, and its gallery's path to the site's page", () => {
     const link = siteLink;
     expect(link({ kind: 'doc', page: 'index', hash: '' })).toBe('href="/docs/"');
     expect(link({ kind: 'doc', page: 'assistant', hash: '#where-the-key-is-kept' })).toBe('href="/docs/assistant/#where-the-key-is-kept"');
@@ -122,7 +121,9 @@ describe('the docs pages', () => {
     expect(link({ kind: 'app', path: '/samples' })).toBe('href="/samples/"');
     expect(link({ kind: 'app', path: '/' })).toBe('href="/"');
     expect(link({ kind: 'app', path: '/settings' })).toBe('href="/settings"');
-    expect(link({ kind: 'action', action: 'settings/widgets' })).toBe('href="/"');
+    expect(link({ kind: 'action', action: 'settings/widgets' })).toBe('href="/?settings=widgets"');
+    expect(link({ kind: 'action', action: 'settings/dagboard-to-ai' })).toBe('href="/?settings=dagboard-to-ai"');
+    expect(link({ kind: 'action', action: 'make' })).toBe('href="/"');
     expect(link({ kind: 'out', href: 'https://developer.mozilla.org/' })).toBe('href="https://developer.mozilla.org/"');
     expect(() => link({ kind: 'app', path: '/legal/nowhere' })).toThrow('no legal page /legal/nowhere');
   });
@@ -136,8 +137,8 @@ describe('the docs pages', () => {
     expect(widgets.title).toBe('Widget packages · dagboard.ai docs');
     expect(widgets.description).toBe(DOCS.find(({ path }) => path === 'widgets')!.description);
     expect(widgets.article).toContain('<a href="/docs/dagboards/">Dagboards</a>');
-    expect(widgets.article).toContain('<a href="/"><strong>Settings → Widgets</strong></a>');
-    expect(widgets.article).toContain('<h2 id="install-one">Install one</h2>');
+    expect(widgets.article).toContain('<a href="/">Make</a>');
+    expect(widgets.article).toContain('<h2 id="ask-the-assistant-for-one">Ask the assistant for one</h2>');
     expect(docArticle(`/docs/${DOCS.at(-1)!.path}/`).article).toContain('<p class="next">Back to the <a href="/docs/">docs</a></p>');
     for (const page of ['/docs/nowhere/', '/docs/index/', '/docs/bricks', '/privacy/']) expect(() => docArticle(page)).toThrow(`no docs page for ${page}`);
   });
@@ -158,7 +159,7 @@ describe('the legal frame', () => {
   it("frames the page's Termly document, with a link that opens it", () => {
     const privacy = LEGAL.find(({ path }) => path === 'privacy')!;
     expect(legalFrame('/legal/privacy/')).toBe(
-      `<iframe class="legal-frame" title="Privacy Policy" src="${privacy.document}"></iframe>\n` +
+      `<div class="legal-document"><iframe class="legal-frame" title="Privacy Policy" src="${privacy.document}"></iframe></div>\n` +
         `<p class="legal-link">If the document doesn't show, <a href="${privacy.document}">open it on Termly</a>.</p>`,
     );
     for (const { path, document } of LEGAL) expect(legalFrame(`/legal/${path}/`)).toContain(`src="${document}"`);

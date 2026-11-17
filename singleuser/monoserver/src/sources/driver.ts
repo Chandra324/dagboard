@@ -16,12 +16,13 @@
 import type { JsonObject } from '@bufbuild/protobuf';
 import type { BundleOrigin, HostedRepo } from '@microquant/contracts/bundles';
 import type {
-  AddableSourceKind, AddSourceRequest, GitVersionReview, GitVersions, SourceAccess, SourceSample, SourceUpdateReview,
+  AddableSourceKind, AddSourceRequest, GitVersionReview, GitVersions, SourceAccess, SourceSample, SourceTokenAsk, SourceUpdateReview,
 } from '@microquant/contracts/sources';
 import type { PackageFile } from '@microquant/contracts/runtime-worker';
-import type { ShareCheck, StorageFolderHandle } from '@microquant/contracts/storage';
+import type { ShareCheck, StorageDrive, StorageFolderHandle } from '@microquant/contracts/storage';
 import type { RuntimeHosts } from '../hosts/host.ts';
 import type { ObjectStore } from '../store/object-store.ts';
+import type { PythonDeclarations } from './declarations.ts';
 import type { Pin } from './pinned.ts';
 import type { LockedEnvironment, RLibraryNeeds } from './workspace-files.ts';
 
@@ -37,7 +38,11 @@ export interface SourceRecord {
   access: SourceAccess;
   /** Its library, as its `pyproject.toml` names it in `[tool.bricks]`. */
   library: string;
-  /** The managed Python environment's release its library requires, as its `pyproject.toml` says when it was added. Default: none. */
+  /**
+   * The managed environment's release its libraries require, as its `pyproject.toml` says, or in
+   * format 4 the newer of its pyenv.json's and renv.json's, when it was added, or at the version an
+   * update applied last. Default: none.
+   */
   requiresEnvironment?: string;
   /** Where it is, for the user. */
   location?: string;
@@ -49,15 +54,29 @@ export interface SourceRecord {
 
 /** A new source, as its driver finds it. */
 export interface LocatedSource {
-  /** Its library's name, from its `pyproject.toml`, which its local name defaults to. */
+  /** Its library's name, from its `pyproject.toml`, or its settings.json in format 4, which its local name defaults to. */
   library: string;
+  /**
+   * The workspace format its files are in, where its driver read them: 4 for format 4, which the
+   * app reads, and adds read-only, since it doesn't write the format yet. Default: format 3.
+   */
+  format?: 3 | 4;
   /**
    * The optional packages its library declares in its `pyproject.toml`'s `[tool.bricks]` packages,
    * which Sources refuses off the managed Python environment's allow-list. Default: none.
    */
   packages?: string[];
-  /** The managed Python environment's release its library requires, in `[tool.bricks]` requires-environment. Default: none. */
+  /**
+   * The managed environment's release its libraries require, in `[tool.bricks]` requires-environment,
+   * or in format 4, the newer of pyenv.json's and renv.json's `release`. Default: none.
+   */
   requiresEnvironment?: string;
+  /**
+   * What its files declare of the environment's versions, which Sources checks: the file that
+   * declares the release it requires, its floors and its packages (declarations.ts). Default: none,
+   * so only `packages` and `requiresEnvironment` are checked.
+   */
+  declarations?: PythonDeclarations;
   /** The environment its lock says it was made in, which Sources compares with the workspace's. Default: none, without a lock. */
   locked?: LockedEnvironment;
   /** What its R libraries' DESCRIPTIONs require of R, which Sources compares with the app's R environment. Default: none, without R libraries. */
@@ -90,6 +109,12 @@ export interface ConnectionStatus {
   version?: string;
   /** Why it couldn't read it, until it can again. */
   error?: string;
+  /** A cloud folder's drive, while the app can read it only once the user signs in to the drive again. */
+  signIn?: StorageDrive;
+  /** A git source's host, while the app needs the user's token for it, to push its saves or read the private repo. */
+  askToken?: SourceTokenAsk;
+  /** A folder's on the device, while the browser asks again before the app may use it, as after a reload. */
+  asksAccess?: true;
   /** A read-write git source's branch, which its saves are committed and pushed to. */
   pushesTo?: string;
   /** A local git clone's branch, and the files its HEAD's commit doesn't hold as the folder has them. */
@@ -114,6 +139,13 @@ export interface SourceConnection {
   samples?: SourceSample[];
   /** The library its bricks are, as its `pyproject.toml` names it, for a git library's commit that a dagboard pins. */
   library?: string;
+  /**
+   * What its library's `pyproject.toml` requires at the version it reads, for a source with
+   * versions: the managed Python environment's release in `[tool.bricks]` requires-environment, if
+   * any, which the source's record keeps once an update applies that version. Undefined where the
+   * connection can't say.
+   */
+  requires?: { environment?: string };
   status(): Promise<ConnectionStatus>;
   /** What the source has now beside what this connection reads, for a kind whose sources have versions. Rejects as reading the source does. */
   review?(): Promise<SourceReview>;

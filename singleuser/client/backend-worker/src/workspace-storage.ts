@@ -1,44 +1,55 @@
 // Where the workspace is kept: where the monoserver's storage driver keeps it, which
-// singleuser.Storage/Status says, and whether the browser keeps the origin's data,
-// which the window's StorageManager reports on and asks the browser to do. The monoserver's worker
-// can't ask, since only a window has StorageManager.persist(), and the origin's data is the same
-// whichever side reads it, so persisting calls the monoserver for nothing.
+// singleuser.Storage/Status says, and whether the browser keeps the origin's data, which the
+// window's StorageManager reports on and asks the browser to do.
 //
-// Where the window has the File System Access API's folder picker, as Chromium on desktop does, the
-// workspace can be kept in a folder on the device too. Only a window can show the
-// picker, or ask for access to a folder again, which needs a click: the window does both, and
-// hands the folder's handle to the monoserver, which syncs it, and upgrades it first when it keeps
-// the workspace in the earlier releases' layout and the user agrees. The window also tells
-// it whether the tab is shown, since the syncs follow that, and a worker can't see it. Where a
-// dagboard lives, for Share, is the monoserver's to say, in any browser.
+// The monoserver's worker can't ask, since only a window has StorageManager.persist(), and the
+// origin's data is the same whichever side reads it, so persisting calls the monoserver for
+// nothing.
 //
-// Where the app offers cloud drives, in any browser, the workspace can be kept in a
-// folder in one too: the window keeps the user's sign-in (drive-sign-in.ts), which only a click
-// may open, and the monoserver lists the folders in the app's own folder in the drive, makes one
-// and syncs it. A folder in a drive whose sign-in expired is allowed again by signing in again.
+// Where the window has the File System Access API's folder picker, as Chromium on desktop does,
+// the workspace can be kept in a folder on the device too. Only a window can show the picker, or
+// ask for access to a folder again, which needs a click: the window does both, and hands the
+// folder's handle to the monoserver, which syncs it, and upgrades it first when it keeps the
+// workspace in the earlier releases' layout and the user agrees.
+//
+// The window also tells the monoserver whether the tab is shown, since the syncs follow that, and
+// a worker can't see it. Where a dagboard lives, for Share, is the monoserver's to say, in any
+// browser.
+//
+// Where the app offers cloud drives, in any browser, the workspace can be kept in a folder in one
+// too: the window keeps the user's sign-in (drive-sign-in.ts), which only a click may open, and
+// the monoserver lists the folders in the app's own folder in the drive, makes one and syncs it.
+// A folder in a drive whose sign-in expired is allowed again by signing in again.
+//
 // Where the app offers accounts, the subscriber's dagboard.ai account is one more such place,
 // after the drives, whose sign-in is the account's (account-drive.ts).
 //
-// In any browser, the workspace can be kept in a branch of a repo on GitHub too, with the
-// user's own token for the host, which the window keeps (host-tokens.ts) and hands the monoserver
-// as it changes. A repo whose token the host refused is allowed again with a new token. So can a
-// repo on a git server the user names by its URL, with the server's own token, or none.
-// Share names such a repo as a folder, by its URL, since no link opens a dagboard from one.
+// In any browser, the workspace can be kept in a branch of a repo on GitHub too, with the user's
+// own token for the host, which the window keeps (host-tokens.ts) and hands the monoserver as it
+// changes. So can a repo on a git server the user names by its URL, with the server's own token,
+// or none.
 //
-// Settings' Sync now syncs whichever of them keeps the workspace at once, in any browser. A sync
-// that would delete or replace the user's work in the browser stops for their word, which the
-// status's review asks for, as the first sync with a target just chosen does, with what it adds to
-// each side, and confirmSync gives it, or keepSync keeps the browser's versions
-// instead, which it writes back to the target. Until the next one confirmed, undoSync takes it back.
+// A repo whose token the host refused is allowed again with a new token. Share names such a repo
+// as a folder, by its URL, since no link opens a dagboard from one.
+//
+// Settings' Sync now syncs whichever of them keeps the workspace at once, in any browser.
+//
+// A sync that would delete or replace the user's work in the browser stops for their word, which
+// the status's review asks for, as the first sync with a target just chosen does, with what it
+// adds to each side. confirmSync gives it, or keepSync keeps the browser's versions instead, which
+// it writes back to the target. Until the next one confirmed, undoSync takes it back.
+//
 // The monoserver's Changes stream tells the window which bricks a sync brought in, or another tab
 // saved, so the pages read them again, and when the status changed, as a sync stopped to ask.
 
-import type { DagboardShare, GitHost, WorkspaceDriveFolder, WorkspaceStorage, WorkspaceStorageStatus } from '@microquant/api-core';
+import type {
+  DagboardShare, GitHost, WorkspaceDriveFolder, WorkspaceFolder, WorkspaceStorage, WorkspaceStorageStatus, WorkspaceSyncChange, WorkspaceSyncReview,
+} from '@microquant/api-core';
 import {
   ACCOUNT_DRIVE, DRIVE_NAMES, isGitServer, STORAGE_CHANGES, STORAGE_DRIVE_FOLDERS, STORAGE_FOLDER_HISTORY, STORAGE_SHARE, STORAGE_STATUS, STORAGE_SYNC, STORAGE_USE_BROWSER,
   STORAGE_USE_DRIVE, STORAGE_USE_FOLDER, STORAGE_USE_REPO, STORAGE_VISIBLE, type DriveFolders, type DriveFoldersRequest, type FolderHistoryRequest,
-  type ShareCheck, type StorageChanges, type StorageChangesRequest, type StorageDrive, type ShareRequest, type StorageStatus, type StorageStatusRequest, type SyncFolderRequest, type TabVisibility,
-  type UseBrowserRequest, type UseDriveRequest, type UseFolderRequest, type UseRepoRequest,
+  type FolderStorageStatus, type ShareCheck, type StorageChanges, type StorageChangesRequest, type StorageDrive, type ShareRequest, type StorageStatus, type StorageStatusRequest,
+  type SyncChange, type SyncFolderRequest, type SyncReview, type TabVisibility, type UseBrowserRequest, type UseDriveRequest, type UseFolderRequest, type UseRepoRequest,
 } from '@microquant/contracts/storage';
 import type { WindowAccountDrive } from './account-drive.ts';
 import type { WindowDriveSignIn } from './drive-sign-in.ts';
@@ -55,7 +66,7 @@ export interface StorageManagerLike {
 export interface PickedFolder {
   readonly kind: 'directory';
   readonly name: string;
-  requestPermission?(descriptor: { mode: 'readwrite' }): Promise<PermissionState>;
+  requestPermission?(descriptor: { mode: 'read' | 'readwrite' }): Promise<PermissionState>;
 }
 
 /** The window's folder picker, showDirectoryPicker: for the workspace's folder, to read and write, or for a source's, to read. */
@@ -126,53 +137,15 @@ export function windowStorage(
     if (chosenDrive === ACCOUNT_DRIVE) {
       void account?.use();
     }
-    return {
-      location: answer.location,
-      ...(answer.location === 'folder' && {
-        folder: {
-          name: answer.folder,
-          ...(answer.drive !== undefined && { drive: { id: answer.drive, name: DRIVE_NAMES[answer.drive] } }),
-          ...(answer.repo !== undefined && { repo: answer.repo }),
-          access: answer.access,
-          ...(answer.lastSync !== undefined && { lastSync: answer.lastSync }),
-          conflicts: answer.conflicts,
-          skipped: answer.skipped,
-          ...(answer.missing && { missing: true }),
-          ...(answer.upgrade && { upgrade: true }),
-          ...(answer.review !== undefined && {
-            review: {
-              deleted: answer.review.deleted.map(({ kind, name }) => ({ kind, name })),
-              replaced: answer.review.replaced.map(({ kind, name }) => ({ kind, name })),
-              ...(answer.review.first !== undefined && {
-                first: {
-                  toFolder: answer.review.first.toFolder.map(({ kind, name }) => ({ kind, name })),
-                  toBrowser: answer.review.first.toBrowser.map(({ kind, name }) => ({ kind, name })),
-                  ...(answer.review.first.another && { another: true as const }),
-                },
-              }),
-            },
-          }),
-          ...(answer.undo !== undefined && {
-            undo: {
-              at: answer.undo.at,
-              deleted: answer.undo.deleted.map(({ kind, name }) => ({ kind, name })),
-              replaced: answer.undo.replaced.map(({ kind, name }) => ({ kind, name })),
-            },
-          }),
-          ...(answer.history && { history: true }),
-          ...(answer.ownGit && { ownGit: true }),
-        },
-      }),
-      persisted: isPersisted,
-      ...(estimate?.usage !== undefined && { usage: estimate.usage }),
-      ...(estimate?.quota !== undefined && { quota: estimate.quota }),
-    };
+    return portStatus(answer, isPersisted, estimate);
   };
   // Once the window has the account's token, where the workspace is kept there, for a while at most
   const status = async () => {
     await account?.whenReady();
     return withBrowser(gateway.call<StorageStatus>(STORAGE_STATUS, {} satisfies StorageStatusRequest));
   };
+  // A sync of whichever keeps the workspace, with the request's word
+  const sync = (request: SyncFolderRequest = {}) => withBrowser(gateway.call<StorageStatus>(STORAGE_SYNC, request));
 
   return {
     status,
@@ -195,8 +168,9 @@ export function windowStorage(
     },
     repoHosts: REPO_HOSTS,
     gitServers: true,
-    useRepo: ({ host, path, branch }) =>
-      withBrowser(gateway.call<StorageStatus>(STORAGE_USE_REPO, { host, path, ...(branch !== undefined && { branch }) } satisfies UseRepoRequest)),
+    useRepo: ({ host, path, branch, library }) => withBrowser(gateway.call<StorageStatus>(STORAGE_USE_REPO, {
+      host, path, ...(branch !== undefined && { branch }), ...(library !== undefined && { library }),
+    } satisfies UseRepoRequest)),
     // A repo goes back to the browser alone as a folder does
     useBrowser: () => withBrowser(gateway.call<StorageStatus>(STORAGE_USE_BROWSER, {} satisfies UseBrowserRequest)),
     ...(picker !== null && {
@@ -223,24 +197,24 @@ export function windowStorage(
           await status();
         }
         if (chosenDrive !== undefined && offered.includes(chosenDrive)) {
-          return (await signIn(chosenDrive)) ? withBrowser(gateway.call<StorageStatus>(STORAGE_SYNC, {} satisfies SyncFolderRequest)) : status();
+          return (await signIn(chosenDrive)) ? sync() : status();
         }
         if (chosen?.requestPermission === undefined || (await chosen.requestPermission({ mode: 'readwrite' })) !== 'granted') {
           return status();
         }
-        return withBrowser(gateway.call<StorageStatus>(STORAGE_SYNC, {} satisfies SyncFolderRequest));
+        return sync();
       },
       // A folder in the earlier releases' layout, which the monoserver upgrades before it syncs it
-      upgradeFolder: () => withBrowser(gateway.call<StorageStatus>(STORAGE_SYNC, { upgrade: true } satisfies SyncFolderRequest)),
+      upgradeFolder: () => sync({ upgrade: true }),
     }),
     // A repo syncs as a folder does, in any browser
-    sync: () => withBrowser(gateway.call<StorageStatus>(STORAGE_SYNC, {} satisfies SyncFolderRequest)),
+    sync: () => sync(),
     // What the status's review says the sync would delete and replace, which the user agreed to
-    confirmSync: () => withBrowser(gateway.call<StorageStatus>(STORAGE_SYNC, { confirm: true } satisfies SyncFolderRequest)),
+    confirmSync: () => sync({ confirm: true }),
     // This browser's versions of what the status's review names, which the user chose to keep
-    keepSync: () => withBrowser(gateway.call<StorageStatus>(STORAGE_SYNC, { keep: true } satisfies SyncFolderRequest)),
+    keepSync: () => sync({ keep: true }),
     // The last sync the user confirmed, taken back
-    undoSync: () => withBrowser(gateway.call<StorageStatus>(STORAGE_SYNC, { undo: true } satisfies SyncFolderRequest)),
+    undoSync: () => sync({ undo: true }),
     onChange: (changed) => {
       const listening = new AbortController();
       void (async () => {
@@ -268,9 +242,9 @@ export function windowStorage(
         const { folders } = await gateway.call<DriveFolders>(STORAGE_DRIVE_FOLDERS, { drive } satisfies DriveFoldersRequest);
         return folders.map(({ id, name }) => ({ id, name }));
       },
-      useDriveFolder: async (drive, folder) => {
+      useDriveFolder: async (drive, folder, { library } = {}) => {
         await using(drive);
-        return withBrowser(gateway.call<StorageStatus>(STORAGE_USE_DRIVE, { drive, ...folder } satisfies UseDriveRequest));
+        return withBrowser(gateway.call<StorageStatus>(STORAGE_USE_DRIVE, { drive, ...folder, ...(library !== undefined && { library }) } satisfies UseDriveRequest));
       },
       signOutDrive: async (drive) => {
         await (drive === ACCOUNT_DRIVE ? account?.signOut() : drives?.signOut(drive));
@@ -281,17 +255,115 @@ export function windowStorage(
 }
 
 /**
+ * The port's status: the monoserver's answer, with the folder's as `folderOf` gives it, and the
+ * browser's side, whether it keeps the origin's data and the sizes it reports.
+ */
+function portStatus(answer: StorageStatus, persisted: boolean, estimate: StorageEstimate | undefined): WorkspaceStorageStatus {
+  return {
+    location: answer.location,
+    ...(answer.location === 'folder' && { folder: folderOf(answer) }),
+    persisted,
+    ...(answer.unnamedLibrary && { unnamedLibrary: true }),
+    ...(estimate?.usage !== undefined && { usage: estimate.usage }),
+    ...(estimate?.quota !== undefined && { quota: estimate.quota }),
+  };
+}
+
+/** The folder as the port says it: its drive with the drive's name, its changes without their paths, and without its handle. */
+function folderOf(answer: FolderStorageStatus): WorkspaceFolder {
+  return {
+    name: answer.folder,
+    ...(answer.drive !== undefined && { drive: { id: answer.drive, name: DRIVE_NAMES[answer.drive] } }),
+    ...(answer.repo !== undefined && { repo: answer.repo }),
+    access: answer.access,
+    ...(answer.lastSync !== undefined && { lastSync: answer.lastSync }),
+    conflicts: answer.conflicts,
+    skipped: answer.skipped,
+    ...(answer.missing && { missing: true }),
+    ...(answer.upgrade && { upgrade: true }),
+    ...(answer.review !== undefined && { review: reviewOf(answer.review) }),
+    ...(answer.undo !== undefined && { undo: { at: answer.undo.at, deleted: changesOf(answer.undo.deleted), replaced: changesOf(answer.undo.replaced) } }),
+    ...(answer.history && { history: true }),
+    ...(answer.ownGit && { ownGit: true }),
+  };
+}
+
+/** What a sync that stopped would delete, replace, or add to each side on a first sync. */
+function reviewOf({ deleted, replaced, first }: SyncReview): WorkspaceSyncReview {
+  return {
+    deleted: changesOf(deleted),
+    replaced: changesOf(replaced),
+    ...(first !== undefined && {
+      first: { toFolder: changesOf(first.toFolder), toBrowser: changesOf(first.toBrowser), ...(first.another && { another: true as const }) },
+    }),
+  };
+}
+
+/** Each change by its kind and name, without its path in the folder. */
+function changesOf(changes: SyncChange[]): WorkspaceSyncChange[] {
+  return changes.map(({ kind, name }) => ({ kind, name }));
+}
+
+/** How long the tab, shown again, waits for the sign-ins due to be renewed before it tells the monoserver, in ms. */
+export const WAKE_WAIT_MS = 5_000;
+/** How often the window looks at the clock for sign-ins due to be renewed, in ms. */
+export const WAKE_CHECK_MS = 60_000;
+
+/** What followVisibility uses of the window's timers. */
+export interface WakeTimers {
+  setTimeout(run: () => void, ms: number): unknown;
+  clearTimeout(timer: unknown): void;
+  setInterval(run: () => void, ms: number): unknown;
+  clearInterval(timer: unknown): void;
+}
+
+const windowTimers: WakeTimers = {
+  setTimeout: (run, ms) => globalThis.setTimeout(run, ms),
+  clearTimeout: (timer) => globalThis.clearTimeout(timer as number),
+  setInterval: (run, ms) => globalThis.setInterval(run, ms),
+  clearInterval: (timer) => globalThis.clearInterval(timer as number),
+};
+
+/**
  * Tells the monoserver whether the tab is shown, now and as it changes, so its folder syncs when
  * the tab is shown again and stops its periodic syncs while it's hidden. Returns the stop.
+ *
+ * `wake` renews the sign-ins whose renewal is due by the clock. A browser's timers don't count the
+ * time the computer sleeps, so after a sleep a renewal's timer fires late, while the token it renews
+ * has expired by the clock, and the monoserver's first sync would have the drive refuse it, and ask
+ * the user to sign in again. So a tab shown again renews them first, waiting WAKE_WAIT_MS at most
+ * where the network isn't back, and the window looks at the clock every WAKE_CHECK_MS too, for a
+ * computer that slept while the tab stayed shown.
  */
-export function followVisibility(gateway: Gateway, page: PageVisibility | null | undefined): () => void {
+export function followVisibility(
+  gateway: Gateway, page: PageVisibility | null | undefined, wake: () => Promise<unknown> = async () => {}, timers: WakeTimers = windowTimers,
+): () => void {
   if (!page) {
     return () => {};
   }
+  // The changes, told in turn, so that a hidden tab's word never overtakes a shown one's waiting for the renewals
+  let telling = Promise.resolve();
+  const renewed = () => {
+    let timer: unknown;
+    const waited = new Promise<void>((done) => {
+      timer = timers.setTimeout(done, WAKE_WAIT_MS);
+    });
+    return Promise.race([wake().catch(() => {}), waited]).finally(() => timers.clearTimeout(timer));
+  };
   const tell = () => {
-    gateway.call(STORAGE_VISIBLE, { shown: page.visibilityState === 'visible' } satisfies TabVisibility).catch(() => {});
+    const shown = page.visibilityState === 'visible';
+    telling = telling.then(async () => {
+      if (shown) {
+        await renewed();
+      }
+      gateway.call(STORAGE_VISIBLE, { shown } satisfies TabVisibility).catch(() => {});
+    });
   };
   tell();
   page.addEventListener('visibilitychange', tell);
-  return () => page.removeEventListener('visibilitychange', tell);
+  const check = timers.setInterval(() => void wake().catch(() => {}), WAKE_CHECK_MS);
+  return () => {
+    page.removeEventListener('visibilitychange', tell);
+    timers.clearInterval(check);
+  };
 }

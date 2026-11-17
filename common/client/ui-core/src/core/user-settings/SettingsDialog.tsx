@@ -9,8 +9,11 @@
 // earlier section's id opens the section it moved to (openSettings.ts), and an id that an edition's
 // section names among its parts opens that section at the part, which the section gets as its `part`
 // and the dialog scrolls to. The open section's title and the close button stay above its scrolling
-// content, so the button stays in view.
-import { useEffect, useMemo, useState } from 'react';
+// content, so the button stays in view. On a phone, the button pressed goes with the list or the
+// section it was in, so the focus moves to the section's title as it opens, and back to the
+// section's line in the list on Back.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   ActionIcon,
   Box,
@@ -27,6 +30,7 @@ import { t } from '@microquant/model/core/i18n/locale';
 import CustomIconWrapper from '@microquant/ui-kit/core/custom/CustomIcon.tsx';
 import { useLocaleChoice } from '@microquant/ui-kit/core/i18n/useT.ts';
 
+import { useEscapeUnlessCovered } from '../hooks/useDialogAbove.ts';
 import useOverlayStore from '../hooks/useOverlayStore.ts';
 import {
   useShellSlots,
@@ -47,8 +51,16 @@ const NO_SECTIONS: SettingsSection[] = [];
 const useNoStatus = () => undefined;
 
 // One height for every section: 640 px, or the window's less the dialog's margins. A style, since
-// Mantine's h would scale each length in it
+// Mantine's h would scale each length in it. It's the dialog's own, its border included, which the
+// panes fill: the theme's border round every dialog then takes nothing from it, and a dialog as tall
+// as the window allows doesn't scroll by the border's width
 const HEIGHT = 'min(40rem, calc(100dvh - var(--modal-y-offset, 5dvh) * 2))';
+
+// The dialog's height, and its body's, which the panes fill, on a screen wider than a phone's
+const SIZED = { content: { height: HEIGHT }, body: { height: '100%' } };
+
+// Over the page's dialogs. Its confirmations, such as Privacy's, open over it
+const Z_INDEX = 202;
 
 export default function SettingsDialog() {
   // ** global state ** //
@@ -71,16 +83,21 @@ export default function SettingsDialog() {
   );
   const opened = mounted && activeOverlay?.type === 'settings';
   const asked = opened ? activeOverlay.section : undefined;
+  const close = () => opened && leaveSettings(() => setActiveOverlay(null));
+  // Escape is for a confirmation open over it, which closes alone
+  useEscapeUnlessCovered(Z_INDEX, opened, close);
 
   return (
     <Modal
       opened={opened}
-      onClose={() => opened && leaveSettings(() => setActiveOverlay(null))}
+      onClose={close}
       withCloseButton={false}
       padding={0}
       size={880}
       fullScreen={narrow}
-      zIndex={202}
+      styles={narrow ? undefined : SIZED}
+      zIndex={Z_INDEX}
+      closeOnEscape={false}
     >
       <SettingsPanes sections={sections} asked={asked} narrow={narrow} />
     </Modal>
@@ -103,6 +120,8 @@ function SettingsPanes({ sections, asked, narrow }: SettingsPanesProps) {
   const [chosen, setChosen] = useState(
     asked === undefined ? undefined : settingsSection(asked)
   );
+
+  const listRef = useRef<HTMLDivElement>(null);
 
   // ** local vars ** //
   // The section asked for or chosen, by its id or one of its parts', else the first, but the list
@@ -130,8 +149,27 @@ function SettingsPanes({ sections, asked, narrow }: SettingsPanesProps) {
     });
   }, [part, open?.id]);
 
+  // On a phone, shows the section, or the list on undefined, in place of the other, and focuses
+  // its title, or the line of the section it leaves
+  const show = (id: string | undefined) => {
+    if (!narrow) {
+      setChosen(id);
+      return;
+    }
+    const left = open?.id;
+    flushSync(() => setChosen(id));
+    const to =
+      id === undefined
+        ? listRef.current?.querySelector<HTMLElement>(
+            `[data-section="${left}"]`
+          )
+        : document.getElementById(`settings-${id}`);
+    to?.focus({ preventScroll: true });
+  };
+
   const list = (
     <Stack
+      ref={listRef}
       component="nav"
       aria-label={t('Settings sections')}
       gap={2}
@@ -144,7 +182,7 @@ function SettingsPanes({ sections, asked, narrow }: SettingsPanesProps) {
           section={section}
           active={!narrow && section === open}
           narrow={narrow}
-          onClick={() => leaveSettings(() => setChosen(section.id))}
+          onClick={() => leaveSettings(() => show(section.id))}
         />
       ))}
     </Stack>
@@ -163,12 +201,19 @@ function SettingsPanes({ sections, asked, narrow }: SettingsPanesProps) {
         <ActionIcon
           variant="subtle"
           aria-label={t('Back')}
-          onClick={() => leaveSettings(() => setChosen(undefined))}
+          onClick={() => leaveSettings(() => show(undefined))}
         >
           <CustomIconWrapper icon="tabler:chevron-left" />
         </ActionIcon>
       )}
-      <Title order={4} id={`settings-${open.id}`} fz="lg" fw={650}>
+      <Title
+        order={4}
+        id={`settings-${open.id}`}
+        fz="lg"
+        fw={650}
+        // Focused as the section opens on a phone
+        tabIndex={narrow ? -1 : undefined}
+      >
         {open.label}
       </Title>
       {!narrow && close}
@@ -207,7 +252,7 @@ function SettingsPanes({ sections, asked, narrow }: SettingsPanesProps) {
 
   // Elsewhere, the section's heading stays above its content, which scrolls
   return (
-    <Group align="stretch" wrap="nowrap" gap={0} style={{ height: HEIGHT }}>
+    <Group align="stretch" wrap="nowrap" gap={0} h="100%">
       <ScrollArea
         type="auto"
         className={classes.list}

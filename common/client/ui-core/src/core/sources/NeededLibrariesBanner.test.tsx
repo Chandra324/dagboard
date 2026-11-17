@@ -83,6 +83,8 @@ describe('NeededLibrariesBanner', () => {
       )
     );
   const byTestId = (testId: string) => [...document.querySelectorAll<HTMLElement>(`[data-testid="${testId}"]`)];
+  // The confirmation's error, not the banner, which is an alert too
+  const trustError = () => document.querySelector('[role="dialog"] [role="alert"]')?.textContent;
 
   it('names each library, and says the dagboard opens read-only until the user trusts them', () => {
     render([RATES, MODELS]);
@@ -110,13 +112,62 @@ describe('NeededLibrariesBanner', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['function'] });
   });
 
+  it('keeps the confirmation open until the trust ends, which Cancel, the close button and Escape wait for', async () => {
+    let finish = () => {};
+    trustGitVersion.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+    render([RATES]);
+    act(() => byTestId('trust-library')[0]!.click());
+    await act(async () => byTestId('trust-library-confirm')[0]!.click());
+
+    const dialog = document.querySelector<HTMLElement>('.mantine-Modal-content')!;
+    const cancel = [...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Cancel')!;
+    const close = dialog.querySelector<HTMLButtonElement>('.mantine-Modal-close')!;
+    expect(cancel.disabled).toBe(true);
+    expect(close.disabled).toBe(true);
+    act(() => cancel.click());
+    act(() => close.click());
+    await act(async () => dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(byTestId('trust-library-confirm')).toHaveLength(1);
+
+    await act(async () => finish());
+    expect(byTestId('trust-library-confirm')).toHaveLength(0);
+  });
+
   it('says why a trust failed, and keeps the confirmation open', async () => {
     trustGitVersion.mockRejectedValueOnce(new Error('The workspace is full'));
     render([RATES]);
     act(() => byTestId('trust-library')[0]!.click());
     expect(document.body.textContent).toContain('The app reads its files from github.com first.');
     await act(async () => byTestId('trust-library-confirm')[0]!.click());
-    expect(document.querySelector('[role="alert"]')?.textContent).toContain('The workspace is full');
+    expect(trustError()).toContain('The workspace is full');
     expect(byTestId('trust-library-confirm')).toHaveLength(1);
+  });
+  it('gives Trust and run back the focus that the browser took from it, where the trust fails', async () => {
+    let fail = () => {};
+    trustGitVersion.mockImplementationOnce(
+      () =>
+        new Promise<never>((_resolve, reject) => {
+          fail = () => reject(new Error('The workspace is full'));
+        })
+    );
+    render([RATES]);
+    act(() => byTestId('trust-library')[0]!.click());
+    // The modal moves the focus into itself on a timer: let it, before the user focuses Trust and run
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    const confirm = byTestId('trust-library-confirm')[0] as HTMLButtonElement;
+    confirm.focus();
+    await act(async () => confirm.click());
+    expect(confirm.disabled).toBe(true);
+    // As Chrome does to a focused button that turns disabled, which jsdom doesn't
+    act(() => {
+      const away = document.body.appendChild(document.createElement('button'));
+      away.focus();
+      away.remove();
+    });
+    expect(document.activeElement).toBe(document.body);
+
+    await act(async () => fail());
+    expect(trustError()).toContain('The workspace is full');
+    expect(document.activeElement).toBe(confirm);
   });
 });

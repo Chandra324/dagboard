@@ -8,8 +8,14 @@ import { canonical } from '../compare.ts';
 import type { Checker, Direction } from './checker.ts';
 import { canonicalDataType } from './protojson.ts';
 
+/**
+ * checker.R, then its parts, in the order it lists them. A brick's code is one text, so the parts
+ * can't source() each other: the prelude joins them, with a blank line between.
+ */
+const R_CHECKER_FILES = ['checker.R', 'checker/describe.R', 'checker/describe-containers.R', 'checker/json.R', 'checker/build.R'];
+
 /** describe() and build(), which both R checker bricks start with. */
-export const R_CHECKER_PRELUDE = readFileSync(new URL('./checker.R', import.meta.url), 'utf8');
+export const R_CHECKER_PRELUDE = R_CHECKER_FILES.map((file) => readFileSync(new URL(`./${file}`, import.meta.url), 'utf8')).join('\n');
 
 // The R bridge's names for the scalar types (common/workers/r/R/types.R)
 const SCALARS: Record<string, string> = {
@@ -37,7 +43,7 @@ const scalars = (list: string[]): string => (list.length === 1 ? scalar(list[0])
 const container = (name: string, args: string[]): string => (args.length === 0 ? name : `${name}(${args.join(', ')})`);
 
 /** What a declared type is in R, and its tag's type. */
-export interface RType {
+interface RType {
   /** The tag's type, such as `vector(numeric)`. */
   tag: string;
   /** The kind of value it gives, which checker.R's describe() takes. */

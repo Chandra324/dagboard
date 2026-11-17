@@ -37,10 +37,10 @@
 // with a package off either allow-list or a release newer than the app's, is added only once the
 // user accepts that.
 //
-// The app's own libraries are built-in sources, listed by name and version, which the
-// user can't change or remove. Where the app pins the releases of its default sources instead,
-// they're listed after the sources the user added, read from their archives (default.ts):
-// read-only, trusted, never removed, and in every workspace, with the sample dagboards they hold. Removing a source the user added keeps the commits of it that the
+// The app's libraries are its default sources: a new workspace starts with them, as git sources at
+// the release tags the app names (default.ts): listed after the
+// sources the user added, read-only and trusted, with the sample dagboards they hold, and the
+// user's to remove, add back, or move to a newer release. Removing a source the user added keeps the commits of it that the
 // workspace's dagboards pin, so they keep working, unless the user removes those too, which leaves
 // their bricks missing; usage() names those dagboards first.
 //
@@ -49,211 +49,38 @@
 // it's kept, in the browser or in a folder too, is its status.
 
 import type { JsonObject, JsonValue } from '@bufbuild/protobuf';
-import { ROOT_ORG } from '@microquant/contracts/names';
 import type { ShareCheck } from '@microquant/contracts/storage';
 import type {
-  AddSourceRequest, ApplyUpdateRequest, BuiltInSource, CommitGitBrickRequest, CommitGitBrickResponse, CopyDagboardRequest, CopyDagboardResponse,
+  CommitGitBrickRequest, CommitGitBrickResponse, CopyDagboardRequest, CopyDagboardResponse,
   GitVersionReview, GitVersions, LibraryNote, LibraryNoteRequest, NeededLibraries, PinnedCommit, PinnedCommitRequest, PublishGitBranchRequest,
-  PublishGitBranchResponse, ReviewGitVersionRequest, Source, SourcePreview, SourceUpdateReview, SourceUsage, TrustGitVersionRequest, UpdateSourceRequest,
+  PublishGitBranchResponse, ReviewGitVersionRequest, TrustGitVersionRequest,
 } from '@microquant/contracts/sources';
 import type { BrickImports } from '../registry/imports.ts';
-import type { AddedKind } from './driver.ts';
-import { AddedSources } from './sources/added.ts';
-import { SourcesContext, type OpenSource, type SourcesChange, type SourcesOptions } from './sources/context.ts';
-import { SourceDagboards } from './sources/dagboards.ts';
-import { SourceEnvironments } from './sources/environments.ts';
+import type { OpenSource, SourcesOptions } from './sources/context.ts';
+import { SourceDagboards, type AlignCopy } from './sources/dagboards.ts';
 import { GitCommits } from './sources/git-commits.ts';
 import { SourceLibraries } from './sources/libraries.ts';
-import { SourcePins } from './sources/pins.ts';
+import { SourceSet } from './sources/source-set.ts';
 
 export { BROWSER_TITLE, type OpenSource, type SourcesChange, type SourcesOptions } from './sources/context.ts';
 
 /**
  * The sources of bricks and dagboards. Each public method delegates to the part of its area, in
  * sources/, over one SourcesContext, which holds the options, the records of the sources the user
- * added and their connections.
+ * added and their connections. It extends SourceSet (sources/source-set.ts), the sources
+ * themselves, with what they hold: their dagboards, the pinned commits, a git library's versions
+ * and commits, and the libraries.
  */
-export class Sources {
-  /** The browser workspace. */
-  readonly browser: OpenSource;
-  private readonly ctx: SourcesContext;
-  private readonly added: AddedSources;
-  private readonly environments: SourceEnvironments;
+export class Sources extends SourceSet {
   private readonly dagboards: SourceDagboards;
-  private readonly pins: SourcePins;
   private readonly commits: GitCommits;
   private readonly libraries: SourceLibraries;
 
   constructor(options: SourcesOptions) {
-    this.ctx = new SourcesContext(options);
-    this.browser = this.ctx.browser;
-    this.pins = new SourcePins(this.ctx);
-    this.added = new AddedSources(this.ctx, this.pins);
-    this.environments = new SourceEnvironments(this.ctx, this.added);
+    super(options);
     this.dagboards = new SourceDagboards(this.ctx, this.pins);
     this.commits = new GitCommits(this.ctx);
     this.libraries = new SourceLibraries(this.ctx, this.pins);
-  }
-
-  // What every part looks up (sources/context.ts)
-  /**
-   * Calls `listener` with each change made to the sources elsewhere: another tab's change of the
-   * sources, and the changes of each source open here that its store hears, as another tab's saves
-   * there, but never this tab's own. Returns the unsubscribe.
-   */
-  onChange(listener: (change: SourcesChange) => void): () => void {
-    return this.ctx.onChange(listener);
-  }
-
-  /** The namespaces of the sources the user added. */
-  namespaces(): Promise<string[]> {
-    return this.ctx.namespaces();
-  }
-
-  /**
-   * The source a namespace names, open: the browser workspace for `workspace`. Throws NOT_FOUND
-   * for one no source has, and UNAVAILABLE for one the app can't read now.
-   */
-  open(namespace: string): Promise<OpenSource> {
-    return this.ctx.open(namespace);
-  }
-
-  /**
-   * The source an object store request's bucket names: the browser workspace for `workspace` and
-   * its own buckets, which start with `_`, such as `_private` and `_OrgSettings`, as no source's
-   * name can, and a source the user added by its namespace. Any other bucket of the app's org,
-   * `_root`, or of none, such as a removed source's, throws NOT_FOUND with UNKNOWN_SOURCE, so that
-   * it never reaches the workspace's same-named objects. Another org's, such as the
-   * multi-user edition's that mq-init's fixtures name, is the workspace's, as the edition has one.
-   */
-  ofBucket(bucket: string, org = ROOT_ORG): Promise<OpenSource> {
-    return this.ctx.ofBucket(bucket, org);
-  }
-
-  /**
-   * The source of a brick's id in the app, and the brick's name there: the browser workspace for
-   * `_private/<name>` and `workspace/<name>`, a source the user added for
-   * `<namespace>/<module.path>`, and the git library's commit the workspace keeps for
-   * `<repo>@<commit>/<module.path>`. Undefined for any other id, such as a library's, or a commit the
-   * workspace doesn't keep. Throws FAILED_PRECONDITION, with UNTRUSTED_SOURCE, for a commit whose
-   * code the user hasn't trusted, and UNAVAILABLE for one the app can't open.
-   */
-  ofBrick(functionId: string): Promise<{ source: OpenSource; name: string } | undefined> {
-    return this.ctx.ofBrick(functionId);
-  }
-
-  /** The sources the user added that the app can read now, by namespace. */
-  readable(): Promise<OpenSource[]> {
-    return this.ctx.readable();
-  }
-
-  /** A source's brick's id in the app: `_private/<name>` in the browser workspace, `<namespace>/<name>` in another. */
-  brickId(source: OpenSource, name: string): string {
-    return this.ctx.brickId(source, name);
-  }
-
-  /** A source's title, by namespace. */
-  title(namespace: string): Promise<string> {
-    return this.ctx.title(namespace);
-  }
-
-  /** Stops hearing other tabs' changes, and lets go of the sources the user added. */
-  close(): void {
-    this.ctx.close();
-  }
-
-  // Adding and removing sources (sources/added.ts)
-  /** The sources: the browser workspace first, then those the user added, in the order they were added. */
-  list(): Promise<Source[]> {
-    return this.added.list();
-  }
-
-  /** The kinds the user may add, those the drivers are of, in SOURCE_KINDS' order. */
-  kinds(): AddedKind[] {
-    return this.added.kinds();
-  }
-
-  /**
-   * Adds a source, through its kind's driver, and answers with it. A local source gets the name
-   * the request asks for, or one from its library's name. Throws UNIMPLEMENTED for a kind the app
-   * can't add, INVALID_ARGUMENT for a name a source can't have, ALREADY_EXISTS for a published
-   * source added already, FAILED_PRECONDITION, with NOT_A_WORKSPACE, for a place that isn't a
-   * dagboard workspace, and FAILED_PRECONDITION, with READ_ONLY_SOURCE, for read-write where the
-   * app may not write, as well as the driver's refusals. Unless the request accepts the differences
-   * its preview showed, it throws INVALID_ARGUMENT for a library that declares a package off the
-   * managed Python environment's allow-list, or an R library that declares one off the managed R
-   * environment's base and allow-list, naming it, and FAILED_PRECONDITION for one that
-   * requires a newer release of the environment than the app's. A library that requires a newer
-   * release than the workspace's leads to the update, which requiringLibraries() names it in.
-   */
-  add(request: AddSourceRequest): Promise<Source> {
-    return this.added.add(request);
-  }
-
-  /**
-   * Changes a source the user added: its local name, title or access. Throws NOT_FOUND for a
-   * namespace no source has, FAILED_PRECONDITION for the browser workspace, which doesn't change,
-   * and as add() does.
-   */
-  update(request: UpdateSourceRequest): Promise<Source> {
-    return this.added.update(request);
-  }
-
-  /**
-   * Forgets a source the user added, with what this browser keeps of it outside the workspace,
-   * such as its folder's working copy, and leaves its files as they are. The workspace keeps the
-   * commits of it that dagboards pin, unless `removePinned`, which drops them, but for the user's
-   * own, so those dagboards' bricks are missing. NOT_FOUND for none, and FAILED_PRECONDITION
-   * for the browser workspace and, with BUILT_IN_SOURCE, a built-in one.
-   */
-  remove(namespace: string, options: { removePinned?: boolean } = {}): Promise<void> {
-    return this.added.remove(namespace, options);
-  }
-
-  /**
-   * What removing a source the user added takes with it: the dagboards of the browser
-   * workspace and the other sources it can read now that use its bricks, by a commit of it they pin
-   * that isn't the user's own, or by its namespace, and its own dagboards, which leave with it.
-   * Throws as remove() does.
-   */
-  usage(namespace: string): Promise<SourceUsage> {
-    return this.added.usage(namespace);
-  }
-
-  /**
-   * What a source has now beside what the app reads of it, file by file, for the user to review
-   * before applyUpdate(): a git source's ref's newest commit, and the commits since the
-   * one it's pinned at. Throws NOT_FOUND as open() does, FAILED_PRECONDITION for a source whose
-   * kind has no versions, UNAVAILABLE for one the app can't read now, and as reading it does.
-   */
-  reviewUpdate(namespace: string): Promise<SourceUpdateReview> {
-    return this.added.reviewUpdate(namespace);
-  }
-
-  /**
-   * Reads a source at `version`, which its review answered, from then on: its record pins it, so
-   * the app's next start and its other tabs read it too. Throws as reviewUpdate() does,
-   * INVALID_ARGUMENT for a version that can't be the source's, and UNAVAILABLE when the app can't
-   * read the source at it, which leaves it at the version it was.
-   */
-  applyUpdate(request: ApplyUpdateRequest): Promise<Source> {
-    return this.added.applyUpdate(request);
-  }
-
-  // Environments (sources/environments.ts)
-  /**
-   * The source a request to add one names, as add() would add it, with where the environment it
-   * was made in differs from the workspace's, and the update the app proposes, adding nothing and
-   * keeping nothing that only the source would need. Throws as add() does, but for the
-   * differences, which the preview lists instead.
-   */
-  preview(request: AddSourceRequest): Promise<SourcePreview> {
-    return this.environments.preview(request);
-  }
-
-  /** The libraries of the sources the user added that require a release of the managed Python environment, each with it. */
-  requiringLibraries(): Promise<{ name: string; source: string; release: string }[]> {
-    return this.environments.requiringLibraries();
   }
 
   // Dagboards (sources/dagboards.ts)
@@ -264,7 +91,9 @@ export class Sources {
 
   /**
    * A dagboard of a source, stored, as the app sees it: its own bricks, `_private/<name>` in the
-   * store, are `<namespace>/<name>`. The browser workspace's are as they are.
+   * store, are `<namespace>/<name>`, and the browser workspace's are as they are. The bricks of the
+   * libraries the app names short (SourcesOptions.shortLibraries) are `<library>/<module.path>`,
+   * in every source's dagboards.
    */
   appDagboard(source: OpenSource, object: JsonObject | null): JsonObject | null {
     return this.dagboards.appDagboard(source, object);
@@ -272,9 +101,11 @@ export class Sources {
 
   /**
    * A dagboard the app saves into a source, as the source stores it: its own bricks as
-   * `_private/<name>`, and a git source's pinned to the commit the source is at,
-   * `<repo>@<commit>/<module.path>`, whose files the workspace keeps from then on, with the
-   * source's version tag, if it was added at one. Throws FAILED_PRECONDITION, with CROSS_SOURCE,
+   * `_private/<name>`, the app's libraries' by their stored ids, `_root.lib/<library>/<module.path>`,
+   * in whichever form it names them, and a git source's pinned, `<repo>@<commit>/<module.path>`,
+   * to the commit of its library that the workspace runs (SourcePins.workspaceCommit) where that
+   * commit has the brick, and otherwise to the commit the source is at, whose files the workspace
+   * keeps from then on, with the source's version tag, if it was added at one. Throws FAILED_PRECONDITION, with CROSS_SOURCE,
    * when it uses another plain-file source's bricks: a dagboard uses its own source's, the app's
    * libraries' and git libraries', of one commit or several of each. Throws
    * UNAVAILABLE when the app can't read a git source it pins now. An id that's no source's, such
@@ -293,10 +124,12 @@ export class Sources {
    * naming them, since a copy of a brick can't carry what it imports. Throws INVALID_ARGUMENT for
    * the same source, NOT_FOUND for a dagboard that isn't there, ALREADY_EXISTS for one the other
    * source has, or a data file it has with other bytes, and as checkWritable() does. A copy out of
-   * an untrusted source records where it came from, its origin, which the user trusted.
+   * an untrusted source records where it came from, its origin, which the user trusted. With
+   * `align`, `aligned` aligns a copy into the workspace on its versions of the git libraries, and
+   * where it names choices, nothing is copied.
    */
-  copyDagboard(request: CopyDagboardRequest): Promise<CopyDagboardResponse> {
-    return this.dagboards.copyDagboard(request);
+  copyDagboard(request: CopyDagboardRequest, aligned?: AlignCopy): Promise<CopyDagboardResponse> {
+    return this.dagboards.copyDagboard(request, aligned);
   }
 
   /**
@@ -397,10 +230,6 @@ export class Sources {
   }
 
   // Libraries (sources/libraries.ts)
-  /** The built-in sources, the app's own libraries but for those its default sources hold, by name, each at its version and the tag of its release. */
-  builtIn(): BuiltInSource[] {
-    return this.libraries.builtIn();
-  }
 
   /**
    * What a git library's bricks may import: their own library, and no other brick

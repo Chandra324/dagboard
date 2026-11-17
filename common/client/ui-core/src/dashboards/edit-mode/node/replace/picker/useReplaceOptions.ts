@@ -1,16 +1,16 @@
 import { useMemo } from 'react';
 import type { FunctionNode } from '@microquant/model/dashboards/types/DashboardWrapper';
-import { useQuery } from '@tanstack/react-query';
 
 import { useBackend } from '../../../../../core/backend/BackendProvider.tsx';
 import { useScope } from '../../../../../core/tenant/TenantProvider.tsx';
 import useAllFunctions from '../../../../hooks/useAllFunctions.ts';
+import useRunOnlyBricks from '../../../../hooks/useRunOnlyBricks.ts';
 import { bricksFor } from '../../function/Selection.tsx';
 import { replaceOptions, type ReplaceOptions } from '../replace-options.ts';
 
 /**
  * The bricks the picker offers in `node`'s place, from the dagboard's bucket `bucket`: undefined
- * until the bricks are read, and the bricks other orgs share, where the backend has them.
+ * until the bricks are read, and the run-only bricks, where the edition has them.
  */
 export function useReplaceOptions(
   node: FunctionNode,
@@ -22,18 +22,14 @@ export function useReplaceOptions(
   sideBySide: boolean;
 } {
   const scope = useScope();
-  const { workspaceSources, sharedBricks } = useBackend();
+  const { workspaceSources } = useBackend();
   const { data: everyFunction, isLoading } = useAllFunctions();
-  // The bricks other orgs share with the user, where the backend has them: none if they can't be read
-  const shared = useQuery({
-    queryKey: ['shared-bricks'],
-    queryFn: () => sharedBricks!.list(),
-    enabled: sharedBricks !== undefined,
-  });
+  // The run-only bricks, where the edition has them: none if they can't be read
+  const runOnly = useRunOnlyBricks();
   const options = useMemo(
     () =>
       everyFunction &&
-      (sharedBricks === undefined || !shared.isPending) &&
+      !runOnly.isPending &&
       replaceOptions(
         node,
         bricksFor(
@@ -42,13 +38,15 @@ export function useReplaceOptions(
           workspaceSources === undefined ? undefined : bucket
         ),
         scope,
-        sharedBricks === undefined ? undefined : (shared.data?.items ?? {})
+        runOnly.slot === undefined
+          ? undefined
+          : { slot: runOnly.slot, items: runOnly.items ?? {} }
       ),
     [
       everyFunction,
-      sharedBricks,
-      shared.isPending,
-      shared.data,
+      runOnly.slot,
+      runOnly.isPending,
+      runOnly.items,
       node,
       scope,
       workspaceSources,

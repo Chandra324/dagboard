@@ -3,14 +3,10 @@
 // FunctionService/GetFunction gives for its brick. Nodes whose brick the target doesn't have
 // are skipped.
 
+import { errorMessage, isObject } from './guards.ts';
 import type { Target, User } from './target.ts';
 
 export const PUT_OBJECT = 'mq.object_store.SimpleObjectStore/PutObject';
-
-const isObject = (x: unknown): x is Record<string, unknown> =>
-  x !== null && typeof x === 'object' && !Array.isArray(x);
-
-const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
 // jq's [.list[]?.name]: the names of a list's (or an object's) entries, null where one has none
 const names = (list: unknown): unknown[] =>
@@ -21,7 +17,7 @@ const names = (list: unknown): unknown[] =>
 const has = (list: unknown[], name: unknown): boolean =>
   list.some((x) => JSON.stringify(x) === JSON.stringify(name));
 
-export interface FunctionNode {
+interface FunctionNode {
   id: string;
   /** The brick's functionId, null if the node has none. */
   fid: unknown;
@@ -75,48 +71,69 @@ export async function checkDagboard(target: Target, request: unknown, user: User
     return undefined;
   }
   const dag = object.dag ?? null;
-  let invalid: string | undefined;
-  try {
-    const reply = await target.call('mq.dag.DagService/Validate', dag, user);
-    // jq's `.items // {}` must print {}: no node errors
-    const response = reply.ok ? reply.response : undefined;
-    const items = response === null ? false : isObject(response) ? response.items ?? false : undefined;
-    if (!reply.ok) {
-      invalid = JSON.stringify(reply.error);
-    } else if (!(items === false || (isObject(items) && Object.keys(items).length === 0))) {
-      invalid = JSON.stringify(reply.response);
-    }
-  } catch (err) {
-    invalid = message(err);
-  }
+  const invalid = await whyInvalid(target, dag, user);
   if (invalid !== undefined) {
     return `Invalid DAG\n\n${invalid}`;
   }
   log('Ok (valid DAG)');
-
-  const stale: string[] = [];
-  for (const node of functionNodes(dag)) {
-    const label = `${node.id} (${node.fid ?? ''})`;
-    let metadata: unknown;
-    try {
-      const reply = await target.call('mq.faasd.FunctionService/GetFunction', { functionId: node.fid }, user);
-      if (!reply.ok) {
-        log(`Skipped node ${label}: no such brick`);
-        continue;
-      }
-      metadata = isObject(reply.response) ? reply.response.metadata : undefined;
-    } catch {
-      log(`Skipped node ${label}: no such brick`);
-      continue;
-    }
-    const differences = staleness(node, metadata);
-    if (differences.length > 0) {
-      stale.push(`Stale node ${label}: ${differences.join('; ')}`);
-    }
-  }
+  const stale = await staleNodes(target, dag, user, log);
   if (stale.length > 0) {
     return stale.join('\n');
   }
   log('Ok (function nodes match their bricks)');
   return undefined;
+}
+
+/**
+ * Why DagService/Validate finds the DAG invalid, as test.sh checks it: its error, its answer where
+ * it has node errors, or why the call failed. Undefined for a valid DAG.
+ */
+async function whyInvalid(target: Target, dag: unknown, user: User): Promise<string | undefined> {
+  try {
+    const reply = await target.call('mq.dag.DagService/Validate', dag, user);
+    if (!reply.ok) {
+      return JSON.stringify(reply.error);
+    }
+    // jq's `.items // {}` must print {}: no node errors
+    const response = reply.response;
+    const items = response === null ? false : isObject(response) ? response.items ?? false : undefined;
+    return items === false || (isObject(items) && Object.keys(items).length === 0) ? undefined : JSON.stringify(reply.response);
+  } catch (err) {
+    return errorMessage(err);
+  }
+}
+
+/**
+ * A line for each function node that has fallen behind its brick. A node whose brick the target
+ * doesn't have is skipped, and the log says so.
+ */
+async function staleNodes(target: Target, dag: unknown, user: User, log: (line: string) => void): Promise<string[]> {
+  const stale: string[] = [];
+  for (const node of functionNodes(dag)) {
+    const label = `${node.id} (${node.fid ?? ''})`;
+    const brick = await brickOf(target, node, user);
+    if (brick === undefined) {
+      log(`Skipped node ${label}: no such brick`);
+      continue;
+    }
+    const differences = staleness(node, brick.metadata);
+    if (differences.length > 0) {
+      stale.push(`Stale node ${label}: ${differences.join('; ')}`);
+    }
+  }
+  return stale;
+}
+
+// The metadata FunctionService/GetFunction gives for the node's brick, or undefined where the
+// target doesn't have the brick, or the call fails
+async function brickOf(target: Target, node: FunctionNode, user: User): Promise<{ metadata: unknown } | undefined> {
+  try {
+    const reply = await target.call('mq.faasd.FunctionService/GetFunction', { functionId: node.fid }, user);
+    if (!reply.ok) {
+      return undefined;
+    }
+    return { metadata: isObject(reply.response) ? reply.response.metadata : undefined };
+  } catch {
+    return undefined;
+  }
 }

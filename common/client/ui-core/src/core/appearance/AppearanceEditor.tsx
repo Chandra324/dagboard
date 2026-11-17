@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Anchor, Box, Group, Text } from '@mantine/core';
 import { openContextModal } from '@mantine/modals';
 import type {
@@ -78,11 +78,14 @@ export function AppearanceEditor() {
         subtitle: t("This can't be undone"),
         confirmButtonText: t('Delete'),
         confirmInputText: 'DELETE',
-        // Closes at once, and says so where the reset fails, as a failed save does
+        // Closes at once, and says how the reset went, as a save does, so that a screen reader
+        // hears it worked: the form remounts to show the defaults, which says nothing itself
         onDelete: () => {
-          deleteAppearance().catch(() => {
-            notifyError(t("Couldn't reset the appearance"), t('Try again.'));
-          });
+          deleteAppearance()
+            .then(() => notifySuccess(t('Appearance reset to the defaults')))
+            .catch(() => {
+              notifyError(t("Couldn't reset the appearance"), t('Try again.'));
+            });
         },
       },
     });
@@ -124,14 +127,22 @@ export function AppearanceEditor() {
     return () => useSettingsLeaveStore.setState({ leave: undefined });
   }, [leave]);
 
-  // Closed with Settings, by any way, it keeps no changes, and Appearance opens at its own settings
-  useEffect(
-    () => () => {
+  // Closed with Settings, by any way, it keeps no changes, and Appearance opens at its own settings.
+  // In development, React's StrictMode runs this cleanup once right after the editor mounts, then
+  // mounts the same editor again, with its refs: that second mount puts back whether it was open,
+  // so the editor stays open. A real unmount never mounts the same editor again, so it closes.
+  const closedOpen = useRef<boolean | undefined>(undefined);
+  useEffect(() => {
+    if (closedOpen.current !== undefined) {
+      useAppearanceEditorStore.setState({ editing: closedOpen.current });
+      closedOpen.current = undefined;
+    }
+    return () => {
+      closedOpen.current = useAppearanceEditorStore.getState().editing;
       resetAppearance();
       useAppearanceEditorStore.setState({ editing: false });
-    },
-    [resetAppearance]
-  );
+    };
+  }, [resetAppearance]);
 
   return (
     <Box data-testid="appearance-editor">

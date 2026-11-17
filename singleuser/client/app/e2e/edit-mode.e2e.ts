@@ -8,12 +8,19 @@
 // that drag as they were picked up, scroll the dagboard near its edges, and into another panel or a new one, show they can move on hover, over a grid of dots, and
 // glide into their cells. The fixtures check that no request leaves the origin.
 import { SAMPLES } from '@microquant/samples';
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, openSample, sampleTest, test } from './fixtures.ts';
 import { PRICES, showView } from './helpers.ts';
 
 // The + menu's button, and its name
 const ADD = 'Add an Input, Logic, Link or Viz Brick';
+
+// Home from the dagboard's toolbar, with no unsaved changes, so leaving asks nothing
+async function goHome(page: Page): Promise<void> {
+  await page.locator('[data-tour="dagboard-toolbar-home"]').click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/');
+  await expect(page.getByRole('dialog', { name: 'Unsaved changes' })).toHaveCount(0);
+}
 
 test("DIY from scratch, on the first visit, opens an empty dagboard in edit mode, with one +, at the canvas's corner, whose callout its menu closes, and which adds an input, a library brick and a chart, which save as a dagboard", async ({ page }) => {
   await page.goto('/');
@@ -36,7 +43,7 @@ test("DIY from scratch, on the first visit, opens an empty dagboard in edit mode
   // The grid's empty state, which points at the page's one +, at the canvas's corner, with a callout
   // beside it that describes it, and no Logic Bricks' ƒx tab
   const empty = page.locator('[data-tour="dagboard-empty"]');
-  await expect(empty).toContainText('Start with the + at the bottom right, or ask the assistant');
+  await expect(empty).toContainText('Start with the + Add button at the bottom right, or ask the assistant');
   await expect(empty.getByRole('button', { name: 'Ask the assistant' })).toBeVisible();
   await expect(page.locator('[data-tour="dagboard-bricks-tab"]')).toHaveCount(0);
   const plus = page.locator('[data-tour="dagboard-add-floating"]');
@@ -164,55 +171,69 @@ test("DIY from scratch, on the first visit, opens an empty dagboard in edit mode
   await expect(page.locator('[data-tour="dagboard-empty"]')).toHaveCount(0);
 });
 
-sampleTest("on every sample, Edit on and off, in the dagboard, the graph and the split, with a widget dropped back where it was, leaves no unsaved changes, so leaving asks nothing, while a widget's changed label shows them, and leaving asks, until it's put back", { tag: '@daily' }, async ({ page }) => {
-  // A visit to each sample, which computes it: about a minute each in WebKit, and more than
-  // 2 minutes in all in Chromium, so the daily run alone has it
-  test.setTimeout(SAMPLES.length * 90_000);
+// Edit on and off on every sample, in six groups of samples, each a test of its own, which the
+// shards deal out as they do any other: a visit to each sample computes it, about 25 s each in
+// WebKit and 13 s in Chromium, so all of them take 14 minutes in WebKit, more than one shard can
+// hold beside its other tests. The daily run alone has them
+const SAMPLE_GROUPS = 6;
+const GROUP_SIZE = Math.ceil(SAMPLES.length / SAMPLE_GROUPS);
+
+for (let start = 0; start < SAMPLES.length; start += GROUP_SIZE) {
+  const group = SAMPLES.slice(start, start + GROUP_SIZE);
+  sampleTest(`on the samples from ${group[0]!.id} to ${group.at(-1)!.id}, Edit on and off, in the dagboard, the graph and the split, with a widget dropped back where it was, leaves no unsaved changes, so leaving asks nothing`, { tag: '@daily' }, async ({ page }) => {
+    test.setTimeout(group.length * 90_000);
+    const edit = page.locator('[data-tour="dagboard-toolbar-edit"]');
+    const graph = page.locator('[data-tour="dagboard-toolbar-graph"]');
+    const unsaved = page.getByRole('group', { name: 'Unsaved changes' });
+    const chart = page.locator('[data-tour^="viz-widget-"]').first();
+
+    for (const [i, sample] of group.entries()) {
+      await openSample(page, sample.file);
+      if (i === 0) {
+        await page.locator('[data-tip-set="dagboard-view"]').getByRole('button', { name: "Don't show tips" }).click();
+      }
+      await edit.click();
+      await expect(edit).toHaveAttribute('aria-pressed', 'true');
+      // Dropped where it was, the grid writes every widget's place back. In the middle of the page
+      // first: below a tall widget, as Personal health's Form, the chart's top is at the page's bottom
+      // edge, where the grid scrolls the page as it drags and drops the chart lower down. Its box
+      // comes from the same call that scrolls it into view: Edit mounts the dagboard's tab again,
+      // under the tab list it shows, and WebKit's boundingBox() can find no box for the chart just
+      // after that, though it's in view
+      const box = await chart.evaluate((element) => {
+        element.scrollIntoView({ block: 'center' });
+        const { x, y, width } = element.getBoundingClientRect();
+        return { x, y, width };
+      });
+      const [x, y] = [box.x + box.width / 2, box.y + 40];
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 12, y + 6, { steps: 4 });
+      await page.mouse.move(x, y, { steps: 4 });
+      await page.mouse.up();
+      await showView(page, 'Graph');
+      await expect(page.locator('[data-tour="dagboard-graph"]')).toBeVisible();
+      await showView(page, 'Split');
+      await showView(page, 'Dagboard');
+      await edit.click();
+      await expect(edit).toHaveAttribute('aria-pressed', 'false');
+      // From the split, Edit opens the graph's editor
+      await showView(page, 'Split');
+      await edit.click();
+      await expect(graph).toHaveAttribute('aria-pressed', 'true');
+      await edit.click();
+      await showView(page, 'Dagboard');
+      await expect(unsaved, sample.file).toHaveCount(0);
+      await goHome(page);
+    }
+  });
+}
+
+sampleTest("in edit mode, a widget's changed label shows unsaved changes, and leaving asks, until it's put back", { tag: '@daily' }, async ({ page }) => {
   const edit = page.locator('[data-tour="dagboard-toolbar-edit"]');
-  const graph = page.locator('[data-tour="dagboard-toolbar-graph"]');
   const unsaved = page.getByRole('group', { name: 'Unsaved changes' });
   const leaving = page.getByRole('dialog', { name: 'Unsaved changes' });
   const chart = page.locator('[data-tour^="viz-widget-"]').first();
-  const goHome = async () => {
-    await page.locator('[data-tour="dagboard-toolbar-home"]').click();
-    await expect.poll(() => new URL(page.url()).pathname).toBe('/');
-    await expect(leaving).toHaveCount(0);
-  };
-
-  for (const [i, sample] of SAMPLES.entries()) {
-    await openSample(page, sample.file);
-    if (i === 0) {
-      await page.locator('[data-tip-set="dagboard-view"]').getByRole('button', { name: "Don't show tips" }).click();
-    }
-    await edit.click();
-    await expect(edit).toHaveAttribute('aria-pressed', 'true');
-    // Dropped where it was, the grid writes every widget's place back. In the middle of the page
-    // first: below a tall widget, as Personal health's Form, the chart's top is at the page's bottom
-    // edge, where the grid scrolls the page as it drags and drops the chart lower down
-    await chart.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-    const box = (await chart.boundingBox())!;
-    const [x, y] = [box.x + box.width / 2, box.y + 40];
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x + 12, y + 6, { steps: 4 });
-    await page.mouse.move(x, y, { steps: 4 });
-    await page.mouse.up();
-    await showView(page, 'Graph');
-    await expect(page.locator('[data-tour="dagboard-graph"]')).toBeVisible();
-    await showView(page, 'Split');
-    await showView(page, 'Dagboard');
-    await edit.click();
-    await expect(edit).toHaveAttribute('aria-pressed', 'false');
-    // From the split, Edit opens the graph's editor
-    await showView(page, 'Split');
-    await edit.click();
-    await expect(graph).toHaveAttribute('aria-pressed', 'true');
-    await edit.click();
-    await showView(page, 'Dagboard');
-    await expect(unsaved, sample.file).toHaveCount(0);
-    await goHome();
-  }
-
   // A real change shows them, and leaving asks. Edit stays on, since leaving it with a change
   // would compute the dagboard
   const editor = page.getByRole('dialog').filter({ has: page.locator('[data-tour="node-editor-save-button"]') });
@@ -227,6 +248,7 @@ sampleTest("on every sample, Edit on and off, in the dagboard, the graph and the
     return saved;
   };
   await openSample(page, PRICES);
+  await page.locator('[data-tip-set="dagboard-view"]').getByRole('button', { name: "Don't show tips" }).click();
   await edit.click();
   const label = await relabel();
   await expect(unsaved).toBeVisible();
@@ -239,7 +261,7 @@ sampleTest("on every sample, Edit on and off, in the dagboard, the graph and the
   await relabel(label);
   await expect(unsaved).toHaveCount(0);
   await edit.click();
-  await goHome();
+  await goHome(page);
 });
 
 test("edit mode has one + in each view, at the dagboard's corner, alone or in the split, and at the expanded graph's above its minimap once it shows, where an Input Brick's node lands in the middle of the graph", async ({ page }) => {
@@ -549,14 +571,18 @@ test("in edit mode a chart dragged onto the card below the panels moves into a n
     (scroller ?? document.scrollingElement!).scrollBy(0, element.getBoundingClientRect().bottom - window.innerHeight + 40);
   });
   const preview = page.locator('.grid-stack-placeholder');
-  // Onto a grid's first cell, or its bottom row
+  // Onto a grid's first cell, or its bottom row. The grid a widget goes into is the one most of the
+  // widget is over, not the one under the pointer, so the widget, held near its top, is brought over
+  // the grid: its middle on the card, or its bottom just inside the panel's.
   const dragOnto = async (target: Locator, bottom = false) => {
     const [from, to] = [(await chart.boundingBox())!, (await target.boundingBox())!];
     const [x, y] = [from.x + from.width / 2, from.y + 24];
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x, y + 20, { steps: 4 });
-    await page.mouse.move(to.x + 60, bottom ? to.y + to.height - 40 : to.y + 30, { steps: 16 });
+    // where the widget's top lands, the pointer being 24 px below it
+    const top = bottom ? to.y + to.height - 10 - from.height : to.y + to.height / 2 - from.height / 2;
+    await page.mouse.move(to.x + 10 + Math.min(from.width, to.width) / 2, top + 24, { steps: 16 });
     await expect(preview).toHaveCount(1);
     await expect(target.locator(':scope > .grid-stack-placeholder')).toHaveCount(1);
     await page.mouse.up();
@@ -706,8 +732,13 @@ test("in edit mode a widget shows it can move on hover and keyboard focus, the g
 
   // With reduced motion, it's dropped where it lands at once
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await item.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-  const again = (await item.boundingBox())!;
+  // Its box comes from the same call that scrolls it into view: WebKit's boundingBox() can find
+  // no box for it here, just after the drop and the media change, though it's in view
+  const again = await item.evaluate((element) => {
+    element.scrollIntoView({ block: 'center' });
+    const { x, y } = element.getBoundingClientRect();
+    return { x, y };
+  });
   await page.mouse.move(again.x + 80, again.y + 24);
   await page.mouse.down();
   await page.mouse.move(again.x + 120, again.y - 23, { steps: 4 });

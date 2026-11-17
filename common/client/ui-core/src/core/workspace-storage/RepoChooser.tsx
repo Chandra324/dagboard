@@ -3,7 +3,8 @@
 // repo's default one, and the user's own token for the host, which the window keeps as Share via
 // git's push does (HostTokenField.tsx) and hands the monoserver for the syncs, or the token of a
 // one-click sign-in to the host, where the app offers one. A repo whose token the host
-// refused, or that this browser has no token for, takes a new one in place too.
+// refused, or that this browser has no token for, takes a new one in place too. Others reach a
+// repo, so a workspace whose library is still unnamed names it there first (LibraryNameField.tsx).
 //
 // A repo on a git server the user names by its URL is chosen by the repo's URL: `https://`
 // on any host, or a server on this device, at `http://localhost`, `127.0.0.1` or `[::1]`. Its
@@ -20,10 +21,13 @@ import {
   HostTokenField,
   tokenStatusKey,
   useHostToken,
+  useRepoToken,
 } from '../bundles/HostTokenField.tsx';
+import { RepoOwnToken } from '../bundles/RepoOwnToken.tsx';
 import { hostTokenInfo } from '../bundles/share-repo.ts';
 import { withoutQuery } from '../bundles/sources/sources.ts';
 import { CardButton } from '../user-settings/SettingsParts.tsx';
+import { LibraryNameField, useAskedLibrary } from './LibraryNameField.tsx';
 import type { FolderAction } from './workspace-storage.ts';
 
 /** The host's name, as a sentence says it: GitHub, or a git server's host, such as localhost:3000. */
@@ -108,9 +112,25 @@ export function RepoChooser({
   const [branch, setBranch] = useState('');
   const [pasted, setPasted] = useState('');
   const path = repoPath(host, repo);
+  const example = host === 'gitlab.com' ? t('group/name') : t('owner/name');
+  // The name the app suggests for a new repo, as it names a new folder in a drive
+  const suggested =
+    host === 'gitlab.com'
+      ? t('group/dagboard.workspace')
+      : t('owner/dagboard.workspace');
+  const repoError =
+    repo.trim() !== '' && !isRepoPath(host, path)
+      ? t("That's not a {host} repo. Type it as {example}, or paste its URL.", {
+          host: named,
+          example,
+        })
+      : undefined;
+  // Others reach the repo, so a library still unnamed is named first
+  const library = useAskedLibrary(path);
   const ready =
     isRepoPath(host, path) &&
-    (token.status?.set === true || pasted.trim() !== '');
+    (token.status?.set === true || pasted.trim() !== '') &&
+    library.error === undefined;
 
   // The token pasted reaches the monoserver before the repo is named to it
   const keep = () =>
@@ -121,6 +141,7 @@ export function RepoChooser({
         host,
         path,
         ...(branch.trim() !== '' && { branch: branch.trim() }),
+        ...(library.library !== undefined && { library: library.library }),
       });
     }).then((ok) => ok && onChosen());
 
@@ -137,8 +158,10 @@ export function RepoChooser({
       <TextInput
         size="xs"
         label={t('Repo')}
-        placeholder={host === 'gitlab.com' ? t('group/name') : t('owner/name')}
+        placeholder={suggested}
         value={repo}
+        required
+        error={repoError}
         disabled={working}
         data-testid="repo-path"
         onChange={(event) => setRepo(event.currentTarget.value)}
@@ -152,6 +175,7 @@ export function RepoChooser({
         data-testid="repo-branch"
         onChange={(event) => setBranch(event.currentTarget.value)}
       />
+      <LibraryNameField library={library} disabled={working} />
       {token.status && (
         <HostTokenField
           host={host}
@@ -202,6 +226,8 @@ export function ServerRepoChooser({
   const [branch, setBranch] = useState('');
   const [pasted, setPasted] = useState('');
   const repo = serverRepo(kind, url);
+  // Others may reach a server, so a library still unnamed is named first
+  const library = useAskedLibrary(repo?.path ?? '');
 
   // The token pasted reaches the monoserver before the repo is named to it
   const keep = (host: GitServer, path: string) =>
@@ -217,6 +243,7 @@ export function ServerRepoChooser({
         host,
         path,
         ...(branch.trim() !== '' && { branch: branch.trim() }),
+        ...(library.library !== undefined && { library: library.library }),
       });
     }).then((ok) => ok && onChosen());
 
@@ -242,10 +269,18 @@ export function ServerRepoChooser({
         }
         placeholder={
           kind === 'local'
-            ? 'http://localhost:3000/ada/dagboards.git'
-            : 'https://git.example.com/ada/dagboards.git'
+            ? 'http://localhost:3000/ada/dagboard.workspace.git'
+            : 'https://git.example.com/ada/dagboard.workspace.git'
         }
         value={url}
+        required
+        error={
+          url.trim() !== '' && !repo
+            ? kind === 'local'
+              ? t("That's not a repo URL on this device.")
+              : t("That's not a repo's https URL.")
+            : undefined
+        }
         disabled={working}
         data-testid="repo-url"
         onChange={(event) => setUrl(event.currentTarget.value)}
@@ -259,6 +294,7 @@ export function ServerRepoChooser({
         data-testid="repo-branch"
         onChange={(event) => setBranch(event.currentTarget.value)}
       />
+      <LibraryNameField library={library} disabled={working} />
       {repo && (
         <ServerToken
           host={repo.host}
@@ -271,7 +307,7 @@ export function ServerRepoChooser({
         <CardButton
           variant="filled"
           loading={working}
-          disabled={repo === undefined}
+          disabled={repo === undefined || library.error !== undefined}
           onClick={() => repo && keep(repo.host, repo.path)}
         >
           {t('Use this repo')}
@@ -313,19 +349,28 @@ function ServerToken({
 
 /**
  * A new token for the host of the repo the workspace is kept in, where this browser has none, or
- * the host refused it: the window hands it to the monoserver, whose folder syncs at once.
+ * the host refused it, or for the repo's own, where the window keeps one, which its syncs send in
+ * place of the host's: the window hands it to the monoserver, whose folder syncs at once.
  */
 export function RepoTokenPrompt({
   host,
+  path,
   action: { run, working },
   onGiven,
 }: {
   host: RepoHost;
+  /** The repo's path on the host, whose own token, where the window keeps one, the prompt replaces. */
+  path?: string;
   action: FolderAction;
   /** Hears that the token was given, and the status read again. */
   onGiven?: () => void;
 }) {
-  const token = useHostToken(host);
+  const hostToken = useHostToken(host);
+  const repoToken = useRepoToken(
+    path === undefined ? undefined : { host, path }
+  );
+  const own = repoToken.status?.set === true;
+  const token = own ? { ...repoToken, remove: repoToken.forget } : hostToken;
   const [pasted, setPasted] = useState('');
   const give = () =>
     void run(async (port) => {
@@ -350,6 +395,7 @@ export function RepoTokenPrompt({
           onRemove={() => void token.remove()}
           onConnected={connected}
           syncs
+          own={own}
         />
       )}
       <Group gap="xs">
@@ -363,5 +409,40 @@ export function RepoTokenPrompt({
         </CardButton>
       </Group>
     </Stack>
+  );
+}
+
+/**
+ * The token of the repo the workspace is kept in: which one its syncs send, its own or the
+ * host's, and one of its own for this repo alone, which the monoserver's folder syncs with at once.
+ * While the prompt asks for a new token, it replaces the repo's own, so this offers none then.
+ */
+export function RepoOwnSyncToken({
+  repo,
+  prompted,
+  action: { run, working },
+}: {
+  repo: { host: RepoHost; path: string };
+  /** Whether RepoTokenPrompt asks for a new token. */
+  prompted: boolean;
+  action: FolderAction;
+}) {
+  // The repo alone, whichever branch the workspace is kept in
+  const { host, path } = repo;
+  const own = useRepoToken({ host, path });
+  if (prompted && own.status?.set) return null;
+  return (
+    <RepoOwnToken
+      repo={{ host, path }}
+      offer={t('Use a different token for this repo')}
+      syncs
+      busy={working}
+      change={async (call) => {
+        await run(async (port) => {
+          await call();
+          return port.status();
+        });
+      }}
+    />
   );
 }

@@ -34,10 +34,12 @@ export function device(): Device {
   return { indexedDB: new IDBFactory(), name: `device-${++devices}`, store: new MemoryDeviceStore(), lock: new Lock() };
 }
 
-/** A tab of the device: a workspace over a folder's driver, with the lock and bricks' metadata of the workspace's bundles. */
+/** A tab of the device: a workspace over a folder's driver, with the lock, the pinned commits and bricks' metadata of the workspace's bundles, as the app's router gives them. */
 export interface Tab extends Workspace {
   driver: FolderDriver;
   timers: ManualTimers;
+  /** Resolves once the syncs the tab's timers started, and any the device's other tabs run, are done. */
+  settled(): Promise<void>;
   /** The driver's use, useDrive and useRepo, with the first sync's review continued: the report of the sync that did it. */
   use(folder: FolderHandle, options?: { history?: boolean }): Promise<SyncReport>;
   useDrive(folder: DriveFolderRef<StorageDrive>): Promise<SyncReport>;
@@ -61,12 +63,13 @@ export function tab(on: Device, clock: Clock, options: Partial<FolderDriverOptio
     repo: {
       appLibraries: () => ws.bundles.appLibraries(), lock: (d, f, o) => ws.bundles.lock(d, f, o), pinnedCommits: (d, o) => ws.bundles.pinnedCommits(d, o),
       readMetadata: (code) => ws.bundles.readMetadata(code),
+      pinned: { keep: (pins, pack) => ws.bundles.keepPinned(pins, pack), pack: (commits) => ws.bundles.pack(commits) },
     },
     onError: () => {}, drives: drive?.drives(), ...options,
   });
   const ws = workspace({ driver, now: clock.now });
   return {
-    ...ws, driver, timers,
+    ...ws, driver, timers, settled: () => on.lock.idle(),
     use: (folder, options) => continued(driver, driver.use(folder, options)),
     useDrive: (folder) => continued(driver, driver.useDrive(folder)),
     useRepo: (repo) => continued(driver, driver.useRepo(repo)),

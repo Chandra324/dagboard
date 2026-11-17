@@ -1,21 +1,27 @@
-// The home's dagboards once the workspace has one: All dagboards, with their count, a
-// sort and a Cards or List view, or Recent dagboards, from the sidebar's record of what was opened, when
-// Settings → Home says so. All dagboards groups them by source, under each source's title, once
-// they're in more than one: the workspace's and those of the sources the user added. Export
-// and import stay in Settings' Your data. Each card and row links its dagboard, with its
-// title, which shows in full on hover where it's cut, a line of when it was updated and how many
-// bricks it has, and its favourite star. The
-// cards are picture cards (cards.tsx): the picture a save after a compute kept
-// (previews.ts), or the dagboard's icon on a tinted tile; the star shows on a favourite, and on
-// the others while the pointer or the focus is on them.
+// The home's dagboards once the workspace has one: All dagboards, with their count, a sort and a
+// Cards or List view, or Recent dagboards, from the sidebar's record of what was opened, when
+// Settings → Home says so.
+//
+// All dagboards groups them by source, under each source's title, once they're in more than one:
+// the workspace's and those of the sources the user added. Export and import stay in Settings'
+// Your data.
+//
+// Each card and row links its dagboard, with its title, which shows in full on hover where it's
+// cut, a line of when it was updated and how many bricks it has, and its favourite star.
+//
+// The cards are picture cards (cards.tsx): the picture a save after a compute kept (previews.ts),
+// or the dagboard's icon on a tinted tile. The star shows on a favourite, and on the others while
+// the pointer or the focus is on them.
 import { useMemo, type ReactNode } from 'react';
-import { Alert, Anchor, Box, Button, Group, NativeSelect, Paper, Skeleton, Stack, Text, Title, Tooltip, UnstyledButton } from '@mantine/core';
+import { Alert, Anchor, Box, Button, Group, NativeSelect, Paper, rem, Skeleton, Stack, Text, Title, Tooltip, UnstyledButton } from '@mantine/core';
 import { createStyles } from '@mantine/emotion';
 import type { DagboardJson } from '@microquant/contracts/shared/dagboard';
 import { PSEUDO_LOCALE, dateTimeFormat, formatDate, localeChoice, localeTimeZone, t } from '@microquant/model/core/i18n/locale';
 import type { DashboardSearchData } from '@microquant/model/dashboards/types/DashboardSearchData';
 import { useBackend } from '@microquant/ui-core/core/backend/BackendProvider.tsx';
 import { groupBySource, useWorkspaceSources } from '@microquant/ui-core/core/sources/workspace-sources.ts';
+import { useKeptFailure } from '@microquant/ui-core/core/hooks/useKeptFailure.ts';
+import { useRetryFocus } from '@microquant/ui-core/core/sources/settings/ListFailure.tsx';
 import { listingOrg } from '@microquant/ui-core/core/tenant/scope.ts';
 import { useScope } from '@microquant/ui-core/core/tenant/TenantProvider.tsx';
 import { favoriteDashboardKey, useUserSettings, useUserSettingsMutations } from '@microquant/ui-core/core/user-settings/index.ts';
@@ -61,11 +67,11 @@ const useStyles = createStyles((_theme, _params, u) => ({
   },
   // A card's star, shown on a favourite, and on the others with the pointer or the focus on the card
   dagboard: {
-    '& [data-star]:not([aria-pressed="true"])': { opacity: 0 },
+    '& [data-star]:not([data-favorite])': { opacity: 0 },
     '&:hover [data-star], &:focus-within [data-star]': { opacity: 1 },
-    '@media (hover: none)': { '& [data-star]:not([aria-pressed="true"])': { opacity: 1 } },
+    '@media (hover: none)': { '& [data-star]:not([data-favorite])': { opacity: 1 } },
   },
-  sort: { height: 36, minHeight: 36, borderRadius: 9, borderColor: 'var(--app-control-border)', fontSize: 13.5 },
+  sort: { height: rem(36), minHeight: rem(36), borderRadius: 9, borderColor: 'var(--app-control-border)', fontSize: rem(13.5) },
 }));
 
 const sorts = (): { value: DagboardSort; label: string }[] => [
@@ -81,7 +87,7 @@ function sortDagboards(dagboards: DashboardSearchData[], sort: DagboardSort, fav
       return sortDBMDByField(dagboards, ['name'], 'asc', favourites);
     case 'favourite':
       return sortDBMDByField(dagboards, ['favorite', 'name'], 'asc', favourites);
-    default:
+    case 'last-updated':
       return sortDBMDByField(dagboards, ['last-updated'], 'desc', favourites);
   }
 }
@@ -142,7 +148,11 @@ export function dagboardLine(when: string | undefined, bricks: number | undefine
 export function Dagboards() {
   const scope = useScope();
   const { startPage, sort, view } = useHomeSettings();
-  const { data, status, error, refetch } = useAllDashboardSearchMetadata(listingOrg(scope));
+  const { data, error, errorUpdatedAt, isFetching, refetch } = useAllDashboardSearchMetadata(listingOrg(scope));
+  // Shown while Try again reads again, which keeps the focus, and once the list is read, the focus
+  // moves to its first dagboard
+  const failure = useKeptFailure({ error, errorUpdatedAt, isFetching });
+  const { list, retried } = useRetryFocus<HTMLDivElement>(data !== undefined, LIST_CONTROLS);
   const { data: favourites = NO_FAVOURITES } = useUserSettings((s) => s.favoriteDashboards);
   const recent = useRecent().dagboards;
   // The welcome start page's home, after the first visit, shows them all
@@ -193,45 +203,58 @@ export function Dagboards() {
         </Group>
       </Group>
 
-      {status === 'pending' && (
+      {data === undefined && failure.error === null && (
         <Box style={GRID}>
           {[0, 1, 2, 3].map((it) => (
             <Skeleton key={it} h={170} radius={14} />
           ))}
         </Box>
       )}
-      {status === 'error' && (
+      {failure.error !== null && (
         <Alert color="red" title={t("Couldn't load the dagboards")}>
           <Stack gap="xs" align="flex-start">
-            <Text size="sm">{error.message}</Text>
-            <Button size="xs" variant="default" onClick={() => void refetch()}>
+            <Text size="sm">{failure.error.message}</Text>
+            <Button
+              size="xs"
+              variant="default"
+              onClick={() => {
+                retried();
+                void refetch();
+              }}
+            >
               {t('Try again')}
             </Button>
           </Stack>
         </Alert>
       )}
-      {shown?.length === 0 && (
-        <Text size="sm" c="dimmed">
-          {t('None yet.')}
-        </Text>
+      {shown !== undefined && (
+        <Stack ref={list} tabIndex={-1} gap={16}>
+          {shown.length === 0 && (
+            <Text size="sm" c="dimmed">
+              {t('None yet.')}
+            </Text>
+          )}
+          {shown.length > 0 &&
+            (groups.length > 1 ? (
+              groups.map((group) => (
+                <Stack key={group.bucket} component="section" aria-label={group.title} gap={10} data-testid="dagboards-source">
+                  <Text component="h3" ff="monospace" fz={11} tt="uppercase" lts="0.08em" c="dimmed" m={0}>
+                    {group.title}
+                  </Text>
+                  <DagboardItems dagboards={group.items} view={view} favourites={favourites} />
+                </Stack>
+              ))
+            ) : (
+              <DagboardItems dagboards={shown} view={view} favourites={favourites} />
+            ))}
+        </Stack>
       )}
-      {shown !== undefined &&
-        shown.length > 0 &&
-        (groups.length > 1 ? (
-          groups.map((group) => (
-            <Stack key={group.bucket} component="section" aria-label={group.title} gap={10} data-testid="dagboards-source">
-              <Text component="h3" ff="monospace" fz={11} tt="uppercase" lts="0.08em" c="dimmed" m={0}>
-                {group.title}
-              </Text>
-              <DagboardItems dagboards={group.items} view={view} favourites={favourites} />
-            </Stack>
-          ))
-        ) : (
-          <DagboardItems dagboards={shown} view={view} favourites={favourites} />
-        ))}
     </Stack>
   );
 }
+
+/** What takes the focus once Try again has read the list: its first dagboard. */
+const LIST_CONTROLS = 'a[href]';
 
 /** Cards or List, which this browser remembers. */
 function ViewToggle({ view }: { view: DagboardView }) {

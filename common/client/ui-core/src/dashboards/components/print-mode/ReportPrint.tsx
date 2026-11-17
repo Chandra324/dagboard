@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import type {
   InputWidgetNode,
   NodeType,
@@ -20,9 +20,10 @@ import {
   currentUrl,
   fillFields,
   hasFields,
+  isolated,
   type PageSetupFields,
 } from './utils/page-setup-text.ts';
-import { whenReadyToPrint } from './utils/print-ready.ts';
+import { printAsPdf, whenReadyToPrint } from './utils/print-ready.ts';
 import {
   dagboardTitle,
   inputText,
@@ -73,6 +74,9 @@ function usePrintWhenAsked() {
   const requested = useReportPrintRequested();
   const showsEveryTab = useDagboardContext((s) => s.showsEveryTab);
   const whenIdle = useDagboardContext((s) => s.whenIdle);
+  // The title the PDF is named after, read when the dialog opens, so that a rename doesn't start it again
+  const title = useRef('');
+  title.current = useDagboardContext((s) => dagboardTitle(s.dashboard.id));
 
   useEffect(() => {
     if (!requested || !showsEveryTab) {
@@ -86,7 +90,7 @@ function usePrintWhenAsked() {
       }
       cancelReportPrint();
       fitChartsToContainers();
-      window.print();
+      printAsPdf(title.current);
     })();
     return () => {
       cancelled = true;
@@ -135,7 +139,9 @@ export function PrintFooter() {
             className="report-print-footer-inputs"
             data-testid="report-footer-inputs"
           >
-            {inputs.map(({ label, text }) => `${label}: ${text}`).join(' · ')}
+            {inputs
+              .map(({ label, text }) => `${isolated(label)}: ${isolated(text)}`)
+              .join(' · ')}
           </div>
         )}
       </div>
@@ -167,13 +173,14 @@ function PrintFields({
 }
 
 /**
- * The header and footer the report's Page Setup gives every printed page, with their
- * placeholders filled in: `${date}`, `${dashboardName}` and `${currentUrl}`. The page count, which
- * only the browser knows as it prints, is left out; the PDF as an image has it.
+ * The header or footer the report's Page Setup gives every printed page, with its placeholders
+ * filled in: `${date}`, `${dashboardName}` and `${currentUrl}`. The page count, which only the
+ * browser knows as it prints, is left out; the PDF as an image has it. The page puts the header
+ * before the report's content and the footer after it, since a tagged PDF, which a screen reader
+ * reads, follows the page's order rather than where each prints.
  */
-export function PageSetupPrint() {
-  const header = useDagboardContext((s) => s.dashboard.settings.report.header);
-  const footer = useDagboardContext((s) => s.dashboard.settings.report.footer);
+export function PageSetupPrint({ part }: { part: 'header' | 'footer' }) {
+  const fields = useDagboardContext((s) => s.dashboard.settings.report[part]);
   const dashboardName = useDagboardContext((s) =>
     dagboardTitle(s.dashboard.id)
   );
@@ -186,28 +193,20 @@ export function PageSetupPrint() {
     [dashboardName]
   );
 
-  return (
-    <>
-      {hasFields(header) && (
-        <PrintFields
-          className="report-print-header"
-          fields={fillFields(header, values)}
-        />
-      )}
-      {hasFields(footer) && (
-        <PrintFields
-          className="report-print-footer-fields"
-          fields={fillFields(footer, values)}
-        />
-      )}
-    </>
-  );
+  return hasFields(fields) ? (
+    <PrintFields
+      className={
+        part === 'header' ? 'report-print-header' : 'report-print-footer-fields'
+      }
+      fields={fillFields(fields, values)}
+    />
+  ) : null;
 }
 
 /**
- * What a report adds for the browser's print: its print stylesheet, for its page, the
- * footer of every page, and its Page Setup's header and footer. It opens the print dialog
- * when the report is asked to print.
+ * What a report adds after its content for the browser's print: its print stylesheet, for its
+ * page, the footer of every page, and its Page Setup's footer. Its Page Setup's header goes before
+ * the content. It opens the print dialog when the report is asked to print.
  */
 export function ReportPrint() {
   const page = useReportPage();
@@ -223,7 +222,7 @@ export function ReportPrint() {
   return (
     <>
       <style data-report-print>{reportPrintCss(page, rows, places)}</style>
-      <PageSetupPrint />
+      <PageSetupPrint part="footer" />
       <PrintFooter />
     </>
   );

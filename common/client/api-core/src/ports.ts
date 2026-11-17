@@ -12,7 +12,7 @@
 export type { ApplicationDependency, RuntimeCatalog, RuntimeDescriptor, RuntimeEnvironmentId } from './ports/runtimes.ts';
 export type { DagboardRef, DagboardRepository } from './ports/dagboards.ts';
 export type { DagCompute } from './ports/compute.ts';
-export type { FunctionCatalog, SharedBricks, UnsavedCode } from './ports/functions.ts';
+export type { FunctionCatalog, UnsavedCode } from './ports/functions.ts';
 export type { SettingsRepository } from './ports/settings.ts';
 export type { AiSource, Assistant, AssistantKey, AssistantKeyStatus, AssistantKeyUpdate } from './ports/assistant.ts';
 export type { AssistantCredits, AssistantPackCredits } from './ports/credits.ts';
@@ -20,7 +20,7 @@ export type { BundleImportOptions, Bundles, Sandbox } from './ports/bundles.ts';
 export type { Sources } from './ports/sources.ts';
 export type { WorkspaceSources } from './ports/workspace-sources.ts';
 export type { Snapshots } from './ports/snapshots.ts';
-export type { GitAccess, GitHost, HostSignIn, HostTokenStatus, HostTokenUpdate, HostTokens, RepoHost } from './ports/git-hosts.ts';
+export type { GitAccess, GitHost, HostSignIn, HostTokenStatus, HostTokenUpdate, HostTokens, RepoHost, TokenRepo } from './ports/git-hosts.ts';
 export type { CloudDriveId, SourceDrive, WorkspaceDrive, WorkspaceDriveFolder, WorkspaceDriveId } from './ports/drives.ts';
 export type {
   DagboardShare, WorkspaceChanges, WorkspaceFolder, WorkspaceLocation, WorkspaceRepo, WorkspaceStorage, WorkspaceStorageStatus,

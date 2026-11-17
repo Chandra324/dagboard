@@ -45,6 +45,9 @@ export function fakeBackend(ports: FakePorts = {}): Backend {
       hostTokens: fakePort('hostTokens', ports.hostTokens, [
         'signIns',
         'signIn',
+        'repoStatus',
+        'setRepo',
+        'clearRepo',
       ]),
     }),
     ...(ports.codeImport && {
@@ -74,6 +77,10 @@ export function fakeBackend(ports: FakePorts = {}): Backend {
         'gitVersions',
         'reviewGitVersion',
         'trustGitVersion',
+        'checkLibraryUpdate',
+        'applyLibraryUpdate',
+        'lockHistory',
+        'rollBackLock',
         'usage',
         'environment',
         'checkEnvironment',
@@ -83,9 +90,6 @@ export function fakeBackend(ports: FakePorts = {}): Backend {
     }),
     ...(ports.widgets && {
       widgets: fakePort('widgets', ports.widgets, ['sources', 'publishers']),
-    }),
-    ...(ports.sharedBricks && {
-      sharedBricks: fakePort('sharedBricks', ports.sharedBricks),
     }),
     dagCompute: fakePort('dagCompute', ports.dagCompute),
     functionCatalog: fakePort('functionCatalog', ports.functionCatalog),

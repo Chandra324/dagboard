@@ -14,7 +14,8 @@ import {
 } from '@microquant/contracts/shared/faasd';
 import { RuntimeEnvironmentIdSchema, type EnvironmentVariable, type RuntimeEnvironmentId } from '@microquant/contracts/shared/runtime';
 import type { ValueMap } from '@microquant/contracts/shared/wire_types';
-import type { FunctionExecutor } from '../engine/index.ts';
+import { hex } from '../bytes.ts';
+import { DEFAULT_TIMEOUT_MILLISECONDS, type FunctionExecutor } from '../engine/index.ts';
 import { messageOf } from '../errors.ts';
 import { dataPathOf, dataPathsIn, namedDataFiles } from '../registry/data-files.ts';
 import { brickId, checkImports, LIBRARY, type DataFiles, type FunctionRegistry, type MetadataExtractor } from '../registry/index.ts';
@@ -24,7 +25,7 @@ export interface BrickExecutorOptions {
   /** The hosts, by the runtime each runs. */
   hosts: RuntimeHosts;
   /** Where the bricks are, and the sources the user added keep theirs, with their data files. */
-  registry: Pick<FunctionRegistry, 'brick' | 'libraryRuntime'> & Partial<Pick<FunctionRegistry, 'sourceBrick'>>;
+  registry: Pick<FunctionRegistry, 'brick' | 'libraryRuntime'> & Partial<Pick<FunctionRegistry, 'sourceBrick' | 'storedId' | 'namesShort'>>;
   /**
    * The environment variables every brick gets. Plain values only: a secure one is refused, since
    * the edition has no secrets, until workspace variables have a home. Default: none.
@@ -36,18 +37,22 @@ export interface BrickExecutorOptions {
    * Default: none.
    */
   data?: DataFiles;
+  /**
+   * How long a temporary brick's metadata may take to read, which imports its code, so its top
+   * level runs: once it's passed, the host stops the import, as it does a brick's run after its
+   * timeout. Default: DEFAULT_TIMEOUT_MILLISECONDS, a brick's.
+   */
+  metadataMilliseconds?: number;
 }
-
-// The extractor's calls, such as SaveTmpFunction's, can't be cancelled
-const NEVER = new AbortController().signal;
 
 export class BrickExecutor implements FunctionExecutor, MetadataExtractor {
   private readonly hosts: RuntimeHosts;
   private readonly registry: BrickExecutorOptions['registry'];
   private readonly env: EnvironmentVariable[];
   private readonly data: BrickExecutorOptions['data'];
+  private readonly metadataMilliseconds: number;
 
-  constructor({ hosts, registry, env = [], data }: BrickExecutorOptions) {
+  constructor({ hosts, registry, env = [], data, metadataMilliseconds = DEFAULT_TIMEOUT_MILLISECONDS }: BrickExecutorOptions) {
     const secure = env.find((variable) => variable.secure);
     if (secure !== undefined) {
       throw new Error(`the environment variable ${secure.name} is secure, and bricks get plain values only`);
@@ -56,6 +61,7 @@ export class BrickExecutor implements FunctionExecutor, MetadataExtractor {
     this.registry = registry;
     this.env = [...env];
     this.data = data;
+    this.metadataMilliseconds = metadataMilliseconds;
   }
 
   /** The most bricks the hosts run at once, together, and at least 1. */
@@ -156,7 +162,7 @@ export class BrickExecutor implements FunctionExecutor, MetadataExtractor {
     if (source !== undefined) {
       functionName = source.name;
     } else if (functionId !== '') {
-      const id = brickId(functionId);
+      const id = brickId(this.registry.storedId?.(functionId) ?? functionId);
       functionName = id.kind === 'library' ? id.path : id.name;
     }
     const host = this.host(runtimeEnvId, undefined, source?.hosts);
@@ -171,20 +177,52 @@ export class BrickExecutor implements FunctionExecutor, MetadataExtractor {
     return response;
   }
 
-  /** Reads a temporary brick's metadata in its runtime's host. */
+  /**
+   * Reads a temporary brick's metadata in its runtime's host, as SaveTmpFunction and DescribeCode
+   * do, which no client cancels. Reading it runs the code's top level, so code there that never
+   * returns would hold its worker for good: after metadataMilliseconds in a worker, not counting
+   * the wait for one, the read fails DEADLINE_EXCEEDED, and the host stops it.
+   */
   async extractMetadata(runtime: RuntimeEnvironmentId, request: ExtractTmpFnMetadataRequest): Promise<FunctionMetadata> {
-    return this.host(runtime).extractTmpFnMetadata(request, NEVER);
+    const host = this.host(runtime);
+    const controller = new AbortController();
+    const seconds = Math.round(this.metadataMilliseconds / 1000);
+    const reason = new RpcError(
+      Code.DEADLINE_EXCEEDED,
+      `the brick's code didn't finish loading within ${seconds} s, so its inputs and outputs can't be read: code outside its functions runs each time they're read`,
+    );
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let ended = false;
+    const arm = (): void => {
+      clearTimeout(timer);
+      timer = setTimeout(() => controller.abort(reason), this.metadataMilliseconds);
+    };
+    const waiting = (waits: boolean): void => {
+      if (waits) {
+        clearTimeout(timer);
+      } else if (!ended) {
+        arm();
+      }
+    };
+    arm();
+    try {
+      return await host.extractTmpFnMetadata(request, controller.signal, waiting);
+    } finally {
+      ended = true;
+      clearTimeout(timer);
+    }
   }
 
   /**
    * Checks a brick's code, as faasd-central's ValidateSyntax does, in the runtime its id names:
    * `<org>.<bucket>/<name>/<path>`, where `<org>.<bucket>/<name>` is a runtime, such as
    * `_root.lib/pyodide`, or a library, whose runtime checks it, such as `_root.lib/examples`. A
-   * temporary brick's id names no runtime, so it's INVALID_ARGUMENT, and one that names neither
-   * NOT_FOUND.
+   * default source's library, whose bricks the app names `<library>/<module.path>`, is named
+   * `<library>/<path>` too, such as `examples/`. A temporary brick's id names no runtime, so it's
+   * INVALID_ARGUMENT, and one that names neither NOT_FOUND.
    */
   async validateSyntax(request: ExtractTmpFnMetadataRequest, signal: AbortSignal): Promise<void> {
-    const id = brickId(request.functionId);
+    const id = brickId(this.syntaxId(request.functionId));
     if (id.kind !== 'library') {
       throw new RpcError(Code.INVALID_ARGUMENT, 'validation requires a pseudo-name that references a specific repository');
     }
@@ -197,6 +235,13 @@ export class BrickExecutor implements FunctionExecutor, MetadataExtractor {
       throw new RpcError(Code.NOT_FOUND, `${runtimeName(named)} is neither a runtime with a host nor a library`);
     }
     await this.host(runtime).validateSyntax(request, signal);
+  }
+
+  // ValidateSyntax's id, with a default source's library, `<library>/<path>`, as its stored form
+  // names it, `_root.lib/<library>/<path>`, so the library's runtime checks it
+  private syntaxId(functionId: string): string {
+    const parts = functionId.split('/');
+    return parts.length === 2 && this.registry.namesShort?.(parts[0]) === true ? `${LIBRARY}/${functionId}` : functionId;
   }
 
   // The data files that a brick's code or its string inputs name: its source's, or the workspace's
@@ -239,5 +284,5 @@ export class BrickExecutor implements FunctionExecutor, MetadataExtractor {
 // The bytes' SHA-256, in hex
 async function sha256(bytes: Uint8Array): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>));
-  return [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  return hex(digest);
 }

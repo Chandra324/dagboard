@@ -25,12 +25,17 @@ npm run test:pyodide --workspace @microquant/pyodide-host
   4. it checks that Python is in UTC, and imports the host's Python module.
 
   A failure is `INTERNAL` "could not start Pyodide: …". A second Start is `FAILED_PRECONDITION`, and so is a method called before Start.
+- **Start's packages** are the files of the brick libraries the worker imports, since the assets hold none: the default libraries' packages, which the monoserver gives from the commits the workspace reads its default sources at, and a git library's files at a commit, with its `pyproject.toml` at the top.
+  The module writes them to `/mq/packages`, first on `sys.path`, before Start answers.
+  It then loads no package of the lock for a top-level module they hold, so a library imports from its files even on an earlier release's assets, which held the default libraries' wheels, while the packages its modules import still load as below.
+  A library's declaration comes with them, in its `pyproject.toml`.
+  `libraryPackageFiles` (`@microquant/pyodide-host/library-package`) gives a library's package from a tree of its folder as the wheel holds it: its import package's files, data files among them, without its tests, its bytecode and the modules its `browser-exclude` lists.
 - **Prestart**. A window that starts the worker before the pool asks for one can post it a `Prestart`, `{ kind: PRESTART, assets }` (`@microquant/pyodide-host/assets`), with the assets the pool's Start will name. The worker then starts as Start does, all but the interrupt buffer, and Start finds it started, or starting, and hands Python the buffer. A Start that names other assets is `FAILED_PRECONDITION`, and a prestart that failed fails Start as a start does. A Prestart after the first, or after Start, does nothing.
 - **Bricks see UTC.** No browser API sets a worker's time zone, and Pyodide's C library reads local time from JavaScript's `Date`: Emscripten's `tzset`, `localtime` and `mktime` call its local getters, its constructor with several numbers, and `getTimezoneOffset`.
   - The worker's own `Date` is replaced with `utcDate()`, whose local time is UTC. `time.timezone` is then 0, `datetime.now()` gives UTC, and `mktime` round-trips.
   - A worker's `Date` is its own, so the window's dates keep the user's zone.
   - Python names the zone `UTC-0000`, where CPython names it `UTC`.
-- **Each call.** The worker first loads the Pyodide packages that the call's code imports (`loadPackagesFromImports`): a temporary brick's code, or the module of a library brick before its first call. Then the Python module answers. Packages come only from the assets' lock.
+- **Each call.** The worker first loads the Pyodide packages that the call's code imports (`loadPackagesFromImports`): a temporary brick's code, or the module of a library brick before its first call. Then the Python module answers. Packages come only from the assets' lock. Python reads no interrupt while they load, since Pyodide unpacks each package in Python, and a `KeyboardInterrupt` there would leave it half written for good. A SIGINT written meanwhile stops the brick once the module answers, or the pool terminates the worker when loading outlasts the grace.
   - A library is a package too. Until it is loaded, the call's code imports the library alone, so the worker asks again once it loads.
   - The Python module reads the sources of the library's modules that the code reaches, as far as they import from their own package. A brick's helpers import packages that the brick doesn't name, such as a feed's client and requests.
   - It doesn't read modules that are imported already, in the standard library, or without a source, such as Pyodide's precompiled packages.
@@ -39,7 +44,7 @@ npm run test:pyodide --workspace @microquant/pyodide-host
   With `member`, they read a workbook of a project's zip, named `<zip>/<path>`, as AnalyzeCode does.
 - **Scanning code from outside.** ScanCode takes `ScanFiles`, `{files, modules?}`, each file its path and text, and answers the static findings in them as JSON text, valid against `common/contracts/ai/code-scan.json`. It checks imports against the standard library, the files' own modules, `modules` and the modules that the lock's packages give, by their `imports`, so an import that none of them gives is flagged. Like the analyser, it loads no package and imports or runs nothing.
 - **Data files.** PutDataFiles takes `{files: [{path, data}], remove?: [path]}`, with each file's bytes as a `Uint8Array`, and writes each file at `data/<path>` under the working directory Python starts in, where a brick's code reads it, such as `open("data/sales/Orders.csv")`, replacing any file there. It first removes the files `remove` names, with the folders they leave empty; a file that isn't there is no failure. A path with `..`, `.` or empty parts is `INVALID_ARGUMENT`, before anything changes, a file that can't be written, such as under another file's path, is `INTERNAL`, and so is a request that isn't one. It loads no package.
-- **Interrupts.** On a cross-origin isolated page, the pool writes SIGINT to the buffer that Start gave, or in the frame, the frame does, when the pool calls `Interrupt`. Python raises `KeyboardInterrupt` in the brick, the call fails with `INTERNAL` "KeyboardInterrupt", and Pyodide sets the buffer back to 0. It reads the buffer before it sets it, so a SIGINT written between the two is lost, about 3 times in 100 in Node, and the pool writes it again every 100 ms until the call ends.
+- **Interrupts.** On a cross-origin isolated page, the pool writes SIGINT to the buffer that Start gave, or in the frame, the frame does, when the pool calls `Interrupt`. Python raises `KeyboardInterrupt` in the brick, the call fails with `INTERNAL` "KeyboardInterrupt", and Pyodide sets the buffer back to 0. The host then forgets the Python modules the call imported, extension modules aside: the interrupt may have stopped an import halfway, and a package imported again would find the submodules it had imported and fail, as statsmodels and scipy do. They import afresh on the next brick that needs them. It reads the buffer before it sets it, so a SIGINT written between the two is lost, about 3 times in 100 in Node, and the pool writes it again every 100 ms until the call ends.
 - **A Pyodide that fails.** A WebAssembly trap, as WebKit gives at times while a sample computes ("access to a null reference" in `__pyproxy_apply`), or a call through a null function pointer, fails Pyodide itself: no Python code can catch it, and Pyodide's API throws from then on. The call fails with `UNAVAILABLE` "Pyodide failed: …", and every later call with `UNAVAILABLE` "Pyodide failed in this worker before", without reaching Python. The host knows the failure by Pyodide's API, which throws, or by the mark Pyodide puts on the error, where handling it failed too. Pyodide can also fail while it starts: Start then fails with `UNAVAILABLE` "Pyodide failed while starting: …", as it did in WebKit while it imported the host's module. The pool then runs the call once more in another worker.
 - **A WebAssembly call that stalls**. In WebKit, a `WebAssembly.instantiate` of a package's shared library, as Start loads the host's package, at times never settled, while the worker went on answering, so Start waited for good.
   The worker bounds `WebAssembly.compile` and `instantiate` to 30 s each (`src/wasm.ts`), and a call that gives no answer fails with "WebAssembly.instantiate of … KiB gave no answer in 30 s".
@@ -82,7 +87,7 @@ Its `__init__.py` exports the functions the worker calls, and lists its modules.
 
 - **Errors.** A library brick that isn't there, or a module with no `handle`, is `NOT_FOUND`. The bridge's own failures are `INTERNAL`, with the exception's text, such as a temporary brick whose import raises or code that doesn't compile. A `BaseException` such as `SystemExit` is also `INTERNAL`, naming its type.
 - **A brick's own error** is no failure: it comes back in the `FunctionResponse`, with its logs.
-- **A brick's logging.** While a brick's call runs, its loggers log at INFO and above unless it sets another level, such as with `logging.basicConfig(level=...)`, and each line goes to the call's logs as faasd-worker prints a brick's: `LEVEL: message`, on stdout below WARNING and on stderr from WARNING up. The bridge's own loggers, `bridge_core` and `app`, stay out below WARNING. After the call, the root logger, `logging.disable` and `logging.basicConfig` are back as they were.
+- **A brick's logging.** While a brick's call runs, its loggers log at INFO and above unless it sets another level, such as with `logging.basicConfig(level=...)`, and each line goes to the call's logs as faasd-worker prints a brick's: `LEVEL: message`, on stdout below WARNING and on stderr from WARNING up. The bridge's own loggers, `bridge_core` and `app`, stay out below WARNING. Each call starts every other named logger with no level, handlers or filters of its own, as faasd-worker does, so that what a brick sets on one, such as on `logging.getLogger(__name__)`, which every temporary brick shares as `tmp`, reaches no later brick. After the call, the root logger, `logging.disable` and `logging.basicConfig` are back as they were.
 - **A brick's requests** through urllib3, which requests uses, leave `User-Agent` to the browser. urllib3 2.5 drops the header on its XHR route only, as it compares names in lower case there, and sends it on its fetch routes, which Firefox then asks the server to allow with a CORS preflight, which a server that allows any origin rarely answers. The module adds the header, as urllib3 stores it, to those its fetch routes leave out, when urllib3 imports them. The app's workers took only the XHR route before the frame, whose policy lets urllib3 start the worker its fetch route needs.
 
 ## The assets
@@ -95,15 +100,16 @@ Its `__init__.py` exports the functions the worker calls, and lists its modules.
 | Pyodide's packages of the managed Python environment: `build/plan.ts`'s `BASE_PACKAGES` and `ALLOWED_PACKAGES`, and what they depend on (21 packages) | bridge-core-pyodide's folder, from the release on GitHub | each file's SHA-256 in the release's lock |
 | certifi, idna and urllib3, in versions that fix the release's advisories, in place of the release's builds | their sdists on PyPI | their SHA-256, pinned in `build/plan.ts`'s `UPGRADES` |
 | Wheels of bridge-core with the shared `*_pb2` modules, and of the host's module | `pip wheel` of each folder | |
-| Each brick library's wheel: `brickutils` and `examples`, at the default library's version | the default library's release ([below](#the-librarys-release)) | their SHA-256 in its manifest |
-| ta 0.11.0, which examples needs and Pyodide has no build of | its sdist on PyPI | its SHA-256, pinned in bridge-core-pyodide's `SDISTS` |
-| `libraries/<name>.json`, each library's file, without indents, since a first visit downloads them, and `libraries/index.json`, their names | `python -m bridge_core.library <folder> --browser`, in CPython | |
-| `libraries/<name>.json` of each R library in `userlibs/`, such as `rexamples` in `userlibs/examples/r`, with `"language": "r"`, among the names in `index.json` | `@microquant/r-bridge`'s `libraryFile()`, which reads its bricks' roxygen tags without R | |
+| ta 0.11.0, on the allow-list, which Pyodide has no build of | its sdist on PyPI | its SHA-256, pinned in bridge-core-pyodide's `SDISTS` |
 | `pyodide-lock.json`, which lists only these | the build | |
-| `environment.json`, the managed environment: its base, its allow-list and what each library declares, which the host's wheel holds too, as `pyodide_host_environment.json` beside its module | `build/plan.ts`'s `environment()` | the build refuses a library that declares a package off the allow-list |
+| `environment.json`, the managed environment: its base and its allow-list, which the host's wheel holds too, as `pyodide_host_environment.json` beside its module | `build/plan.ts`'s `environment()` | |
 
-- **Loaded lazily.** `loadPackage` loads everything from that lock, with no micropip, from nowhere but where the lock names. A worker starts with the host's package, which brings bridge-core, numpy, pandas and protobuf. A library, and each package its modules import, loads when a brick first imports it. So in the lock:
-  - a library's wheel, and ta's, depends on numpy and pandas only;
+- **No brick library.** The assets hold no library's wheel or file.
+  Every library, the app's default libraries among them, comes with Start as a source's packages, which the monoserver reads from the source (`src/library-package.ts`), with what its library declares.
+  The allow-list's sdists are built whichever libraries a workspace has, so a library that declares one, such as examples with ta, finds it.
+
+- **Loaded lazily.** `loadPackage` loads everything from that lock, with no micropip, from nowhere but where the lock names. A worker starts with the host's package, which brings bridge-core, numpy, pandas and protobuf. Each package a library's modules import loads when a brick first imports it. So in the lock:
+  - ta's wheel depends on numpy and pandas only;
   - networkx depends on nothing, where the release's depends on matplotlib;
   - tzdata is what `zoneinfo` imports, since Pyodide has no system time zones.
     pandas names time zones through `zoneinfo` too, so the host loads tzdata for a brick that imports pandas, or a library module that does.
@@ -115,47 +121,59 @@ Its `__init__.py` exports the functions the worker calls, and lists its modules.
   - its allow-list, `ALLOWED_PACKAGES`: the optional packages, each loaded the first time a brick imports it. `NEVER_ALLOWED` names what it never holds: micropip, and plotting and UI packages;
   - each library declares the optional packages its bricks import in its `pyproject.toml`'s `[tool.bricks]` packages.
 
-  The host's module refuses a brick's import outside the standard library, the base, its library's own modules and the packages its library declares, by name, before the call runs, and gives `loadPackagesFromImports` only what the environment holds. A git library's declaration comes in its `pyproject.toml` with Start's packages, and a temporary brick's code, the workspace's own, may import any allow-listed package. The monoserver reads `environment.json` (`src/environment.ts`) to refuse a source whose library declares a package off the allow-list, and to fetch ahead, as a computation starts, the files of the packages its bricks' libraries declare.
-- **Its releases.** Each build names its release of the environment in `environment.json`'s `release`, `ENVIRONMENT_RELEASE` in `build/plan.ts`, such as `py-2026.10`: `py-<year>.<month>`, and `.<n>` for a later one in the same month.
-  Name a new release whenever a change could change what a brick computes, such as Pyodide's version, a package's, bridge-core's or the base's.
+  The host's module refuses a brick's import outside the standard library, the base, its library's own modules and the packages its library declares, by name, before the call runs, and gives `loadPackagesFromImports` only what the environment holds. A library's declaration comes in its `pyproject.toml` with Start's packages, and a temporary brick's code, the workspace's own, may import any allow-listed package. The monoserver reads `environment.json` (`src/environment.ts`) to refuse a source whose library declares a package off the allow-list, and to fetch ahead, as a computation starts, the files of the packages its bricks' libraries declare.
+- **Its releases.** Each build names its release of the environment in `environment.json`'s `release`, `ENVIRONMENT_RELEASE` in `build/plan.ts`, such as `py-2026.11`: `py-<year>.<month>`, and `.<n>` for a later one in the same month.
+  Name a new release whenever a change could change what a brick computes, such as Pyodide's version, a package's, bridge-core's or the base's, or a package added to or taken from the assets.
+  Releases before `py-2026.11` built the default libraries into their assets, as `microquant-brickutils` and `microquant-examples`; a comparison of a lock made on one with this release's packages leaves them out (`FORMER_LIBRARY_PACKAGES` in `src/environment.ts`).
   A workspace's lock pins a release, its bricks run on it until the user takes the update, and a library may name the oldest it needs in its `pyproject.toml`'s `[tool.bricks]` `requires-environment` ([the monoserver](../../monoserver/README.md)).
   The app's release keeps every release's assets ([the release build](../../client/app/README.md#the-release-build)).
 - **Precompiled.** Every zip is stored uncompressed, by `build/repack.py`:
   - the standard library and Pyodide's packages hold bytecode instead of sources;
-  - the wheels the build makes keep their sources, for tracebacks and the bricks' code, with an unchecked `__pycache__/*.pyc` beside each;
-  - a library's wheel leaves out the modules that its `browser-exclude` lists, which a browser can't run and its file doesn't list;
+  - that bytecode has no column tables, which a traceback reads to underline part of a source line, since there's no source line to underline: `build/repack.py` writes it in a Python started with `-X no_debug_ranges`, and they were about a tenth of what a first visit downloads;
+  - the wheels the build makes keep their sources, for tracebacks, with an unchecked `__pycache__/*.pyc` beside each;
   - a wheel's `RECORD` lists bytecode with no hash, as pip does when it compiles.
 - **The runtime's packages.** The build writes `src/packages.json`, every package of the lock by name and version. The monoserver's runtime catalogue reads it (`@microquant/pyodide-host/packages.json`), so a bundle's runtime lock pins them. `test/build.test.ts` checks it against `build/plan.ts` without building, so a change to the plan needs a build.
-- **The library's releases.** The build copies `userlibs/release/releases.json`, the bricks each release of the default library added, changed and removed, to `src/library-releases.json` (`build/library-releases.ts`). The monoserver reads it (`@microquant/pyodide-host/library-releases.json`), so a dagboard built with an older library says which of its bricks changed since. Its tests fail until the copy matches.
 - **Pyodide from jsDelivr**. `cdnAssets()` (`build/cdn.ts`) makes, from the assets, those of a release that takes Pyodide's own files from jsDelivr's copy of the pinned release, `CDN_URL`, never `latest`: the folder without Pyodide's core, standard library and packages, with a lock that names those packages by their URLs and the release's SHA-256, which Pyodide accepts as they are and checks.
-  The lock, the libraries' files and the wheels the build makes stay.
+  The lock and the wheels the build makes stay.
   It gives each external file with its size and SHA-256, from the files the repo pins rather than the CDN: the core and the standard library from the npm package, whose files are the release's, and the packages from bridge-core-pyodide's folder, which `fetch` checked against the release's lock.
   Those are the release's originals, not repacked, so they hold sources rather than bytecode.
   The app's release build uses it with `PYODIDE_SOURCE=cdn` ([the app](../../client/app/README.md#the-release-build)).
-- **The build** needs CPython 3.14, whose bytecode Pyodide 314 runs, and reads PyPI. It keeps a venv for each library in `.build/`, with the library's `requirements.txt` and bridge-core's protobuf. pip builds the wheels there, and bridge-core describes the bricks.
-  It records, in `.build/built.json`, a hash of the files it built each folder from (`build/inputs.ts`): the libraries and their release script, bridge-core, the R libraries and the R bridge's reader, the package lists and this package's Python and build.
+- **The build** needs CPython 3.14, whose bytecode Pyodide 314 runs, and reads PyPI. It keeps a venv with pip alone in `.build/`, where pip builds the wheels.
+  It records, in `.build/built.json`, a hash of the files it built each folder from (`build/inputs.ts`): bridge-core, the package lists and this package's Python and build.
   `npm run su` builds the assets again when the hash differs.
 
 ### The library's release
 
-The assets take the brick libraries only from the default library's release (step 3): each library's wheel and version, from the release's manifest ([userlibs/release](../../../userlibs/release/README.md)).
-The app and the site take the samples from it too: `releasedSamples()` gives the folder of its `dagboards/` and `answers/`, which `@microquant/samples` reads ([the samples](../../samples/README.md)).
-`LIBRARY_RELEASE`, in `build/library.ts`, is the one place that says where the release comes from, exported as `@microquant/pyodide-host/library`.
-- **Now: this commit's libraries.** The build runs `userlibs/release/release.py build` with the first library's venv, and checks that the manifest holds every Python library in `userlibs/`, `brickutils` in `userlibs/py/brickutils` and `examples` in `userlibs/examples/py`, at the version its `pyproject.toml` carries, with the wheels it names.
-  The samples are the files in `userlibs/`, which the release copies as they are.
-  A build of the app isn't a release, so it asks for the bricks changed since `HEAD` (`--since HEAD`): that works in CI's shallow clones, and whether or not the version moved.
-- **Later: a GitHub release asset**, pinned by version and SHA-256, once the public `dagboard-library` is the library's source. Only `build/library.ts` changes then, and the path of the samples' index, which `@microquant/samples` imports for the app's pages.
-- The libraries' folders still give what the release doesn't hold: each library's `requirements.txt` for its venv, its sources for its file, its `browser-exclude`, and the sdists it depends on.
-- **R's libraries** come from the release's source packages of them, as the wheels do: the build checks that the manifest holds every R library in `userlibs/`, at the version its `DESCRIPTION` carries, with the packages it names, and reads each one that `tar` unpacks, for this host's `libraries/`.
-  The webR host's build takes them from the packages too, which `buildRPackages()` has `release.py r-packages` write, for its `libraries.json`.
-  Their `DESCRIPTION` carries the release's version, as `release.py` sets it, and `release.py` refuses one whose version isn't the Python libraries'.
-  The Node harness and the samples read them from `userlibs/` with `releasedRLibraries()`, which refuses the same.
+The assets hold no library: the app reads the default libraries from the default sources' repos.
+The tests that run the default sources serve those repos from the default library's release, and the app and the site take the samples' picture from it: `releasedSamples()` gives the folder of its `dagboards/` and `answers/`, which `@microquant/samples` reads ([the samples](../../samples/README.md)).
+`LIBRARY_RELEASE`, in `build/library/sources.ts`, is the one place that says where the release comes from, exported as `@microquant/pyodide-host/library`.
+Whatever else reads the libraries' or the samples' files, a test or the samples' picture, reads them through it, with `releasedLibraries()`, `releasedRLibraries()`, `rLibraryFolder()` or `releasedSamples()`, or reads a fixture of its own.
+It has two kinds, and `LIBRARY_RELEASE` is the tree's:
+- **`tree`: this commit's libraries,** in `userlibs/`: `brickutils` in `userlibs/py/brickutils`, and `examples` and `rexamples` in `userlibs/examples/py` and `userlibs/examples/r`.
+  The samples are the files in `userlibs/`.
+  An R library must carry the Python libraries' version.
+- **`release`: the published releases that the app's `default-sources.json` names** (`pinnedRelease()`), each by its tag, `ref`, and the SHA-256 of its `source.zip`, `sha256`, the repo's libraries and samples in the repo's own layout, which the repo's release script publishes.
+  The app itself reads the repos at those tags as git sources; these tools read the releases' archives for the tests that need the libraries' files.
+  - `fetchDefaultSources()` fetches each archive from the release's public download URL, `https://github.com/<owner>/<repo>/releases/download/<tag>/source.zip`, with no token, checks it against the pin, and keeps it in `.cache/default-sources/<sha256>.zip` at the repo's root, which `npm ci` leaves alone.
+    It makes no request for an entry that names no `sha256` or an archive already kept, and tries a download again when the network or the server fails.
+  - `npm run fetch:libraries`, from the repo's root, runs it (`build/fetch-libraries.ts`), and so do the app's Vite config and release build, and, as their global setup, the Vitest configs of the packages whose tests read the libraries.
+  - Whatever reads the release unpacks the archives the first time, synchronously, into `.cache/libraries/<pins>/`, in the layout `libraryFolders()` reads: an archive with a library at its top, as brickutils', to `py/<name>/`, and one with `py/` and `r/`, as the samples', to `<name>/`, with its `dagboards/` and `answers/`, which are then the samples.
+    An archive that isn't fetched fails with "run npm run fetch:libraries".
+  - Each repo has its own version, so each R library must carry its own archive's Python library's version.
+  - `npm run pin -- <name> <tag>` (`build/pin.ts`) pins a source to another release: it fetches the archive, and sets the entry's `ref` and `sha256`, and, from the archive that holds the samples, the copy of their index in `singleuser/samples/src/index.json`.
+    It refuses a release whose libraries don't carry its tag's version.
+    When the samples changed, their snapshots are then recorded again, with `npm run record --workspace @microquant/samples`.
+- **The default sources' repos,** as the tests serve them (`defaultSourceRepos()`): a published release's archive as it is, and the tree's laid out as the repos lay theirs out, brickutils' library at its top, and the samples' Python library in `py/`, its R library in `r/` and its `dagboards/`.
+  Each Python library's description, `.dagboard/libraries/<name>.json`, which the libraries' release scripts commit at each tag, is added where the repo keeps none: `describeLibraries()` writes it with `python -m bridge_core.library <folder> --browser`, in a venv of the library's own in `.build/`, with its `requirements.txt` and bridge-core's protobuf, and keeps it in `.cache/descriptions/`, by a hash of the library's files, bridge-core's and the Python's version.
+  `build/describe-libraries.ts`, the global setup of the tests on Pyodide, describes them before the tests start.
+  It needs a CPython 3.11 or later, `python3.14` where it's on `PATH`, and reads PyPI the first time.
 
 ## Files
 
 | File | What |
 |---|---|
 | `src/host.ts` | `pyodideHost`, the worker's handler, and `serveConnections` |
+| `src/host/requests.ts` | Each method's request to the handler, checked |
 | `src/utc.ts` | `utcDate` and `useUtcDate`, the worker's UTC `Date` |
 | `src/wasm.ts` | `boundWebAssembly`, the worker's bounded WebAssembly compile and instantiate |
 | `src/assets.ts` | `loadFromAssets`, which starts Pyodide from the app's assets, or its core from jsDelivr, and loads the host's package with what it depends on; and the messages between the worker and the window, `PYODIDE_LOADED` and `Prestart` |
@@ -164,33 +182,41 @@ The app and the site take the samples from it too: `releasedSamples()` gives the
 | `src/frame.ts` | The frame's program and its messages (`@microquant/pyodide-host/frame`) |
 | `src/relay.ts` | The worker's files, fetched by the window, both ends (`@microquant/pyodide-host/relay`) |
 | `src/packages.json` | The assets' packages, which the build writes (`@microquant/pyodide-host/packages.json`) |
+| `src/library-package.ts` | `libraryPackageFiles`, a library's package as Start's packages carry it (`@microquant/pyodide-host/library-package`) |
 | `py/` | The host's Python package, `pyodide_host`, and its `pyproject.toml` |
 | `build/plan.ts` | What the assets hold, and what their lock changes in the release's entries |
 | `build/assets.ts` | The build of the assets |
-| `build/library.ts` | Where the default library's release comes from, its build, where its samples are, and the checks of its manifest (`@microquant/pyodide-host/library`) |
-| `build/library-releases.ts` | The copy of the default library's releases that the app ships |
-| `build/release-api.ts` | The API check of the default library's releases, which `userlibs/release/release.py` runs to choose the next semver release |
+| `build/library.ts` | The default library's release: the default sources' repos the tests serve from it, its libraries' descriptions, and every name of its parts in `build/library/` (`@microquant/pyodide-host/library`) |
+| `build/library/sources.ts` | Where the release comes from: this commit's tree or the pinned releases, and the paths of the pins and caches |
+| `build/library/fetch.ts` | Fetches the pinned releases' source archives into the cache |
+| `build/library/zip.ts` | Reads a source archive's zip |
+| `build/library/unpack.ts` | Unpacks the pinned releases' archives from the cache |
+| `build/library/released.ts` | What the release holds: its libraries' folders, its Python and R libraries, and where its samples are |
+| `build/describe-libraries.ts` | The global setup that describes the libraries before the tests on Pyodide (`@microquant/pyodide-host/describe-libraries`) |
+| `build/release-api.ts` | The API check of the default library's releases, which the libraries' repos' release scripts run, from a checkout of this workspace, to choose each next semver release |
 | `build/inputs.ts` | What the assets are built from, and the hash each build records |
 | `build/cdn.ts` | The assets of a release that takes Pyodide's own files from jsDelivr, and those files with their pins (`@microquant/pyodide-host/cdn`) |
 | `build/repack.py` | Precompiles a zip and stores it uncompressed |
 
 ## Tests
 
-- `test/utc.test.ts` checks the UTC `Date` in a process in America/New_York. `test/host.test.ts` checks the handler on a fake Pyodide: the order of its calls, a prestart and the Start that claims it, the packages each call loads, in as many rounds as that takes, the analyser's and the scan's calls and PutDataFiles, which load none, the statuses it answers, and `UNAVAILABLE` once Pyodide has failed. `test/build.test.ts` checks the assets' plan, and `test/library.test.ts` the library's release. `test/frame-document.test.ts` checks the frame's bootstrap hash, policy and headers; `test/frame.test.ts` runs `FRAME_PROGRAM`'s text in a frame of stubs: `ready`, the hosts started from the script in classic workers that import it, or in module workers from `data:` URLs where no worker starts from a `blob:` one, held messages, a prestart, the relayed RPC, Start's buffer, `Interrupt` with and without isolation, `loaded`, failures and terminate; and `test/relay.test.ts` checks both ends of the files' relay over a MessageChannel, with the folder they answer for, prefetches, `useRelay` and `importScript`.
+- `test/utc.test.ts` checks the UTC `Date` in a process in America/New_York. `test/host.test.ts` checks the handler on a fake Pyodide: the order of its calls, a prestart and the Start that claims it, the packages each call loads, in as many rounds as that takes, the analyser's and the scan's calls and PutDataFiles, which load none, the statuses it answers, and `UNAVAILABLE` once Pyodide has failed. `test/build.test.ts` checks the assets' plan, `test/library.test.ts` the library's release, and `test/library-package.test.ts` a library's package as Start's packages carry it. `test/frame-document.test.ts` checks the frame's bootstrap hash, policy and headers; `test/frame.test.ts` runs `FRAME_PROGRAM`'s text in a frame of stubs: `ready`, the hosts started from the script in classic workers that import it, or in module workers from `data:` URLs where no worker starts from a `blob:` one, held messages, a prestart, the relayed RPC, Start's buffer, `Interrupt` with and without isolation, `loaded`, failures and terminate; and `test/relay.test.ts` checks both ends of the files' relay over a MessageChannel, with the folder they answer for, prefetches, `useRelay` and `importScript`.
 - `test/pyodide/host.test.ts`, run by `test:pyodide`, starts the host in a worker thread (`test/pyodide/node-host.ts`), in a process in America/New_York, and calls it over a MessageChannel, as the pool does. Pyodide comes from the npm package. bridge_core, the `*_pb2` modules, the host's module and bridge-core's fixture library (`common/workers/py/tests/library`) are mounted from the machine. The tests cover:
   - bricks in UTC;
   - the four methods, on the fixture library's bricks and on temporary ones;
   - faasd-worker's errors;
   - packages loaded from a brick's imports;
   - interrupts that stop a looping brick ten times in a row, written again every 100 ms as the pool does;
+  - an interrupt that stops a package's import halfway, after which the package imports afresh;
   - a brick that calls a null function pointer with ctypes, which fails Pyodide, and the call after it;
   - AnalyzeCode on bridge-core's samples (`common/workers/py/tests/analysis`), which gives their expected analyses, and ReadCode, which reads their steps, with none of their packages loaded; and the files the analyser refuses, which ReadCode reads; AnalyzeProject on the sample project's zip, which gives its expected overview, and a file of it read by its member as it is alone, with its hidden files refused;
   - AnalyzeSheet on bridge-core's sample workbook, which gives its expected analysis, ReadSheet and SheetTables on it, and a file and a range they refuse;
   - ScanCode on bridge-core's scan fixtures (`common/workers/py/tests/scan`), with the lock's and the request's modules, an unreadable file, and none of their packages loaded;
-  - PutDataFiles: a brick that sums a CSV it reads at `data/<path>`, the file replaced, paths refused with nothing written, a file under another file's path, and files removed with the folders they leave empty.
-- `test/pyodide/assets.test.ts` starts the host from the assets instead (`test/pyodide/node-assets.ts`), with every fetch failing. Only Pyodide's script and WebAssembly come from the npm package, since Node reads the script as CommonJS only there. The tests cover:
-  - a lock that lists what `src/packages.json` lists;
+  - PutDataFiles: a brick that sums a CSV it reads at `data/<path>`, the file replaced, paths refused with nothing written, a file under another file's path, and files removed with the folders they leave empty;
+  - scipy loaded whole while SIGINT stops the brick that imports it, so the next brick imports it.
+- `test/pyodide/assets.test.ts` starts the host from the assets instead (`test/pyodide/node-assets.ts`), with every fetch failing, and the libraries' packages in Start's (`test/pyodide/libraries.ts`). Only Pyodide's script and WebAssembly come from the npm package, since Node reads the script as CommonJS only there. The tests cover:
+  - a lock that lists what `src/packages.json` lists, and no library;
   - a worker that starts with bridge-core and the host only, precompiled;
-  - a library, and ta, tzdata, networkx and scipy, loaded when a brick first imports them, and requests and cachetools for a feed whose client imports them;
-  - tzdata, loaded for a brick that imports pandas alone and converts to a named time zone;
-  - every brick of every library, run with its fixtures. A brick that reaches the network fails here, since requests can't block in Node without JSPI, and two examples raise on purpose. The app's browser tests run them in a browser.
+  - ta, tzdata, networkx and scipy, loaded when a brick first imports them, and requests and cachetools for a feed whose client imports them;
+  - tzdata, loaded for a brick that imports pandas alone and converts to a named time zone.
+- `test/pyodide/start-packages.test.ts` starts the host from the assets too, with the libraries' packages in Start's, as `libraryPackageFiles` gives them from the libraries' folders, and runs every brick of every library from them, with the fixtures its description gives. A brick that reaches the network fails here, since requests can't block in Node without JSPI, and two examples raise on purpose. The app's browser tests run them in a browser.

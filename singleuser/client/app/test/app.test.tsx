@@ -4,6 +4,9 @@
 // org, the appearance it saves is the one it reads back, and its branding is always dagboard.ai's,
 // whatever an appearance stores.
 import { click, closeApp, eventually, find, openApp, openSettingsFromSidebar, store } from './app.tsx';
+// The dagboard's page loads with the file's imports, rather than in the first test that opens a
+// dagboard, whose time would then hold the page's load too
+import '@microquant/app-shell/routes/DagboardRoute.tsx';
 import { ROOT_ORG } from '@microquant/contracts/names';
 import type { DagboardJson } from '@microquant/contracts/shared/dagboard';
 import settingsAndLayouts from '@microquant/model/dashboards/utils/converters/dashboard-converter/mocks/lossless/settings-and-layouts.json';
@@ -120,13 +123,82 @@ describe("the browser tab's title", () => {
     const titles: Record<string, string> = {
       '/dagboards': 'Dagboards · dagboard.ai',
       '/shortcuts': 'Keyboard shortcuts · dagboard.ai',
-      '/pro': 'Pro & Enterprise · dagboard.ai',
       // Named once where the page's own name says it
       '/about': 'About dagboard.ai',
     };
     for (const [path, title] of Object.entries(titles)) {
       await openApp(path);
       await eventually(() => expect(document.title, path).toBe(title));
+      closeApp();
+    }
+  });
+
+  it('names a page that reports a problem by its heading, as the others are', async () => {
+    const titles: Record<string, string> = {
+      '/nothing/here': 'Page not found · dagboard.ai',
+      '/bricks/no-such-brick': 'Page not found · dagboard.ai',
+      '/dagboards/no-such-dagboard': 'no-such-dagboard not found · dagboard.ai',
+      '/open': "This link doesn't open anything · dagboard.ai",
+    };
+    for (const [path, title] of Object.entries(titles)) {
+      await openApp(path);
+      await eventually(() => expect(document.title, path).toBe(title));
+      closeApp();
+    }
+
+    // Going there from a page doesn't keep that page's title
+    const { router } = await openApp('/shortcuts');
+    await eventually(() => expect(document.title).toBe('Keyboard shortcuts · dagboard.ai'));
+    await router.navigate({ to: '/nothing/here' });
+    await eventually(() => expect(document.title).toBe('Page not found · dagboard.ai'));
+  });
+});
+
+describe('a page opened from another', () => {
+  const arrival = () => document.querySelector('[data-testid="page-arrival"]');
+
+  it("is said by its title, which a screen reader doesn't say as a script changes it", async () => {
+    const { backend } = await openApp('/');
+    await backend.dagboardRepository.put(PRICES, DAGBOARD, { singleValue: { description: 'Prices' } });
+    closeApp();
+
+    await openApp('/dagboards');
+    await eventually(() => expect(document.title).toBe('Dagboards · dagboard.ai'));
+    // The first page's title is the browser's to say
+    expect(arrival()?.getAttribute('role')).toBe('status');
+    expect(arrival()?.textContent).toBe('');
+
+    await click(await find<HTMLAnchorElement>('main a[href^="/dagboards/prices"]'));
+
+    await eventually(() => expect(arrival()?.textContent).toBe('prices · dagboard.ai'));
+  });
+
+  it('is said for each page it goes to, and not for a change of its search alone', async () => {
+    const { router } = await openApp('/shortcuts');
+    await eventually(() => expect(document.title).toBe('Keyboard shortcuts · dagboard.ai'));
+    await router.navigate({ to: '/dagboards' });
+    await eventually(() => expect(arrival()?.textContent).toBe('Dagboards · dagboard.ai'));
+    await router.navigate({ to: '/shortcuts' });
+    await eventually(() => expect(arrival()?.textContent).toBe('Keyboard shortcuts · dagboard.ai'));
+    await router.navigate({ to: '/dagboards' });
+    await eventually(() => expect(arrival()?.textContent).toBe('Dagboards · dagboard.ai'));
+
+    await router.navigate({ to: '/dagboards', search: { layout: 'xl' } as never });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(arrival()?.textContent).toBe('Dagboards · dagboard.ai');
+  });
+
+  it('is said for an address the app has no page at, which shows inside the layout as every page does', async () => {
+    // A path no route has, a brick's page whose brick isn't there, and an earlier path to no brick
+    for (const path of ['/nothing/here', '/bricks/no-such-brick', '/functions/no-such-brick']) {
+      const { router } = await openApp('/shortcuts');
+      await eventually(() => expect(document.title).toBe('Keyboard shortcuts · dagboard.ai'));
+      await router.navigate({ to: path as never });
+
+      await eventually(() => expect(arrival()?.textContent, path).toBe('Page not found · dagboard.ai'));
+      expect(document.querySelector('main h1')?.textContent, path).toBe('Page not found');
+      // The sidebar stays, to go on from
+      expect(document.querySelector('[data-testid="sidebar"], [data-testid="sidebar-rail"]'), path).not.toBeNull();
       closeApp();
     }
   });

@@ -9,7 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { useBackend } from '../../core/backend/BackendProvider.tsx';
 import { isUnimplementedRejection } from '../../core/backend/errors.ts';
-import { runLogs, type useConsoleLogs } from '../components/BrickConsole.tsx';
+import { pageLine, runLogs, type useConsoleLogs } from '../components/BrickConsole.tsx';
 import { runtimeEnvironmentId } from '../utils/fn-utils.ts';
 import { encodeInputs, type LastRun } from '../utils/last-run.ts';
 import { errorLine, runFailedMessage } from '../utils/run-failure.ts';
@@ -36,7 +36,11 @@ export function useBrickRun({
   code: string | undefined;
   /** The outputs as the code that runs declares them */
   outputs: NonNullable<FunctionInfoJson['metadata']>['outputs'];
-  isCodeDirty: boolean;
+  /**
+   * Whether the editor's code differs from the stored brick's, or undefined until the page has read
+   * the stored brick, as just after a new brick's first save: a run then asks the store
+   */
+  isCodeDirty: boolean | undefined;
   fnEnvironment: string | null;
   log: ReturnType<typeof useConsoleLogs>['log'];
 }) {
@@ -67,7 +71,9 @@ export function useBrickRun({
   // Runs the editor's code: the saved brick when the code is saved, and the code as it is when it
   // isn't. A save that runs the brick says it's saved, before the page knows. A saved brick
   // whose stored code changed elsewhere, as a folder's sync brings it in, before the page shows it,
-  // runs the editor's code, as unsaved, and the page reads the stored brick again.
+  // runs the editor's code, as unsaved, and the page reads the stored brick again. A saved brick the
+  // page hasn't read yet asks the store the same way, so a run just after a first save is the saved
+  // brick's, not a preview.
   const run = useCallback(
     (values: NamedVariable[], { saved = false }: { saved?: boolean } = {}) => {
       const seq = ++runSeq.current;
@@ -86,7 +92,7 @@ export function useBrickRun({
 
       const code = editedCode ?? '';
       const dirty =
-        !saved && canRunUnsaved && (functionId === '' || isCodeDirty);
+        !saved && canRunUnsaved && (functionId === '' || isCodeDirty === true);
       const startTime = new Date().getTime();
       const checked =
         dirty || saved || !canRunUnsaved
@@ -110,14 +116,16 @@ export function useBrickRun({
               queryKey: ['function', functionId],
             });
           }
-          log({
-            msg: storedChanged
-              ? `${t('The saved Logic Brick changed elsewhere: executing the code in the editor (not saved)...')}\n`
-              : unsaved
-                ? `${t('Executing code (not saved)...')}\n`
-                : `${t('Executing code...')}\n`,
-            type: 'info',
-          });
+          log(
+            pageLine(
+              storedChanged
+                ? t('The saved Logic Brick changed elsewhere: executing the code in the editor (not saved)...')
+                : unsaved
+                  ? t('Executing code (not saved)...')
+                  : t('Executing code...'),
+              'info'
+            )
+          );
           return unsaved
             ? functionCatalog.runCode(
                 {
@@ -164,9 +172,16 @@ export function useBrickRun({
           }
           setTestResults(results);
 
+          const ms = new Date().getTime() - startTime;
+          // The console's line under a stack trace says it ended; the status says the brick raised
+          const raised = response.outputs ? undefined : response.error;
           log({
-            msg: `${t('Code execution complete ({ms}ms).', { ms: new Date().getTime() - startTime })}\n`,
-            type: 'info',
+            ...pageLine(t('Code execution complete ({ms}ms).', { ms }), 'info'),
+            ...(raised && {
+              status: raised.message
+                ? t('Run failed: {error}', { error: raised.message })
+                : t('Code execution failed ({ms}ms).', { ms }),
+            }),
           });
           setIsComputing(false);
         })
@@ -177,26 +192,32 @@ export function useBrickRun({
           if (unsaved && (await isUnimplementedRejection(errResponse))) {
             // The backend runs saved bricks only, so Run waits for a save
             setCanRunUnsaved(false);
-            log({
-              msg: `${t('This backend runs saved code only: save the Logic Brick to run it.')}\n`,
-              type: 'warn',
-            });
+            log(
+              pageLine(
+                t('This backend runs saved code only: save the Logic Brick to run it.'),
+                'warn'
+              )
+            );
           } else if (errResponse.status === 504) {
-            log({
-              msg: `${t('Code execution timed out, request took too long. ({ms}ms).', { ms: new Date().getTime() - startTime })}\n`,
-              type: 'stderr',
-            });
+            log(
+              pageLine(
+                t('Code execution timed out, request took too long. ({ms}ms).', { ms: new Date().getTime() - startTime }),
+                'stderr'
+              )
+            );
           } else if (errResponse.status === 499) {
             abortController.current = new AbortController();
 
-            log({
-              msg: `${t('Code execution aborted ({ms}ms).', { ms: new Date().getTime() - startTime })}\n`,
-              type: 'warn',
-            });
+            log(
+              pageLine(
+                t('Code execution aborted ({ms}ms).', { ms: new Date().getTime() - startTime }),
+                'warn'
+              )
+            );
           } else {
             // The runtime's reason, such as an output it can't send
             const msg = await runFailedMessage(errResponse, new Date().getTime() - startTime);
-            log({ msg: `${msg}\n`, type: 'stderr' });
+            log(pageLine(msg, 'stderr'));
           }
           setTestResults([]);
 
@@ -224,10 +245,7 @@ export function useBrickRun({
       },
     });
     setIsComputing(false);
-    log({
-      msg: `${t('Computation aborted by user.')}\n`,
-      type: 'stdout',
-    });
+    log(pageLine(t('Computation aborted by user.'), 'stdout'));
   }, [log]);
 
   // Another brick starts with no run: the one going is stopped, and its answer dropped

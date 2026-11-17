@@ -2,7 +2,7 @@
 
 The dagboard.ai website's pages, as the `@microquant/site` workspace package: the docs, the sample gallery, and the legal pages, which show microQuant's Termly documents, as static HTML whose only script, in a build that counts page views, is its own analytics file ([below](#analytics)).
 The app's release holds them, beside the app's files, at the app's origin ([below](#in-the-apps-release)), and the app is `@microquant/app` ([its README](../client/app/README.md)).
-The landing and its prompt went when the site merged into the app, whose home is the one landing and the one prompt, and the site has no Hosting site of its own.
+The app's home is the one landing and the one prompt, and the site has no Hosting site of its own.
 
 ## Run
 
@@ -26,8 +26,11 @@ The docs name the app's host, `dagboard.ai`; `SITE_APP_URL` names another app, e
 
 Each HTML file in `src/` is a page, built to the same path: the docs in `docs/` (`/docs/`, [below](#the-docs)), the legal pages `legal/terms/`, `legal/privacy/`, `legal/cookies/` and `legal/disclaimer/`, and `legal/your-data/` ([below](#the-legal-pages)), and the gallery, `samples/` (`/samples/`). A page has its `<title>`, its description and one `<main>`. `vite/pages.ts`, a Vite plugin, does the rest:
 - **The layout.** It adds the shared head, with the stylesheet (`src/site.css`), the favicons and, in a build that counts page views, the analytics script, the header, with the logo, `NAV`'s Docs and Samples, and Open the app, at `/`, and the footer, with the legal pages and Your data, and the Discord that the app's Learn more links too (`COMMUNITY`, from the app's config), in a new tab. On a phone, the header shows only the logo and Open the app.
-- **Brand.** The logos and favicons are the app's own files, read from `singleuser/client/app/public/`, so a new brand replaces one set. The light or dark one shows by the system's `prefers-color-scheme`. The build hashes them into `site/` and inlines none (`assetsInlineLimit: 0`). The site uses system fonts.
-- **The gallery.** `<div data-gallery></div>`, on the gallery's page, becomes one card per sample of `@microquant/samples`' `SAMPLES`, mixed across the categories as the app's home row shows them (`mixedSamples`), drawn as the home's dagboard cards are.
+- **Brand.** The logos and favicons are the app's own files, read from `singleuser/client/app/public/`, so a new brand replaces one set. The light or dark one shows by the system's `prefers-color-scheme`. The build hashes them into `site/` and inlines none (`assetsInlineLimit: 0`).
+- **Fonts.** The site uses the app's fonts, Geist and Geist Mono, from the same Fontsource packages' Latin files as the app's (`src/site.css`), which the build hashes into `site/`, so its policy allows fonts from its own origin only (`vite/headers.ts`).
+  The system's fonts show text outside Latin.
+- **The docs' text** is set in `.prose`: a measure of about 70 characters, three heading sizes, each section set off by a rule above its heading, and lists, tables, code and callouts (`blockquote` or `aside`) styled to match.
+- **The gallery.** `<div data-gallery></div>`, on the gallery's page, becomes one card per sample of `@microquant/samples`' `SAMPLES`, or, in an app's release built with its default sources, of the samples' default source, as the app's pages show them, mixed across the categories as the app's home row shows them (`mixedSamples`), drawn as the home's dagboard cards are.
   Each card is one link to `/samples/<file>`, which imports the sample and opens its dagboard in the app, with a ring when the keyboard focuses it.
   It holds the picture of the sample's first chart, the app's own `/samples/<file>.svg`, then the title, the line, and its category, its bricks' language and its data, made up or public, from its tags, each named on hover.
   The credit and licence end it, smaller, as text, with no link out.
@@ -45,7 +48,7 @@ The docs are for someone using the app: `docs/index.html` and a page per entry o
 The app's Learn more, Search and Make open these pages, and its Search reads their headings from the app's own files.
 So each page's text is the app's file of it, `<path>.html` in [the app's `src/docs/`](../client/app/src/docs/), and `DOCS`, with each page's title and description, is the app's `src/docs/pages.ts`.
 Each page here is a shell, whose `<main class="docs">` holds the menu and `<article data-doc></article>`, which the plugin makes the page's `<article class="prose">`, with its title, its text and the next page.
-It links another page at its `/docs/` path, a legal page, which the app links as `/legal/<path>`, at its own, `/legal/<path>/`, the app's gallery at the gallery's page, `/samples/`, and the app's other pages and what the app opens, such as Settings, in the app, at `/`.
+It links another page at its `/docs/` path, a legal page, which the app links as `/legal/<path>`, at its own, `/legal/<path>/`, the app's gallery at the gallery's page, `/samples/`, the app's other pages in the app, a Settings section at `/?settings=<id>`, which the app opens at that section, and what no address opens, such as Make, at the app's home page, `/`.
 
 - **Sources.** Each claim comes from what the code does, through the READMEs of the app, the monoserver, backend-worker, the Pyodide host, the samples and the two libraries, and the labels the app shows (ui-core, ui-kit and the app's own). A change there that a page states should change the page too.
 - **No sizes or timings,** which change with each release, and no links to the source while the repository is private.

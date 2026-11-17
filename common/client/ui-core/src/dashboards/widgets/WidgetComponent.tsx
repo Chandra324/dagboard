@@ -29,6 +29,7 @@ import { CommonInjectedStylesWrapper } from '@microquant/ui-kit/core/common/Comm
 import AppErrorBoundry from '@microquant/ui-kit/core/custom/CustomErrorBoundry.tsx';
 import CustomIcon from '@microquant/ui-kit/core/custom/CustomIcon.tsx';
 
+import { useCrashReport } from '../../core/common/crash-batch.ts';
 import { useIsLayoutMode } from '../edit-mode/useIsLayoutMode.ts';
 import { useDagboardContext } from '../providers/DagboardProvider/DagboardProvider.tsx';
 import {
@@ -105,6 +106,9 @@ export const WidgetComponent = memo(function WidgetComponent({
     (widget.settings.find((it) => it.name == 'CSS')?.value as string) || '';
   const isVizWidget = widgetConfig?.kind == 'visualization';
   const isLayoutMode = useIsLayoutMode() && isRootDagboard;
+  // A screen reader says that it couldn't be drawn, by its label, else by its kind, as an
+  // input widget's label may be blank, and a widget may have none
+  const crash = useCrashReport(widget.label?.trim() || widget.subType);
   // the frame shows a visualization's label
   const unknownWidget = (
     <UnknownWidget
@@ -126,13 +130,25 @@ export const WidgetComponent = memo(function WidgetComponent({
   if (unsetInput && isVizWidget) {
     return (
       <Stack h="100%" align="center" justify="center" gap={0}>
-        {isLayoutMode && <CustomIcon icon={widgetConfig!.icon} size="xl" />}
+        {/* Edit mode's only sign of the brick's type, so a screen reader says it too */}
+        {isLayoutMode && (
+          <Box
+            component="span"
+            role="img"
+            aria-label={widget.subType}
+            display="inline-flex"
+          >
+            <CustomIcon icon={widgetConfig!.icon} size="xl" />
+          </Box>
+        )}
       </Stack>
     );
   }
 
   return (
     <AppErrorBoundry
+      onCatch={crash.crashed}
+      onRecover={crash.recovered}
       alternative={(error) => (
         <Stack justify="center" align="center" h="100%" w="100%" gap="xs">
           <CustomIcon icon="tabler:alert-triangle" />

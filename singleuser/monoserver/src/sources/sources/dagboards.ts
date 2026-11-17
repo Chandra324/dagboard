@@ -7,13 +7,15 @@ import { originName, type BundleOrigin } from '@microquant/contracts/bundles';
 import { gitReference, gitReferenceText } from '@microquant/contracts/dgb';
 import { Code, RpcError } from '@microquant/contracts/rpc';
 import type { ShareCheck } from '@microquant/contracts/storage';
-import { BROWSER_BUCKET, sourceOfBrick, type CopyDagboardRequest, type CopyDagboardResponse, type PinnedBrick } from '@microquant/contracts/sources';
+import {
+  BROWSER_BUCKET, sourceOfBrick, type CopyDagboardRequest, type CopyDagboardResponse, type LibraryVersionChoice, type PinnedBrick,
+} from '@microquant/contracts/sources';
 import { forgetSource, readStoredSources, sourcesWrite } from '../../bundles/sources.ts';
 import { isObject } from '../../json.ts';
 import type { ObjectKey, ObjectStore, SaveRequest } from '../../store/object-store.ts';
 import { CopyPlan } from '../copy-plan.ts';
 import type { SourceRecord } from '../driver.ts';
-import { brickIdsOf, mapBricks, ownBricks } from '../dagboard-bricks.ts';
+import { brickIdsOf, mapBricks, mapEveryBrick, ownBricks } from '../dagboard-bricks.ts';
 import { readPinOf } from '../pinned.ts';
 import { crossSource, ownBricksStay, readOnly, untrustedCopy } from '../refusals.ts';
 import { BROWSER_TITLE, DAGBOARD, type OpenSource, type SourcesContext } from './context.ts';
@@ -25,6 +27,13 @@ const previewKey = (id: string): ObjectKey => ({ type: 'google.protobuf.Struct',
 const builtWithKey = (id: string): ObjectKey => ({ type: 'google.protobuf.Struct', id: `built-with/${id}` });
 /** The objects kept beside a dagboard, under its id, which a copy carries and a move deletes with it. */
 const besideDagboard = (id: string): ObjectKey[] => [{ type: SNAPSHOT, id }, previewKey(id), builtWithKey(id)];
+
+/**
+ * A dagboard copied into the workspace, in the gateway's JSON, aligned on the workspace's versions
+ * of its git libraries, where it passes their checks beside `saved`, the results it carries: the
+ * libraries whose check failed are its choices (LibraryUpdates.align()).
+ */
+export type AlignCopy = (object: JsonObject, saved: JsonObject | null | undefined) => Promise<{ object: JsonObject; choices: LibraryVersionChoice[] }>;
 
 /** The dagboards of the sources, for Sources. */
 export class SourceDagboards {
@@ -43,7 +52,7 @@ export class SourceDagboards {
     }
     const records = await this.ctx.added();
     const record = records[this.ctx.indexOf(records, bucket)];
-    const connection = await this.ctx.readableConnection(record);
+    const connection = await this.ctx.connections.readableConnection(record);
     if (connection.share === undefined) {
       throw noShare(record.title);
     }
@@ -73,29 +82,48 @@ export class SourceDagboards {
   }
 
   appDagboard(source: OpenSource, object: JsonObject | null): JsonObject | null {
-    if (source.browser || object === null) {
+    if (object === null) {
       return object;
     }
-    return mapBricks(object, (id) => (id.startsWith(`${BROWSER_BUCKET}/`) ? this.ctx.brickId(source, id.slice(BROWSER_BUCKET.length + 1)) : id));
+    const own = source.browser
+      ? object
+      : mapBricks(object, (id) => (id.startsWith(`${BROWSER_BUCKET}/`) ? this.ctx.brickId(source, id.slice(BROWSER_BUCKET.length + 1)) : id));
+    const forms = this.ctx.libraryIds;
+    return forms === undefined ? own : mapEveryBrick(own, (id) => forms.short(id));
   }
 
-  async storedDagboard(source: OpenSource, title: string, object: JsonValue | undefined): Promise<JsonValue | undefined> {
-    if (!isObject(object)) {
-      return object;
+  async storedDagboard(source: OpenSource, title: string, given: JsonValue | undefined): Promise<JsonValue | undefined> {
+    if (!isObject(given)) {
+      return given;
     }
+    // The libraries' bricks the app names short are stored by their stored ids, which are never a source's
+    const forms = this.ctx.libraryIds;
+    const object = forms === undefined ? given : mapEveryBrick(given, (id) => forms.stored(id));
     const records = await this.ctx.added();
     const { toPin, pinnedAt, others } = otherSourcesBricks(object, records, source.namespace);
     if (others.length > 0) {
       const where = source.browser ? BROWSER_TITLE : await this.ctx.title(source.namespace);
       throw crossSource(title, source.namespace, where, [...new Set(others)].sort());
     }
+    // A brick added from a git source takes the commit of its library the workspace runs, where
+    // that commit has it, and otherwise the commit the source is at, which the workspace keeps
     const commits = new Map<string, string>();
-    for (const [namespace, record] of toPin) {
-      commits.set(namespace, (await this.pins.keepAt(record))!);
+    const sourceCommits = new Map<string, string>();
+    for (const [namespace, { record, paths }] of toPin) {
+      const inDagboard = [...pinnedAt.values()].filter((pinned) => pinned.record.namespace === namespace).map(({ commit }) => commit);
+      const inUse = await this.pins.workspaceCommit(record, inDagboard);
+      for (const path of paths) {
+        let commit = inUse !== undefined && (await this.pins.hasBrick(namespace, inUse, path)) ? inUse : sourceCommits.get(namespace);
+        if (commit === undefined) {
+          commit = (await this.pins.keepAt(record))!;
+          sourceCommits.set(namespace, commit);
+        }
+        commits.set(`${namespace}/${path}`, commit);
+      }
     }
     // A commit it pins that a source is at is kept too, as one its bricks were picked at
     for (const { record, commit } of pinnedAt.values()) {
-      if (commits.get(record.namespace) !== commit && (await readPinOf(this.ctx.browser.store, record.namespace, commit)) === undefined) {
+      if (sourceCommits.get(record.namespace) !== commit && (await readPinOf(this.ctx.browser.store, record.namespace, commit)) === undefined) {
         // Never in the way of the save
         await this.pins.keepAt(record, commit).catch(() => undefined);
       }
@@ -107,13 +135,13 @@ export class SourceDagboards {
         return id;
       }
       if (of.namespace !== source.namespace) {
-        return gitReferenceText({ repo: of.namespace, commit: commits.get(of.namespace)!, path: of.path });
+        return gitReferenceText({ repo: of.namespace, commit: commits.get(`${of.namespace}/${of.path}`)!, path: of.path });
       }
       return `${BROWSER_BUCKET}/${of.path}`;
     });
   }
 
-  async copyDagboard({ from, id, to, move = false, dryRun = false, trust = false }: CopyDagboardRequest): Promise<CopyDagboardResponse> {
+  async copyDagboard({ from, id, to, move = false, dryRun = false, trust = false, align = false }: CopyDagboardRequest, aligned?: AlignCopy): Promise<CopyDagboardResponse> {
     const source = await this.ctx.open(from);
     const target = await this.ctx.open(to);
     if (source.namespace === target.namespace) {
@@ -147,10 +175,19 @@ export class SourceDagboards {
       pinned.push({ from: brick, to: reference });
       references.set(`${BROWSER_BUCKET}/${name}`, reference);
     }
-    await plan.named(source, JSON.stringify(object));
+    await plan.named(source, JSON.stringify(object), object);
     if (!dryRun) {
       await plan.check();
-      const copied = object === null ? object : mapBricks(object, (brick) => references.get(brick) ?? brick);
+      let copied = object === null ? object : mapBricks(object, (brick) => references.get(brick) ?? brick);
+      // Into the workspace, on its versions of the git libraries, or nothing, for the user's choice
+      if (align && target.browser && aligned !== undefined && copied !== null) {
+        const snapshot = await source.store.get(SNAPSHOT, id).then(({ object: results }) => results, () => undefined);
+        const { object: moved, choices } = await aligned(copied, snapshot);
+        if (choices.length > 0) {
+          return { id, pinned, data: plan.data, choices };
+        }
+        copied = moved;
+      }
       const save: SaveRequest[] = [{
         type: DAGBOARD, id, object: copied ?? undefined, schemaVersion: metadata.schemaVersion, searchMetadata: metadata.searchMetadata,
         disallowOverwrite: true,
@@ -203,15 +240,15 @@ async function savesBeside(store: ObjectStore, id: string): Promise<SaveRequest[
 
 /**
  * The bricks of a dagboard saved into the source `namespace` that are other sources' the user
- * added: the git sources whose bricks it uses, to pin, by namespace; the git sources at a commit
- * it pins already, by `<namespace>@<commit>`; and the ids of other plain-file sources' bricks,
- * which it can't use.
+ * added: the git sources whose bricks it uses, to pin, by namespace, with those bricks' module
+ * paths; the git sources at a commit it pins already, by `<namespace>@<commit>`; and the ids of
+ * other plain-file sources' bricks, which it can't use.
  */
 function otherSourcesBricks(object: JsonObject, records: SourceRecord[], namespace: string): {
-  toPin: Map<string, SourceRecord>; pinnedAt: Map<string, { record: SourceRecord; commit: string }>; others: string[];
+  toPin: Map<string, { record: SourceRecord; paths: Set<string> }>; pinnedAt: Map<string, { record: SourceRecord; commit: string }>; others: string[];
 } {
   const namespaces = records.map((record) => record.namespace);
-  const toPin = new Map<string, SourceRecord>();
+  const toPin = new Map<string, { record: SourceRecord; paths: Set<string> }>();
   const pinnedAt = new Map<string, { record: SourceRecord; commit: string }>();
   const others: string[] = [];
   for (const id of brickIdsOf(object)) {
@@ -224,7 +261,9 @@ function otherSourcesBricks(object: JsonObject, records: SourceRecord[], namespa
     if (of !== undefined && of.namespace !== namespace) {
       const record = records.find((other) => other.namespace === of.namespace);
       if (record?.kind === 'git') {
-        toPin.set(of.namespace, record);
+        const pinning = toPin.get(of.namespace) ?? { record, paths: new Set<string>() };
+        pinning.paths.add(of.path);
+        toPin.set(of.namespace, pinning);
       } else {
         others.push(id);
       }

@@ -2,11 +2,11 @@
 // offer beside the +, while the first-use tips and the first brick's callout wait, then its seven
 // steps, each moving on once it's done and counting its parts as they're done, with Fill in for the
 // exact names, to an app whose chart shows the prices' moving average, computed again for another
-// ticker and saved, and its end; it isn't offered again, and the next new dagboard has the tips that
-// waited for it, then the callout. Not now, after which the tips and the callout come back, and
-// Learn more's "Tutorial: build your first app", which starts it on a new dagboard, with Skip step,
-// Back, Next and End tutorial from the keyboard. The fixtures check that no request leaves the
-// origin.
+// ticker and saved, and its end, which a live region says and Escape closes; it isn't offered
+// again, and the next new dagboard has the tips that waited for it, then the callout. The offer,
+// which a live region says and Tab from the + reaches, and its Not now, from the keyboard, after
+// which the tips and the callout come back, and Learn more's "Tutorial: build your first app",
+// which starts it on a new dagboard, with Skip step, Back, Next and End tutorial from the keyboard. The fixtures check that no request leaves the origin.
 import type { Page } from '@playwright/test';
 import { AVERAGE_BRICK, PRICES_BRICK, REAL_PRICES_BRICK } from '@microquant/ui-core/core/tips/first-app.ts';
 import { expect, test } from './fixtures.ts';
@@ -43,6 +43,9 @@ test("a new visitor builds a first app with the tutorial on their first new dagb
   await expect(page).toHaveURL(/\/dagboards\/_new(\?|$)/);
   const offer = offerOf(page);
   await expect(offer).toContainText('Build your first app in 2 minutes?');
+  // Said once, as it shows unasked and leaves the focus where it was
+  await expect(page.getByRole('status').filter({ hasText: 'Build your first app in 2 minutes?' })).toContainText('Press Tab from the add button');
+  await expect(offer.locator(':focus')).toHaveCount(0);
   await expect(page.locator('[data-tip-set]')).toHaveCount(0);
   await expect(calloutOf(page)).toHaveCount(0);
   await offer.getByRole('button', { name: 'Start' }).click();
@@ -92,9 +95,13 @@ test("a new visitor builds a first app with the tutorial on their first new dagb
   await plus.click();
   await page.locator('[data-tour="dagboard-add-logic"]').click();
   await expect(tooltip).toContainText(`pick ${PRICES_BRICK}`);
-  // and in the brick picker's search, without picking
+  // and in the brick picker's search, without picking. Once the picker has given its search the
+  // focus, as it does on a timer as it opens: the search puts back what's picked, nothing, as it
+  // loses the focus, so a focus that came to it after Fill in, and went on, would empty it
+  const searchField = picker.getByPlaceholder('Logic Brick ID');
+  await expect(searchField).toBeFocused();
   await tooltip.getByRole('button', { name: 'Fill in pseudorandom_hloc' }).click();
-  await expect(picker.getByPlaceholder('Logic Brick ID')).toHaveValue('pseudorandom_hloc');
+  await expect(searchField).toHaveValue('pseudorandom_hloc');
   await page.getByRole('option', { name: new RegExp(PRICES_BRICK.replaceAll('.', '\\.')) }).click();
 
   // 3. Wired to the input there, with its dates
@@ -158,8 +165,17 @@ test("a new visitor builds a first app with the tutorial on their first new dagb
   await expect(end.getByRole('button', { name: 'Make' })).toBeVisible();
   await expect(end).toContainText(`Its prices are made up by ${PRICES_BRICK}, a mock feed. For real ones, swap in ${REAL_PRICES_BRICK} later`);
   await expect(tooltip).toHaveCount(0);
-  await end.getByRole('button', { name: 'Close' }).click();
-  await expect(end).toHaveCount(0);
+  // Said once it shows, as it takes no focus from the Save dialog
+  await expect(page.getByRole('status').filter({ hasText: 'Done: that’s a dagboard' })).toContainText('Next, make bricks of your own with Make');
+  // Escape closes it, as Close does, and the focus goes back to the toolbar it came from. The first
+  // save's toast, which Escape closes first, may take an Escape before it
+  await page.locator('[data-tour="dagboard-toolbar-edit"]').focus();
+  await end.getByRole('button', { name: 'Make' }).focus();
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(end).toHaveCount(0, { timeout: 1000 });
+  }).toPass();
+  await expect(page.locator('[data-tour="dagboard-toolbar-edit"]')).toBeFocused();
 
   // Not offered again: a new dagboard has the edit mode's tips, which waited while it showed, then
   // the callout, which waits while they show
@@ -172,10 +188,33 @@ test("a new visitor builds a first app with the tutorial on their first new dagb
   await expect(offer).toHaveCount(0);
 });
 
-test("the tutorial's Not now, after which the tips and the callout come back, and Learn more's Tutorial: build your first app, which starts it on a new dagboard, with Skip step, Back, Next and End tutorial from the keyboard", async ({ page }) => {
+test("the tutorial's Not now, after which the tips and the callout come back, and Learn more's Tutorial: build your first app, which starts it on a new dagboard, with Skip step, Back, Next and End tutorial from the keyboard", async ({ page, browserName }) => {
   await page.goto('/dagboards/_new');
   const offer = offerOf(page);
-  await offer.getByRole('button', { name: 'Not now' }).click();
+  // Next after the + in the Tab order: in from the +, and back with Shift+Tab
+  const plus = page.locator('[data-tour="dagboard-add-floating"]');
+  await expect(offer).toBeVisible();
+  await plus.focus();
+  await page.keyboard.press('Tab');
+  await expect(offer.getByRole('button', { name: 'Not now' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(plus).toBeFocused();
+  // And on from its last button to what follows the + on the page, so it can be passed by
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(offer.getByRole('button', { name: 'Start' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(offer.locator(':focus')).toHaveCount(0);
+  await expect(plus).not.toBeFocused();
+  // Nothing follows the + on a new dagboard, so the focus leaves the page, as Tab from the + does.
+  // Firefox, with no browser window around the page to take it, leaves it on the page's body
+  await expect.poll(() => page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  if (browserName !== 'firefox') {
+    await expect(page.locator('body')).not.toBeFocused();
+  }
+  await plus.focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
   await expect(offer).toHaveCount(0);
   const tips = page.locator('[data-tip-set="dagboard-edit"]');
   await expect(tips).toBeVisible();
@@ -189,15 +228,20 @@ test("the tutorial's Not now, after which the tips and the callout come back, an
   // Learn more's Tutorial: build your first app, on a new dagboard, at once
   await page.goto('/');
   await page.getByTestId('sidebar').getByRole('button', { name: 'Learn more' }).click();
-  await page.getByRole('menuitem', { name: 'Tutorial: build your first app' }).click();
+  await page.getByRole('menuitem', { name: 'Tutorial: build your first app' }).focus();
+  await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/dagboards\/_new(\?|$)/);
   await atStep(page, 1, 'input');
+  // Asked for from the keyboard, its first card takes the focus, as Start gives it
+  await expect(tooltipOf(page).getByRole('button', { name: 'Skip step' })).toBeFocused();
   await expect(offer).toHaveCount(0);
   await expect(calloutOf(page)).toHaveCount(0);
 
-  // Tab goes round the tooltip's buttons, whose focus stays in it as the steps change
+  // Tab goes through the tooltip's buttons, and on from its last, or back from its first, to the
+  // + that the step points at, as Escape does; its focus stays in it as the steps change
   const tooltip = tooltipOf(page);
   const button = (name: string) => tooltip.getByRole('button', { name, exact: true });
+  const add = page.locator('[data-tour="dagboard-add-floating"]');
   await tooltip.focus();
   await page.keyboard.press('Tab');
   await expect(button('Or describe your app and let the assistant build it')).toBeFocused();
@@ -206,9 +250,15 @@ test("the tutorial's Not now, after which the tips and the callout come back, an
   await page.keyboard.press('Tab');
   await expect(button('Skip step')).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(button('Or describe your app and let the assistant build it')).toBeFocused();
+  await expect(add).toBeFocused();
+  await button('Or describe your app and let the assistant build it').focus();
   await page.keyboard.press('Shift+Tab');
-  await expect(button('Skip step')).toBeFocused();
+  await expect(add).toBeFocused();
+  await button('Skip step').focus();
+  await page.keyboard.press('Escape');
+  await expect(add).toBeFocused();
+  await atStep(page, 1, 'input');
+  await button('Skip step').focus();
   await page.keyboard.press('Enter');
   await atStep(page, 2, 'brick');
   await expect(button('Skip step')).toBeFocused();

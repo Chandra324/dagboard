@@ -1,9 +1,9 @@
 // The sources of bricks and dagboards that the app reads and writes in place.
 
 import type {
-  AddSourceRequest, ApplyUpdateRequest, CommitGitBrickRequest, CommitGitBrickResponse, CopyDagboardRequest, CopyDagboardResponse,
+  AddSourceRequest, ApplyLibraryUpdateRequest, ApplyUpdateRequest, CheckLibraryUpdateRequest, CommitGitBrickRequest, CommitGitBrickResponse, CopyDagboardRequest, CopyDagboardResponse,
   EnvironmentCheck, EnvironmentStatus, GitVersionReview, GitVersions, LibraryNote, ListSourcesResponse, NeededLibraries, PinnedCommit,
-  PinnedCommitRequest, PublishGitBranchRequest, PublishGitBranchResponse, ReviewGitVersionRequest, Source, SourcePreview,
+  LibraryUpdateCheck, LibraryUpdateResult, LockHistory, LockRollback, PinnedCommitRequest, PublishGitBranchRequest, PublishGitBranchResponse, ReviewGitVersionRequest, RollBackLockRequest, Source, SourcePreview,
   SourceUpdateReview, SourceUsage, TrustGitVersionRequest, UpdateSourceRequest as UpdateWorkspaceSourceRequest,
 } from '@microquant/contracts/sources';
 import type { StorageFolderHandle } from '@microquant/contracts/storage';
@@ -24,6 +24,11 @@ export interface WorkspaceSources {
    */
   list(): Promise<ListSourcesResponse>;
   add(request: AddSourceRequest): Promise<Source>;
+  /**
+   * Adds back the app's default sources the workspace doesn't have, which list() names in
+   * `missingDefaults`, each at the release the app names, and answers the sources then.
+   */
+  addDefaults?(): Promise<ListSourcesResponse>;
   /**
    * The source a request to add one names, as add() would add it, with where the environment it was
    * made in differs from the workspace's and the update the app proposes, adding nothing. Rejects as
@@ -59,8 +64,9 @@ export interface WorkspaceSources {
    */
   pickFolder?(): Promise<StorageFolderHandle | undefined>;
   /**
-   * Asks the browser to let the app write to a folder source again, as it asks after a reload,
-   * which needs a click, and answers whether it may now. With pickFolder.
+   * Asks the browser to let the app use a folder source again, as it asks after a reload, which
+   * needs a click: to write there, or to read alone for a read-only source. Answers whether it may
+   * now. With pickFolder.
    */
   allowFolder?(source: Source): Promise<boolean>;
   /**
@@ -97,6 +103,30 @@ export interface WorkspaceSources {
   reviewGitVersion?(request: ReviewGitVersionRequest): Promise<GitVersionReview>;
   /** Keeps a git library's commit in the workspace, trusted, once the user reviewed it, so a dagboard's bricks may move to it. */
   trustGitVersion?(request: TrustGitVersionRequest): Promise<void>;
+  /**
+   * Checks each of the browser workspace's dagboards that uses a git library at another commit at
+   * the one the user reviewed and trusted, `to`: its bricks' API there, then its results
+   * recomputed there beside its saved ones. No dagboard changes. Rejects with UNTRUSTED_SOURCE for
+   * a commit the user hasn't trusted, and FAILED_PRECONDITION for one the workspace doesn't keep or
+   * one of the user's own.
+   */
+  checkLibraryUpdate?(request: CheckLibraryUpdateRequest): Promise<LibraryUpdateCheck>;
+  /**
+   * Moves the dagboards the user confirmed after checkLibraryUpdate, those that passed, to the
+   * library's commit, which the workspace's lock pins from then on. Rejects as checkLibraryUpdate does.
+   */
+  applyLibraryUpdate?(request: ApplyLibraryUpdateRequest): Promise<LibraryUpdateResult>;
+  /**
+   * The states the workspace's lock has had, each the git libraries' commits its dagboards pinned,
+   * the one it's in now first.
+   */
+  lockHistory?(): Promise<LockHistory>;
+  /**
+   * Keeps the commits of one of the lock's states again, and names the libraries whose commit
+   * differs, each to check and apply with checkLibraryUpdate and applyLibraryUpdate. Rejects with
+   * NOT_FOUND for a state the history doesn't have.
+   */
+  rollBackLock?(request: RollBackLockRequest): Promise<LockRollback>;
   /**
    * The release of the managed Python environment the workspace's lock pins, the one its bricks run
    * on, the app's, the update the app offers, and the libraries and dagboards brought in that need

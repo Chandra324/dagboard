@@ -78,6 +78,7 @@ export function variableText(variable: NamedVariable, locale: string): string {
             )
           );
     }
+    // A multimap or a scalarmap: its pairs, each as its name and its value
     default:
       return listText(
         (value as [string, unknown][]).map(
@@ -127,5 +128,10 @@ export function dagboardTitle(dashboardId: string): string {
  * hold made `_`, and without the dots and spaces that a file name can't start or end with.
  */
 export function pdfFileName(title: string): string {
-  return `${fileNameBase(title) || t('Untitled Dagboard')}.pdf`;
+  return `${pdfName(title)}.pdf`;
+}
+
+/** The name of a PDF of the dagboard titled `title`, as pdfFileName gives it, without its `.pdf`. */
+export function pdfName(title: string): string {
+  return fileNameBase(title) || t('Untitled Dagboard');
 }

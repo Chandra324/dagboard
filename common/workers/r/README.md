@@ -9,14 +9,29 @@ The host that runs it in the browser, beside the Pyodide host, is the webR host 
 | `R/json.R` | Writes JSON, protojson's way: int64s as strings, `NaN` and the infinities as strings, times in RFC 3339, bytes in base64 |
 | `R/types.R` | Reads a brick's roxygen tags into the `type_system.DataType`s they declare |
 | `R/decode.R` | What a brick receives for a `wire_types.Value`, by the type it declares |
-| `R/encode.R` | The `wire_types.Value` that a brick's result gives |
-| `R/run.R` | The bridge's calls: describing a brick, running it, checking its syntax |
+| `R/encode.R` | The `wire_types.Value` that a brick's result gives, by its declared type or its R type, and its scalars |
+| `R/encode-array.R` | A column's elements as a `wire_types.Array`, with its null mask |
+| `R/encode-index.R` | A series' or a table's index, its ranges and levels |
+| `R/encode-series.R` | A vector, an array or a data.frame as a series |
+| `R/encode-dataframe.R` | A data.frame as a table |
+| `R/encode-multimap.R` | A named list as a map |
+| `R/run.R` | The bridge's calls' answers, and an overview of the files that hold the calls |
+| `R/brick.R` | Loads a brick's code, and reads its inputs' types and defaults |
+| `R/describe.R` | `describe()`: a brick's `FunctionMetadata` |
+| `R/syntax.R` | `syntax()`: where a brick's code fails to parse |
+| `R/compute.R` | `compute()`: runs a brick on its inputs, with its error or its results as the outputs |
+| `R/log.R` | A call's log of what the brick writes, with its secrets masked, and its error's stack |
+| `R/environment.R` | A call's env vars and working directory, put back after it |
+| `R/library.R` | `attach_library()`: attaches an R library's package code |
 | `src/wire.ts` | A `wire_types.Value` as the columns of R vectors that `decode.R` reads, since R doesn't read protobuf |
 | `src/bridge.ts` | `RBridge`, which answers faasd-worker's methods for a temporary brick with the messages of `faasd.proto` |
-| `src/roxygen.ts` | `describeBrick()`: a brick's metadata from its code alone, without R, as `describe()` in `R/run.R` gives it |
+| `src/roxygen.ts` | `describeBrick()`: a brick's metadata from its code alone, without R, as `describe()` in `R/describe.R` gives it |
+| `src/roxygen/` | Its parts: the R expressions types and defaults are written in, the tags' types, the roxygen block, the defaults, and `handle()`'s formals |
 | `src/library.ts` (`@microquant/r-bridge/library`) | `RLibrary`, an R library of bricks, and `libraryFile()`, the library file the app lists its bricks from |
 | `src/description.ts` (`@microquant/r-bridge/description`) | Reads a package's DESCRIPTION without R or Node: its fields, and the packages its Depends and Imports require, with their versions, compared as R compares them |
-| `src/read-library.ts` (`@microquant/r-bridge/read-library`) | Reads an R library from its folder, in Node |
+| `src/library-files.ts` (`@microquant/r-bridge/library-files`) | `rLibraryOfFiles()`: an R library from its folder's files, by their paths, without R or Node, as a browser worker reads one from an archive |
+| `src/read-library.ts` (`@microquant/r-bridge/read-library`) | Reads an R library from its folder, in Node, through `rLibraryOfFiles()`, and a format-4 workspace's, through `rLibraryOfWorkspace()` |
+| `src/workspace.ts` (`@microquant/r-bridge/workspace`) | `rLibraryOfWorkspace()`: a format-4 workspace's R library from the workspace's files, checked against its `settings.json` and `renv.json` |
 | `src/packages.ts` (`@microquant/r-bridge/packages`) | The R packages the bridge uses, pinned: bit64 and nanotime, with the ones R loads with them |
 | `src/node.ts` | webR in Node, with the bridge loaded and its packages mounted, for the tests |
 | `src/fetch.ts` | Puts webR and the bridge's packages in `.webr/` for them |
@@ -90,11 +105,24 @@ A container's arguments are optional: `vector` is a list of anything.
 
 ## Libraries
 
-An R library of bricks is an R package, such as `rexamples`, in `userlibs/examples/r`:
+An R library of bricks is an R package, such as the example bricks' `rexamples`:
 - its `DESCRIPTION` gives its name, which the app calls it, and its version;
 - its `DESCRIPTION`'s `Depends` and `Imports` declare the packages its bricks load, as `RLibrary`'s `packages`, which the webR host's managed R environment bounds;
 - its `R/` files are its package code, which R collates as the `Collate` field says, or else in the C locale's order;
 - each brick is a file under `inst/bricks/`, whose path with dots is its module path: `inst/bricks/ts/stl.R` is `ts.stl`.
+
+A workspace keeps its R library:
+- in format 3, in `r/` as one package, or in `r/<name>/`;
+- in format 4, in `logicbricks/r/<library>/`, named by `settings.json`'s `library.r`, or else by its `library.python` when that's letters and digits alone.
+
+`rLibraryOfFiles(files, where)` reads a library from its folder's files, by their paths from it, such as `DESCRIPTION` and `R/series.R`, as text or as UTF-8 bytes, and `readRLibrary(folder)` reads a folder on disk through it, so a folder and its files give the same `RLibrary`.
+`RLibrary` is `@microquant/contracts/runtime-worker`'s, the shape a webR worker gets its libraries in with Start.
+
+`rLibraryOfWorkspace(files, where)` reads a format-4 workspace's R library from the workspace's files, by their paths from its root, and `readWorkspaceRLibrary(folder)` reads a workspace on disk through it:
+- the library's folder is read as `rLibraryOfFiles` reads one, so it's the same library, with the same bricks, as the same package in a format-3 workspace's `r/`;
+- its DESCRIPTION's `Package` must be the library's name, since the app's ids name its bricks by it;
+- where the workspace has a `renv.json`, the library's packages are its `packages`, which is what the app reads for the library's declaration;
+- the DESCRIPTION stays, for R's own tools: where its `Depends` and `Imports` don't agree with `renv.json`, or its `Version` with `settings.json`'s `version`, the library still reads, and its `mismatches` say where.
 
 The app lists a library's bricks without loading webR: `libraryFile()` writes the library's file when the app is built, with each brick's metadata from `describeBrick()`.
 That reader reads less R than `describe()`, and throws `UnreadableBrick` on what it can't read:
@@ -103,7 +131,7 @@ That reader reads less R than `describe()`, and throws `UnreadableBrick` on what
 - `brick_kind`, `brick_secrets` and `brick_cache` are a string, `c()` of strings and a string;
 - the brick gives no `input_fixtures`.
 
-The library's checks compare it with `describe()` in webR for each brick ([userlibs/checks](../../../userlibs/checks/README.md)).
+The library's checks compare it with `describe()` in webR for each brick ([the library's checks](../../../singleuser/library-checks/README.md)).
 
 ## Values
 
@@ -123,10 +151,13 @@ A brick returns the same, and also:
 - **an `integer64`** as ints, and **a `nanotime`** as times, to the nanosecond;
 - **factors** as strings;
 - **a `data.frame`'s own row names** as its rows' index;
+- **a `data.frame`'s matrix or data.frame column,** as `aggregate()` gives for a function that returns several numbers, as a column for each of its own, named as `data.frame()` names them, such as `len.mean` and `len.sd`; one of a single column, as `scale()` gives, keeps its name;
 - **a `data.frame` whose `"columns"` attribute no longer fits its columns,** such as after a brick drops one, by its names alone;
 - **a condition** as an error value;
 - **R's own type** where it declares none: a vector of one is a scalar, a longer one a list, a named one a series, a matrix an ndarray, and a named list a map.
 - **an output per name** for a result that is a named list and declares no type, as bridge-core gives one per key of a dict; declared as one output, such as `@return list(numeric)`, it is a map.
+
+A map has no null mask, so an `NA` in a map of numbers goes as NaN, and in one of dates or times with no value. A map of text, integers or logicals with an `NA` fails, as bridge-core refuses such a dict, since its `NA` would arrive as `""`, `0` or `FALSE`.
 
 Doubles go as floats when every one fits a float32, and as doubles otherwise, as encoder.py sends them.
 
@@ -134,8 +165,10 @@ Doubles go as floats when every one fits a float32, and as doubles otherwise, as
 
 - **An R error** is the node's, code 2: `Error in <call>: <message> (line <n> in <function>)`, cut to 300 characters, with the stack trace of the brick's own lines in Python's format, so that the app shows both alike.
 - **Logs:** each line that `print` and `cat` write is a STDOUT entry, and each `message` and `warning` a STDERR one. They come with the outputs, and with an error only when the request's `with_stdouterr` is set, as in bridge-core.
-- **Env vars** are set for the call, and after it every env var is put back as it was, so that one a brick sets, such as `TZ`, doesn't reach the next brick. The values of secure ones are masked in the error and the logs, URL-encoded too.
+- **Env vars** are set for the call, and after it every env var is put back as it was, so that one a brick sets, such as `TZ`, doesn't reach the next brick. So is every env var after `describe()`, which runs the brick's top level too. The values of secure ones are masked in the error and the logs, URL-encoded too.
 - **An abort:** webR's `interrupt()` stops the call, and `computeTmpFn` rejects with `Interrupted`. The bridge catches the interrupt, which a non-interactive R would quit at, so the session runs the next call.
+  R takes an interrupt where it next checks for one, which can be in the bridge's own code that puts back the call's sinks, env vars and working directory, so the catch puts them back as they were before the call, and closes the connections the call opened.
+- **Connections** that a brick leaves open, such as a `file()` it never closes, are closed after its call. R's collector would otherwise close them during a later brick, warning "closing unused connection" in that brick's logs.
 - **A syntax check** is `parse()`'s: `SyntaxError at line <l>, column <c>: <message>`, as `bridge_core.syntax` says it.
   The column is the character's on its line, from 1, which the editor marks, where R's parser counts a tab as reaching the next multiple of 8.
   The end of input, where an unclosed brace or parenthesis leaves the code, is placed just after the code's last token, since R gives it on the line after the last.

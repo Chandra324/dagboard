@@ -1,9 +1,11 @@
 // Runs the app under its CSP in Chromium, outside npm test and CI:
 //   npm run browser:csp --workspace @microquant/app [-- --out results.json] [--shots <dir>]
 // It needs the Pyodide host's assets (npm run build:assets --workspace @microquant/pyodide-host),
-// and Playwright's Chromium. It builds the app with check.html (browser/pyodide.ts) into a temporary
-// folder, and serves it with the app's headers (vite/headers.ts), with the browser reporting the
-// CSP's violations to the server (serve.ts). Then:
+// Playwright's Chromium and openssl. It builds the app with check.html (browser/pyodide.ts) into a
+// temporary folder, and serves it with the app's headers (vite/headers.ts), with the browser
+// reporting the CSP's violations to the server (serve.ts). Its bricks use the default sources'
+// libraries, whose repos a new workspace reads from GitHub, a host the CSP names, which the fake
+// GitHub's copy of them answers (default-repos.ts). Then:
 // - check.html saves a brick for each kind of value the widgets draw, and a dagboard with every
 //   widget, each visualization fed by a brick or a fixture;
 // - the app opens the dagboard, which runs the bricks, and it waits for each widget to draw;
@@ -18,10 +20,13 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium, type Browser, type Page } from 'playwright';
-import { build } from 'vite';
+import { build, mergeConfig } from 'vite';
+import { appConfig } from '../vite.config.ts';
 import { PYODIDE_ASSETS } from '../vite/pyodide-assets.ts';
 import type { Answer } from './check.ts';
 import { INPUTS, RECORD, SELECTIONS, VISUALIZATIONS, type DataType } from './csp-widgets.ts';
+import { serveDefaultRepos } from './default-repos.ts';
+import type { ServedHosts } from './fake-hosts.ts';
 import { serveApp, type Server, type Violation } from './serve.ts';
 
 const APP = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -300,19 +305,23 @@ async function openCssEditor(page: Page, server: Server): Promise<boolean> {
 const out = mkdtempSync(join(tmpdir(), 'app-csp-'));
 const violations: Violation[] = [];
 let server: Server | undefined;
+let repos: ServedHosts | undefined;
 let browser: Browser | undefined;
 try {
   console.error(`Building the app with browser/check.html into ${out}`);
   await build({
-    root: APP,
-    configFile: join(APP, 'vite.config.ts'),
-    logLevel: 'error',
-    build: { outDir: out, emptyOutDir: true, rolldownOptions: { input: { index: join(APP, 'index.html'), check: join(APP, 'browser', 'check.html') } } },
+    ...mergeConfig(appConfig(), {
+      root: APP,
+      logLevel: 'error',
+      build: { outDir: out, emptyOutDir: true, rolldownOptions: { input: { index: join(APP, 'index.html'), check: join(APP, 'browser', 'check.html') } } },
+    }),
+    configFile: false,
   });
   server = await serveApp(out, { violations });
+  repos = await serveDefaultRepos();
   browser = await chromium.launch({ headless: true });
   console.error(`Running the app in Chromium ${browser.version()}`);
-  const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+  const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, ...repos.options });
   const errors: string[] = [];
   const page = await context.newPage();
   page.on('console', (message) => {
@@ -384,5 +393,6 @@ try {
 } finally {
   await browser?.close();
   await server?.close();
+  await repos?.close();
   rmSync(out, { recursive: true, force: true });
 }

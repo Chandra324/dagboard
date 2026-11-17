@@ -5,7 +5,7 @@
 // Where nothing uses it, it's a plain confirmation. The app leaves the source's files as they are,
 // and forgets the token of a private repo's source, if it kept one for it.
 // Closing it, or removing the source, goes back to Settings' Sources.
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   Alert,
   Button,
@@ -25,10 +25,12 @@ import {
   type SourceUsage,
 } from '@microquant/contracts/sources';
 import { t } from '@microquant/model/core/i18n/locale';
+import CustomRadioGroup from '@microquant/ui-kit/core/custom/CustomRadioGroup.tsx';
 import { useQuery } from '@tanstack/react-query';
 
 import { useBackend } from '../backend/BackendProvider.tsx';
 import { rejectionMessage } from '../backend/errors.ts';
+import { useBusyFocus } from '../hooks/useBusyFocus.ts';
 import useOverlayStore from '../hooks/useOverlayStore.ts';
 import { openSettings } from '../user-settings/openSettings.ts';
 import { useSourceChanges, useWorkspaceSources } from './workspace-sources.ts';
@@ -78,6 +80,8 @@ function RemoveSource({
   const [removePinned, setRemovePinned] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [failed, setFailed] = useState<string>();
+  // Remove takes back the focus the browser takes from it while it's busy, where the removal fails
+  const removeRef = useBusyFocus(removing);
 
   // Back to Settings' Sources, which lists what's left
   const close = () => openSettings('sources');
@@ -102,7 +106,14 @@ function RemoveSource({
   return (
     <Modal
       opened
-      onClose={close}
+      // Once sent, the removal can't be called back, so the dialog stays until it ends, where a
+      // failure shows: Cancel and every other way out wait for it
+      onClose={() => {
+        if (!removing) close();
+      }}
+      closeOnEscape={!removing}
+      closeOnClickOutside={!removing}
+      closeButtonProps={{ disabled: removing }}
       title={t('Remove {name}?', { name: titleOf(namespace) })}
       data-testid="remove-source-dialog"
     >
@@ -135,10 +146,11 @@ function RemoveSource({
           </Alert>
         )}
         <Group justify="flex-end">
-          <Button variant="default" onClick={close}>
+          <Button variant="default" onClick={close} disabled={removing}>
             {t('Cancel')}
           </Button>
           <Button
+            ref={removeRef}
             color="red"
             loading={removing}
             disabled={reading}
@@ -165,11 +177,12 @@ function Usage({
   removePinned: boolean;
   onChange: (removePinned: boolean) => void;
 }) {
+  const id = useId();
   return (
     <>
       {using.length > 0 && (
         <Stack gap="xs" data-testid="remove-source-using">
-          <Text size="sm">
+          <Text size="sm" id={`${id}-using`}>
             {t(
               '{count, plural, one {# dagboard of yours uses its Logic Bricks:} other {# dagboards of yours use its Logic Bricks:}}',
               { count: using.length }
@@ -182,9 +195,11 @@ function Usage({
               </List.Item>
             ))}
           </List>
-          <Radio.Group
+          {/* Named by the line above the dagboards, which it's the choice for */}
+          <CustomRadioGroup
             value={removePinned ? 'remove' : 'keep'}
             onChange={(value) => onChange(value === 'remove')}
+            aria-labelledby={`${id}-using`}
           >
             <Stack gap="xs">
               <Radio
@@ -205,7 +220,7 @@ function Usage({
                 data-testid="remove-source-pinned"
               />
             </Stack>
-          </Radio.Group>
+          </CustomRadioGroup>
         </Stack>
       )}
       {own.length > 0 && (

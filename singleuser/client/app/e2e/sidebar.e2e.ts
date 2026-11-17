@@ -57,7 +57,8 @@ test("the sidebar is on every page, lists the dagboard and the brick opened last
 
   // The brick opens in the same tab, with the rail
   await bricks.getByRole('link', { name: 'txt.uppercase' }).click();
-  await expect(page).toHaveURL(/\/microquant\/brickutils\/bricks\/txt\.uppercase$/);
+  // At its library's page, the default source's that holds brickutils
+  await expect(page).toHaveURL(/\/brickutils\/bricks\/txt\.uppercase$/);
   await expect(rail).toBeVisible();
 
   // The rail, which a reload keeps, until expanded; the sidebar has no close button, so it's open

@@ -4,6 +4,12 @@
 // names it as _root's _private bucket. The rest of SimpleObjectStore (buckets, history, and the
 // batch and streaming methods, which sos leaves unimplemented) isn't served.
 //
+// A workspace dagboard that pins several commits of one git library is aligned on one as it's
+// saved, where it passes the check a library's update runs (sources/library-updates.ts). A
+// workspace dagboard saved with other git libraries' commits than it pinned, or deleted while it
+// pins some, has the lock's state recorded before and after, in the lock's history
+// (sources/lock-history.ts), which a rollback goes back to.
+//
 // Saving or deleting a dagboard deletes its snapshot in the same write, so that a snapshot the
 // dagboard page shows always matches the DAG it's shown with, and deleting one forgets where
 // it came from, if it came from outside, and deletes its picture.
@@ -15,7 +21,9 @@
 // org's buckets, such as mq-init's fixtures name, are the workspace's. A dagboard saved into a source names
 // that source's bricks as their stored ids, `_private/<name>` in its store, pins a git source's to
 // its commit, and is refused with CROSS_SOURCE when it uses another plain-file source's;
-// one read from it names them `<namespace>/<name>`. Once dagboards are saved or deleted, the git
+// one read from it names them `<namespace>/<name>`. With default sources, a dagboard of any source
+// reads with their libraries' bricks as `<library>/<module.path>`, and is saved with their stored
+// ids, `_root.lib/<library>/<module.path>`. Once dagboards are saved or deleted, the git
 // libraries' commits that none pins any more are dropped.
 // Saving or deleting a dagboard in a source the app may not write is refused with READ_ONLY_SOURCE.
 // A listing of every bucket, `*`, as the app's dagboards' list asks for, lists every source's that
@@ -26,6 +34,7 @@ import { Code, RpcError } from '@microquant/contracts/rpc';
 import { StringArraySchema } from '@microquant/contracts/shared/wire_types';
 import { forgetSource } from '../bundles/sources.ts';
 import { JsonFields, readMessage, type GatewayMethods } from '../request.ts';
+import { pinsOf } from '../sources/dagboard-bricks.ts';
 import type { OpenSource, Sources } from '../sources/sources.ts';
 import { readAny } from './any.ts';
 import { objectId, type ObjectKey, type ObjectStore } from './object-store.ts';
@@ -59,17 +68,31 @@ const SERVICE = 'mq.object_store.SimpleObjectStore';
 /** The bucket name a listing of every bucket asks for. */
 const ALL_BUCKETS = '*';
 
+/** A workspace dagboard as it's saved, by its id, with its git libraries aligned (LibraryUpdates.alignOnSave). */
+type AlignOnSave = (id: string, object: JsonValue | undefined) => Promise<JsonValue | undefined>;
+
+/** Records the lock's state in its history, which never rejects (LibraryUpdates.recordLock). */
+type RecordLock = () => Promise<void>;
+
 /** What the store's methods ask of the sources the user added. */
 type SourceStores = Pick<Sources, 'browser' | 'readable' | 'ofBucket' | 'appDagboard' | 'storedDagboard' | 'checkWritable' | 'prunePinned'>;
 
 export class ObjectStoreService {
   private readonly store: ObjectStore;
   private readonly sources?: SourceStores;
+  private readonly align?: AlignOnSave;
+  private readonly recordLock?: RecordLock;
 
-  /** Over the workspace's `store`, and the `sources` the user added, if any. */
-  constructor(store: ObjectStore, sources?: SourceStores) {
+  /**
+   * Over the workspace's `store`, and the `sources` the user added, if any. `align` aligns a
+   * workspace dagboard's git libraries as it's saved, and `recordLock` records the lock's state in
+   * its history, where the workspace's libraries are updated across its dagboards.
+   */
+  constructor(store: ObjectStore, sources?: SourceStores, align?: AlignOnSave, recordLock?: RecordLock) {
     this.store = store;
     this.sources = sources;
+    this.align = align;
+    this.recordLock = recordLock;
   }
 
   /** The gateway methods served, `<pkg.Service>/<Method>`, each from a request body to its answer. */
@@ -136,6 +159,13 @@ export class ObjectStoreService {
     if (type === DAGBOARD && this.sources !== undefined) {
       await this.sources.checkWritable(source);
       object = await this.sources.storedDagboard(source, objectId(id), object === undefined ? undefined : readAny(object).json);
+      if (source.browser && this.align !== undefined) {
+        object = await this.align(objectId(id), object);
+      }
+    }
+    const moves = type === DAGBOARD && source.browser && (await this.movesLock(source.store, id, object));
+    if (moves) {
+      await this.recordLock!();
     }
     const saved = await source.store.save({
       type,
@@ -146,6 +176,9 @@ export class ObjectStoreService {
       searchMetadata: searchMetadata(req.message('search_metadata')),
       disallowOverwrite: req.bool('disallow_overwrite'),
     }, snapshotOf(type, objectId(id)));
+    if (moves) {
+      await this.recordLock!();
+    }
     if (type === DAGBOARD) {
       await this.prunePinned();
     }
@@ -162,7 +195,14 @@ export class ObjectStoreService {
     if (type === DAGBOARD) {
       await this.sources?.checkWritable(source);
     }
+    const moves = type === DAGBOARD && source.browser && (await this.movesLock(source.store, id, undefined));
+    if (moves) {
+      await this.recordLock!();
+    }
     await source.store.delete(type, id, type === DAGBOARD ? [...snapshotOf(type, id), previewKey(id), builtWithKey(id)] : []);
+    if (moves) {
+      await this.recordLock!();
+    }
     if (type === DAGBOARD && source.browser) {
       await forgetSource(source.store, objectId(id));
     }
@@ -170,6 +210,25 @@ export class ObjectStoreService {
       await this.prunePinned();
     }
     return {};
+  }
+
+  // Whether the workspace's dagboard `id`, saved as `object`, or deleted where it's undefined, pins
+  // other git libraries' commits than it did, so the lock's state may move
+  private async movesLock(store: ObjectStore, id: string, object: JsonValue | undefined): Promise<boolean> {
+    if (this.recordLock === undefined) {
+      return false;
+    }
+    let stored: JsonObject | null = null;
+    try {
+      ({ object: stored } = await store.get(DAGBOARD, id));
+    } catch (err) {
+      if (!(err instanceof RpcError && err.code === Code.NOT_FOUND)) {
+        throw err;
+      }
+    }
+    const before = [...pinsOf(stored)].sort().join('\n');
+    const after = [...pinsOf(object !== null && typeof object === 'object' && !Array.isArray(object) ? object : null)].sort().join('\n');
+    return before !== after;
   }
 
   // Drops the pinned commits no dagboard needs, which never fails the call that changed the dagboards

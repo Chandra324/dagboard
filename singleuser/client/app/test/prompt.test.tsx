@@ -9,69 +9,28 @@
 // a drop show as chips, with why the conversion wouldn't take them, and Go converts them in the
 // panel, whose Review and import opens the conversion's review, a CSV file alone too.
 // A GitHub repo's URL, pasted or dropped alone, shows as a chip too, and converts the repo,
-// whose review names it.
-import { act, forwardRef, useImperativeHandle, type PropsWithChildren } from 'react';
+// whose review names it. prompt.slow.test.tsx has the long journey from Set up AI's Explore samples
+// first, on the same fixtures (prompt-fixtures.ts).
+import { act } from 'react';
 import { usePromptText } from '@microquant/app-shell/Prompt.tsx';
 import { click, eventually, find, openApp, typeInto as typeIntoInput } from './app.tsx';
+// The dagboard's page loads with the file's imports, rather than in the first test that opens a
+// dagboard, whose time would then hold the page's load too
+import '@microquant/app-shell/routes/DagboardRoute.tsx';
 import type { DagboardJson } from '@microquant/contracts/shared/dagboard';
 import settingsAndLayouts from '@microquant/model/dashboards/utils/converters/dashboard-converter/mocks/lossless/settings-and-layouts.json';
 import { drawerShown, isWide, useRightDrawer } from '@microquant/ui-core/core/layouts/main-layout/drawers/drawer-store.ts';
-import { navigated } from '@microquant/ui-core/core/router-testing.ts';
 import { describe, expect, it, vi } from 'vitest';
 import type { BundleImport, BundlePreview, CodeImport, CodeImportResult } from '@microquant/api-core';
 import useOverlayStore from '@microquant/ui-core/core/hooks/useOverlayStore.ts';
 import { aiDisclosure } from '@microquant/ui-core/core/ai-assistant/AiAssistantAside.tsx';
+import { buttonIn, KEY, linkAiDialog, NEW, panelInput, prompt, QUESTION, STORED, typeInto, WAITING, waitingPanel } from './prompt-fixtures.ts';
 
-// Vitest picks the node build of react-resizable-panels, which never lays its panels out, and the
-// new dagboard's page fails without their sizes. The stand-ins show every panel.
-vi.mock('react-resizable-panels', () => ({
-  Panel: forwardRef(function Panel({ children }: PropsWithChildren, ref) {
-    useImperativeHandle(ref, () => ({
-      collapse: () => undefined,
-      expand: () => undefined,
-      getId: () => '',
-      getSize: () => 50,
-      isCollapsed: () => false,
-      isExpanded: () => true,
-      resize: () => undefined,
-    }));
-    return <div>{children}</div>;
-  }),
-  PanelGroup: forwardRef(function PanelGroup({ children }: PropsWithChildren, ref) {
-    useImperativeHandle(ref, () => ({ getId: () => '', getLayout: () => [], setLayout: () => undefined }));
-    return <div>{children}</div>;
-  }),
-  PanelResizeHandle: () => null,
-}));
+// The new dagboard's page lays out its panels, which the stand-ins show
+vi.mock('react-resizable-panels', () => import('./resizable-panels.tsx'));
 
-const KEY = 'sk-ant-api03-app-test-key-0123456789';
-// Where backend-worker keeps it
-const STORED = 'microquant.assistant.key';
-const QUESTION = 'Show a stock’s prices, with their 20-day moving average';
-const NEW = '/dagboards/_new';
-
-const prompt = () => find<HTMLTextAreaElement>('textarea[aria-label="What do you want to dagboard?"]');
-const panelInput = () => document.querySelector('input[aria-label="Ask the assistant"]');
-const WAITING = 'Ready to build this. Link an AI first, and I’ll start.';
 /** What the panel says it is, under its input or in its place. */
 const disclosure = () => document.querySelector('[data-testid="assistant-disclosure"]')?.textContent;
-
-/** The assistant's panel, once it shows the question waiting for an AI, with the note and the Set up AI card under it. */
-const waitingPanel = () =>
-  eventually(() => {
-    const panel = document.querySelector<HTMLElement>('aside');
-    expect(panel?.textContent).toContain(`${QUESTION}${WAITING}Set up AI`);
-    expect(panelInput()).toBeNull();
-    return panel!;
-  });
-
-/** Types `value` into the prompt, which React controls. */
-async function typeInto(textarea: HTMLTextAreaElement, value: string) {
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(textarea, value);
-    textarea.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-}
 
 /** Presses Enter in `textarea`, with Shift or not, and `init`'s other keys: false when the prompt took it, so no new line goes in. */
 function pressEnter(textarea: HTMLTextAreaElement, shiftKey = false, init: KeyboardEventInit = {}): boolean {
@@ -81,18 +40,6 @@ function pressEnter(textarea: HTMLTextAreaElement, shiftKey = false, init: Keybo
   });
   return unhandled;
 }
-
-/** The Set up AI dialog, once Go opens it, whose heading says what setting up is for. */
-const linkAiDialog = () =>
-  eventually(() => {
-    const dialog = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].find(
-      (it) => it.querySelector('.mantine-Modal-title')?.textContent === 'Set up AI to start building',
-    );
-    expect(dialog, 'the Set up AI dialog').toBeDefined();
-    return dialog!;
-  });
-
-const buttonIn = (dialog: HTMLElement, text: string) => [...dialog.querySelectorAll('button')].find((it) => it.textContent === text)!;
 
 const go = () => document.querySelector<HTMLButtonElement>('button[aria-label="Go"]')!;
 const chips = () => [...document.querySelectorAll('[data-testid="prompt-files"] .mantine-Pill-label')].map((it) => it.textContent);
@@ -236,6 +183,29 @@ describe('the prompt', () => {
     expect(go().disabled).toBe(false);
     // Nothing reached the vendor, nor the panel
     expect(drawerShown(useRightDrawer.getState(), isWide())).toBe(false);
+  });
+
+  it("keeps the focus in place as chips go: on the next chip's remove button, else the one before, else the prompt", async () => {
+    await openApp('/');
+    await addFiles([fileNamed('sales.ipynb'), fileNamed('prices.csv'), fileNamed('rates.csv')]);
+    expect(chips()).toEqual(['sales.ipynb', 'prices.csv', 'rates.csv']);
+    const remove = (name: string) => find<HTMLButtonElement>(`button[aria-label="Remove ${name}"]`);
+    // As a key press on the focused button
+    const press = async (name: string) => {
+      const button = await remove(name);
+      button.focus();
+      await click(button);
+    };
+
+    await press('prices.csv');
+    expect(chips()).toEqual(['sales.ipynb', 'rates.csv']);
+    expect(document.activeElement).toBe(await remove('rates.csv'));
+    await press('rates.csv');
+    expect(chips()).toEqual(['sales.ipynb']);
+    expect(document.activeElement).toBe(await remove('sales.ipynb'));
+    await press('sales.ipynb');
+    expect(document.querySelector('[data-testid="prompt-files"]')).toBeNull();
+    expect(document.activeElement).toBe(await prompt());
   });
 
   it('takes a CSV file alone, which Go converts with the prompt, and makes it the data of the code beside it', async () => {
@@ -434,6 +404,56 @@ describe('the prompt', () => {
     expect(usePromptText.getState().text).toBe('');
   });
 
+  it("sends an Enter or a Go pressed before the AI's status is read once it's read, unless the text changed meanwhile", async () => {
+    // The status, which the monoserver's worker reads, comes once `read` is called
+    let read = () => {};
+    const { router } = await openApp('/', (_, backend) => {
+      const status = backend.assistantKey!.status.bind(backend.assistantKey);
+      const gate = new Promise<void>((resolve) => {
+        read = resolve;
+      });
+      vi.spyOn(backend.assistantKey!, 'status').mockImplementation(() => gate.then(status));
+    });
+    const textarea = await prompt();
+    await typeInto(textarea, QUESTION);
+    expect(go().disabled).toBe(false);
+    // Changed after the Enter, the text waits for another
+    expect(pressEnter(textarea)).toBe(false);
+    await typeInto(textarea, `${QUESTION}.`);
+    // A Go, which the first visit's copy of the home presses for an Enter in its prompt
+    await click(go());
+    await typeInto(textarea, QUESTION);
+    await act(async () => read());
+    await act(async () => {});
+    expect(router.state.location.pathname).toBe('/');
+
+    expect(pressEnter(textarea)).toBe(false);
+    await eventually(() => expect(router.state.location.pathname).toBe(NEW));
+    await waitingPanel();
+    await linkAiDialog();
+  });
+
+  it("sends an Enter pressed before the AI's status is read, once it's read", async () => {
+    let read = () => {};
+    const { router } = await openApp('/', (_, backend) => {
+      const status = backend.assistantKey!.status.bind(backend.assistantKey);
+      const gate = new Promise<void>((resolve) => {
+        read = resolve;
+      });
+      vi.spyOn(backend.assistantKey!, 'status').mockImplementation(() => gate.then(status));
+    });
+    const textarea = await prompt();
+    await typeInto(textarea, QUESTION);
+    expect(pressEnter(textarea)).toBe(false);
+    await act(async () => {});
+    expect(router.state.location.pathname).toBe('/');
+
+    await act(async () => read());
+    await eventually(() => expect(router.state.location.pathname).toBe(NEW));
+    await waitingPanel();
+    await linkAiDialog();
+  });
+
   it("opens the dagboard the assistant saves, with the panel still open and a line for each thing it made", async () => {
     sessionStorage.setItem(STORED, KEY);
     await withDagboard();
@@ -469,7 +489,8 @@ describe('the prompt', () => {
 
     // The draft first, with the panel holding the question
     await eventually(() => expect(router.state.location.pathname).toBe(NEW));
-    expect(drawerShown(useRightDrawer.getState(), isWide())).toBe(true);
+    // the panel opens as the draft's page mounts, which can be a render after the path changes
+    await eventually(() => expect(drawerShown(useRightDrawer.getState(), isWide())).toBe(true));
     await waitingPanel();
     expect(disclosure()).toBe(aiDisclosure());
     const dialog = await linkAiDialog();
@@ -485,34 +506,5 @@ describe('the prompt', () => {
     expect(document.querySelector('aside')?.textContent).not.toContain(WAITING);
     // The prompt starts empty next time
     expect(usePromptText.getState().text).toBe('');
-  });
-
-  it("keeps the draft and its question from Set up AI's Explore samples first, and the prompt its text, until an AI is set up", async () => {
-    const { backend, router } = await openApp('/');
-    const createThread = vi.spyOn(backend.assistant, 'createThread');
-    vi.spyOn(backend.assistant, 'ask').mockReturnValue(new Promise(() => {}));
-    await typeInto(await prompt(), QUESTION);
-    await click(await find('button[aria-label="Go"]'));
-
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    await click(buttonIn(await linkAiDialog(), 'Explore samples first'));
-    await eventually(() => expect(open.mock.calls).toEqual([['/samples/', '_blank', 'noopener']]));
-    expect(router.state.location.pathname).toBe(NEW);
-    expect(sessionStorage.getItem(STORED)).toBeNull();
-    expect(createThread).not.toHaveBeenCalled();
-    await waitingPanel();
-
-    // Back on the home, the prompt has its text
-    await navigated(router, () => router.navigate({ to: '/' }));
-    await eventually(async () => expect((await prompt()).value).toBe(QUESTION));
-    // and back on the draft, the panel has its question, which setting up from the panel's card, in Settings → AI, asks
-    act(() => router.history.back());
-    await eventually(() => expect(router.state.location.pathname).toBe(NEW));
-    const panel = await waitingPanel();
-    await click([...panel.querySelectorAll('button')].find((it) => it.textContent === 'Set up AI')!);
-    const part = await find('#settings-part-dagboard-to-ai');
-    await typeIntoInput(part.querySelector<HTMLInputElement>('input[type="password"]')!, KEY);
-    await click(buttonIn(part, 'Save'));
-    await eventually(() => expect(createThread.mock.calls).toEqual([[QUESTION]]));
   });
 });

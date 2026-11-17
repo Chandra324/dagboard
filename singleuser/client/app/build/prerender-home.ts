@@ -2,9 +2,10 @@
 // own, since it gives Node a browser's globals: jsdom's window, with what the app reads of it that
 // jsdom lacks, and a fake IndexedDB. Vite loads the app's src/prerender.tsx with the build's
 // defines and the browser's builds of its packages, and the app fetches its own files, such as the
-// samples' index, from the folder the build wrote. It renders the home once in each colour scheme,
-// with reduced motion, so the prompt's suggestion shows whole, and writes both, with the styles
-// Emotion put in the head, as JSON:
+// samples' index, from the folder the build wrote. Its config has the build's default sources, so
+// the samples it counts are the ones the build packed. It renders the
+// home once in each colour scheme, with reduced motion, so the prompt's suggestion shows whole, and
+// writes both, with the styles Emotion put in the head, as JSON:
 //   node --experimental-strip-types build/prerender-home.ts '<options as JSON>' <output file>
 import 'fake-indexeddb/auto';
 import { writeFileSync } from 'node:fs';

@@ -90,7 +90,17 @@ describe('the site', () => {
     expect(files['assets/index-0123abcd.js']!.toString('utf8')).toBe('the app');
     const own = Object.keys(files).filter((path) => !path.endsWith('.html') && !path.startsWith('assets/'));
     expect(own.map((path) => path.replace(/-[\w-]{8}\./, '.')).sort())
-      .toEqual(['favicon-dark.ico', 'favicon-light.ico', 'logo-dark.svg', 'logo-light.svg', 'site.css'].map((file) => `${IN_APP_ASSETS}${file}`));
+      .toEqual(
+        [
+          'favicon-dark.ico',
+          'favicon-light.ico',
+          'geist-latin-wght-normal.woff2',
+          'geist-mono-latin-wght-normal.woff2',
+          'logo-dark.svg',
+          'logo-light.svg',
+          'site.css',
+        ].map((file) => `${IN_APP_ASSETS}${file}`),
+      );
     for (const path of Object.keys(files).filter((path) => path !== 'index.html' && !path.startsWith('assets/'))) expect(isSitePath(`/${path}`), path).toBe(true);
   });
 
@@ -172,7 +182,9 @@ describe('the site', () => {
       expect(text(card!)).toContain(sample.line);
       expect([...card!.matchAll(/<li title="([^"]+)">([^<]*)<\/li>/g)].map(([, label, value]) => [label, value]))
         .toEqual([['Category', sample.category], ['Language', sampleLanguage(sample)], ...(sampleData(sample) === undefined ? [] : [['Data', sampleData(sample)]])]);
-      expect(text(card!)).toContain(`${sample.credit} Licence: ${sample.licence}`);
+      // The facts end it: the credit and licence are in the sample's description and the app's licences
+      expect(card!.trim()).toMatch(/<\/ul>\s*<\/a>$/);
+      expect(text(card!)).not.toContain(sample.licence);
     });
   });
 
@@ -201,7 +213,7 @@ describe('the site', () => {
     }
   });
 
-  it('links out only to the community\'s Discord, from each legal page, to its Termly document, and from Your data, to its email, and the app on its origin: the gallery\'s credits are text', () => {
+  it('links out only to the community\'s Discord, from each legal page, to its Termly document, and from Your data, to its email, and the app on its origin', () => {
     for (const [path, html] of pages()) {
       expect(html, path).not.toContain(APP);
       const links = [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href!).filter((href) => /^[a-z]+:/.test(href));
@@ -243,8 +255,15 @@ describe('the site', () => {
         else expect(url, path).toMatch(new RegExp(`^/${IN_APP_ASSETS}[\\w.-]+$`));
       }
     }
+    // The stylesheet imports nothing, and loads only the app's two fonts, as the build's own files
     for (const [path, css] of Object.entries(texts).filter(([p]) => p.endsWith('.css'))) {
-      expect(css, path).not.toMatch(/@import|url\(|@font-face/);
+      expect(css, path).not.toMatch(/@import/);
+      const urls = [...css.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)].map(([, url]) => url!);
+      expect(urls.map((url) => url.replace(/-[\w-]{8}\.woff2$/, '.woff2')), path).toEqual([
+        `/${IN_APP_ASSETS}geist-latin-wght-normal.woff2`,
+        `/${IN_APP_ASSETS}geist-mono-latin-wght-normal.woff2`,
+      ]);
+      for (const url of urls) expect(Object.keys(files), path).toContain(url.slice(1));
     }
   });
 

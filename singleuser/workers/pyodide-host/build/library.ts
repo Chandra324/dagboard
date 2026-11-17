@@ -1,262 +1,248 @@
-// The default library's release, which the assets take the brick libraries from (step 3),
-// and the app and the site their samples: each library's wheel, or an R
-// library's source package, and version, the samples, and the release's manifest
-// (userlibs/release). LIBRARY_RELEASE is the one place that
-// says where the release comes from. Now it's this commit's libraries and samples, which the
-// library's own script builds. Once the public dagboard-library is their source, it's a
-// GitHub release asset, pinned by version and SHA-256, and only this file changes, besides the
-// path of the samples' index, which @microquant/samples imports for the app's pages.
+// The default library's release, which the tests serve as the default sources' repos, and the app
+// and the site take their samples' picture from: each library's folder and version, and the
+// samples. The app's assets hold none of it: the app reads the default sources from their repos.
+// LIBRARY_RELEASE, in library/sources.ts, is the one place that says where the release comes from.
+// It has two kinds:
+// - `tree`: this commit's libraries and samples, in userlibs/;
+// - `release`: the published releases of the libraries' repos that the app's default-sources.json
+//   names, each by its tag and the SHA-256 of its source archive, source.zip, the repo's libraries
+//   and samples in the repo's own layout. fetchDefaultSources() (npm run fetch:libraries) fetches
+//   each archive from the release's public download URL, checks it against the pin and keeps it
+//   in a cache at the repo's root, by its SHA-256, so npm ci keeps it and a build fetches it once.
+//   Whatever reads the release then unpacks the archives from the cache, synchronously, into one
+//   folder in the layout libraryFolders() reads, the first time it's read, so that the source
+//   stays a plain value that a module can read as it loads.
+// describeLibraries() gives each Python library's description, the file a library's repo keeps as
+// .dagboard/libraries/<name>.json, written with bridge-core's describer in CPython, as the
+// libraries' own release scripts write it, for a library whose folder doesn't keep one.
+//
+// The release's parts are in library/: where it comes from (sources.ts), fetching its archives
+// (fetch.ts), reading a zip (zip.ts), unpacking the archives (unpack.ts) and reading what it holds
+// (released.ts). This module describes the Python libraries and lays out the default sources'
+// repos, and exports the parts' names, which the hosts' builds, the app's and the tests import
+// from here.
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { RLibrary } from '@microquant/r-bridge/library';
-import { readDescription, readRLibrary } from '@microquant/r-bridge/read-library';
+import { BRIDGE_CORE_PATH, describeInCPython, parseRequirement, projectDependencies } from '@microquant/bridge-core-pyodide';
+import { plannedRLibraries, releasedLibraries, releasedSamples, type ReleasedLibrary, rLibraryFolder } from './library/released.ts';
+import { DEFAULT_SOURCES_FILE, LIBRARY_RELEASE, type LibrarySource, readPins } from './library/sources.ts';
+import { unpackRelease } from './library/unpack.ts';
+import { defaultPython } from './python.ts';
+
+export {
+  cachedArchive,
+  DEFAULT_SOURCES_CACHE,
+  DEFAULT_SOURCES_FILE,
+  FETCH_COMMAND,
+  LIBRARIES_CACHE,
+  LIBRARY_RELEASE,
+  type LibrarySource,
+  type PinnedArchive,
+  pinnedRelease,
+  readPins,
+  type ReleaseSource,
+  SOURCE_ARCHIVE,
+  type TreeSource,
+  treeSource,
+} from './library/sources.ts';
+export { downloadArchive, fetchDefaultSources, type FetchDefaultSourcesOptions, type FetchOptions, keepArchive, sourceArchiveUrl } from './library/fetch.ts';
+export { readZip, type ZipFile } from './library/zip.ts';
+export { type UnpackedArchive, unpackRelease } from './library/unpack.ts';
+export {
+  libraryFolders,
+  plannedRLibraries,
+  projectValue,
+  releasedLibraries,
+  type ReleasedLibrary,
+  releasedRLibraries,
+  releasedSamples,
+  rLibraryFolder,
+} from './library/released.ts';
 
 const ROOT = fileURLToPath(new URL('../../../..', import.meta.url)).replace(/\/$/, '');
 
-/**
- * Where the release comes from: `tree`, the libraries in `root`, Python's and R's, and the
- * samples in `samples`, which `script` releases. The hosts' builds take the R libraries from the
- * release's source packages of them, as they take the wheels. Only the in-tree release is
- * built yet; a GitHub release asset is the next kind.
- */
-export interface LibrarySource {
-  kind: 'tree';
-  script: string;
-  /** The libraries' root, in either layout of libraryFolders() */
-  root: string;
-  /** The folder of the samples: dagboards/, each a .dgb file, with their index.json, and answers/ */
-  samples: string;
+/** This package's folder. */
+const PACKAGE = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
+
+/** Where describeLibraries keeps the libraries' descriptions, by a hash of what each is made from: at the repo's root, as the archives' cache. */
+export const DESCRIPTIONS_CACHE = join(ROOT, '.cache', 'descriptions');
+
+/** The path of a library's description in its repo, as the libraries' release scripts commit it. */
+export const descriptionPath = (name: string): string => `.dagboard/libraries/${name}.json`;
+
+/** The protobuf that bridge-core pins, which describing the bricks in CPython needs, such as `protobuf==6.31.1`. */
+export function protobufPin(): string {
+  const [bridgeCore] = BRIDGE_CORE_PATH;
+  const pin = projectDependencies(readFileSync(join(bridgeCore, 'pyproject.toml'), 'utf8')).find((requirement) => parseRequirement(requirement).name === 'protobuf');
+  if (!pin) {
+    throw new Error(`${bridgeCore}/pyproject.toml pins no protobuf`);
+  }
+  return pin;
 }
 
-export const LIBRARY_RELEASE: LibrarySource = {
-  kind: 'tree',
-  script: join(ROOT, 'userlibs', 'release', 'release.py'),
-  root: join(ROOT, 'userlibs'),
-  samples: join(ROOT, 'userlibs'),
-};
+function runOutput(command: string, args: string[]): string {
+  const result = spawnSync(command, args, { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8', maxBuffer: 1 << 26 });
+  if (result.error || result.status !== 0) {
+    throw new Error(`${command} ${args.join(' ')} failed: ${result.error?.message ?? `exit ${result.signal ?? result.status}`}`);
+  }
+  return result.stdout;
+}
 
-/** Each language's folder in the libraries' root, and the file that makes a folder a library of it. */
-const LANGUAGES = { py: 'pyproject.toml', r: 'DESCRIPTION' } as const;
+// The files under `folder`, by their paths from it, sorted, without tools' files: hidden ones, but
+// the app's own folder, .dagboard/, which a repo keeps its libraries' descriptions in
+function filesUnder(folder: string, from = folder): string[] {
+  return readdirSync(folder, { withFileTypes: true })
+    .filter(({ name }) => (name === '.dagboard' || !name.startsWith('.')) && name !== '__pycache__' && name !== 'node_modules' && !name.endsWith('.egg-info'))
+    .flatMap((entry) => (entry.isDirectory() ? filesUnder(join(folder, entry.name), from) : [relative(from, join(folder, entry.name))]))
+    .sort();
+}
+
+// A hash of the files under each of `folders`
+function folderHash(hash: ReturnType<typeof createHash>, folders: readonly string[]): void {
+  for (const folder of folders) {
+    for (const file of filesUnder(folder)) {
+      hash.update(`${file}\0`).update(readFileSync(join(folder, file))).update('\0');
+    }
+  }
+}
 
 /**
- * The folders of the libraries of `language` in `root`, as release.py finds them: in the
- * language's folder, py/<name> or r/<name>, or in a folder of their own beside them that holds a
- * library in both languages, <name>/py and <name>/r, as userlibs/examples does with examples and
- * rexamples. By name.
+ * A venv for `library`, with its requirements.txt and bridge-core's protobuf, in which bridge-core
+ * imports its bricks to describe them, kept in `dir` while they and `python` are the same.
  */
-export function libraryFolders(root: string, language: keyof typeof LANGUAGES): string[] {
-  const marker = LANGUAGES[language];
-  const own = join(root, language);
-  const found: [string, string][] = existsSync(own)
-    ? readdirSync(own).filter((name) => existsSync(join(own, name, marker))).map((name) => [name, join(own, name)])
-    : [];
-  if (existsSync(root)) {
-    for (const name of readdirSync(root)) {
-      if (!(name in LANGUAGES) && existsSync(join(root, name, language, marker))) {
-        found.push([name, join(root, name, language)]);
+function libraryVenv(python: string, library: ReleasedLibrary, dir: string, version: string): string {
+  const requirements = join(library.source, 'requirements.txt');
+  if (!existsSync(requirements)) {
+    throw new Error(`${library.source} has no requirements.txt to describe its bricks with`);
+  }
+  const stamp = createHash('sha256').update(version).update(readFileSync(requirements)).update(protobufPin()).digest('hex');
+  const executable = join(dir, 'bin', 'python');
+  if (!existsSync(join(dir, 'stamp')) || readFileSync(join(dir, 'stamp'), 'utf8') !== stamp) {
+    console.error(`Installing ${requirements} in ${dir}`);
+    rmSync(dir, { recursive: true, force: true });
+    runOutput(python, ['-m', 'venv', dir]);
+    runOutput(executable, ['-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', '-r', requirements, protobufPin()]);
+    writeFileSync(join(dir, 'stamp'), stamp);
+  }
+  return executable;
+}
+
+/** What describeLibraries describes with. */
+export interface DescribeOptions {
+  /** The libraries to describe, by name. Default: every Python library of the release. */
+  only?: ReadonlySet<string>;
+  /** A CPython 3.11 or later, whose pip installs each library's requirements. Default: build/python.ts's. */
+  python?: string;
+  /** Where the descriptions are kept. Default: DESCRIPTIONS_CACHE. */
+  cache?: string;
+  /** Where each library's venv is kept. Default: this package's .build/. */
+  venvs?: string;
+}
+
+/**
+ * Each Python library of `source`'s description, by its name: the JSON of `python -m
+ * bridge_core.library <folder> --browser`, as the libraries' release scripts commit it at
+ * `.dagboard/libraries/<name>.json`, without its indents. Each is described in a venv of its own,
+ * with its requirements, the first time, and then read from `cache`, by a hash of its files,
+ * bridge-core's and the Python's version, so the tests that serve the libraries as repos describe
+ * them once.
+ */
+export function describeLibraries(
+  source: LibrarySource = LIBRARY_RELEASE, { only, python = defaultPython(), cache = DESCRIPTIONS_CACHE, venvs = join(PACKAGE, '.build') }: DescribeOptions = {},
+): Map<string, string> {
+  let version: string | undefined;
+  return new Map(releasedLibraries(source).filter(({ name }) => only === undefined || only.has(name)).map((library) => {
+    version ??= runOutput(python, ['-VV']);
+    const hash = createHash('sha256').update(version);
+    folderHash(hash, [library.source, ...BRIDGE_CORE_PATH]);
+    const file = join(cache, `${library.name}-${hash.digest('hex').slice(0, 16)}.json`);
+    if (!existsSync(file)) {
+      const tmp = mkdtempSync(join(tmpdir(), 'describe-'));
+      try {
+        const venv = libraryVenv(python, library, join(venvs, `venv-${basename(library.source)}`), version);
+        const described = JSON.parse(describeInCPython(venv, library.source, tmp)) as { name?: unknown };
+        if (described.name !== library.name) {
+          throw new Error(`bridge-core described ${library.source} as the library ${String(described.name)}, not ${library.name}`);
+        }
+        mkdirSync(cache, { recursive: true });
+        writeFileSync(`${file}.${process.pid}.part`, `${JSON.stringify(described)}\n`);
+        renameSync(`${file}.${process.pid}.part`, file);
+      } finally {
+        rmSync(tmp, { recursive: true, force: true });
       }
     }
-  }
-  return found.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, folder]) => folder);
-}
-
-/** A library the release holds, as its pyproject.toml names it, and the folder of its sources. */
-export interface ReleasedLibrary {
-  /** What the app calls it, its [tool.bricks] name, such as examples, which its package is named too */
-  name: string;
-  /** Its distribution's name, such as microquant-examples */
-  distribution: string;
-  version: string;
-  /** Its pyproject.toml, requirements.txt and modules, which its venv and its file are made from */
-  source: string;
-}
-
-/** What release.py's build writes in manifest.json (userlibs/release/README.md). */
-export interface Manifest {
-  format: string;
-  version: string;
-  commit: string;
-  dirty: boolean;
-  previous: { tag: string; version: string | null; commit: string } | null;
-  /** Each library's wheel, or an R library's source package, <Package>_<Version>.tar.gz */
-  libraries: ({ name: string; distribution: string; sha256: string } & ({ wheel: string } | { package: string }))[];
-  /** Each sample's file, by its path in the release, such as dagboards/index.json */
-  samples: { path: string; sha256: string }[];
-  bricks: { added: string[]; changed: string[]; removed: string[] };
-}
-
-/** A release built into a folder: its manifest, each library's wheel by its distribution, and the R libraries its source packages hold. */
-export interface Release {
-  manifest: Manifest;
-  wheels: Map<string, string>;
-  rLibraries: RLibrary[];
-}
-
-export const MANIFEST_FORMAT = 'library-release/1';
-
-/** A string in pyproject.toml's [project] table, such as its name or version. */
-export const projectValue = (text: string, key: string): string => tableValue(text, 'project', key);
-
-/** A string in one of pyproject.toml's tables, such as [tool.bricks]' name. */
-function tableValue(text: string, name: string, key: string): string {
-  const table = new RegExp(`^\\[${name.replaceAll('.', '\\.')}\\][ \\t]*(?:#.*)?$`, 'm').exec(text);
-  const rest = table ? text.slice(table.index + table[0].length) : '';
-  const body = rest.slice(0, /^\[/m.exec(rest)?.index ?? rest.length);
-  const value = new RegExp(`^${key}[ \\t]*=[ \\t]*"([^"\\n]*)"`, 'm').exec(body)?.[1];
-  if (!value) {
-    throw new Error(`pyproject.toml's [${name}] table has no ${key}`);
-  }
-  return value;
-}
-
-/**
- * The libraries the release holds, without building it: in the tree, each folder with a
- * pyproject.toml, as release.py finds them (libraryFolders()).
- */
-export function releasedLibraries(source: LibrarySource = LIBRARY_RELEASE): ReleasedLibrary[] {
-  return libraryFolders(source.root, 'py')
-    .map((folder) => {
-      const text = readFileSync(join(folder, 'pyproject.toml'), 'utf8');
-      return { name: tableValue(text, 'tool.bricks', 'name'), distribution: projectValue(text, 'name'), version: projectValue(text, 'version'), source: folder };
-    });
-}
-
-/**
- * The R libraries, each with its package's code and its bricks, by name, without building
- * the release, as the Node harness and the samples read them: in the tree, each folder with a
- * DESCRIPTION. release.py versions them with the Python libraries, so each
- * carries the release's version in its DESCRIPTION, which the libraries in the tree carry too:
- * refuses one that doesn't.
- */
-export function releasedRLibraries(source: LibrarySource = LIBRARY_RELEASE): RLibrary[] {
-  const libraries = libraryFolders(source.root, 'r').map(readRLibrary)
-    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-  const versions = new Set(releasedLibraries(source).map(({ version }) => version));
-  const other = libraries.filter(({ version }) => !versions.has(version));
-  if (versions.size === 1 && other.length > 0) {
-    const listed = other.map(({ name, version }) => `${name} ${version}`).join(', ');
-    throw new Error(`The library's release is ${[...versions][0]}, but its R libraries carry ${listed}: run userlibs/release/release.py bump`);
-  }
-  return libraries;
-}
-
-/**
- * The folder of the release's samples, without building it: dagboards/, each a .dgb file, with
- * their index.json, and answers/, which release.py copies into the release as they are. In the
- * tree, the folder it copies them from.
- */
-export const releasedSamples = (source: LibrarySource = LIBRARY_RELEASE): string => source.samples;
-
-/** The R libraries the release holds, without reading their code: each one's DESCRIPTION's Package and Version, by name. */
-export function plannedRLibraries(source: LibrarySource = LIBRARY_RELEASE): { name: string; version: string }[] {
-  return libraryFolders(source.root, 'r')
-    .map((folder) => {
-      const { Package, Version } = readDescription(readFileSync(join(folder, 'DESCRIPTION'), 'utf8'));
-      return { name: Package ?? basename(folder), version: Version ?? '' };
-    });
-}
-
-function runScript(python: string, args: string[]): void {
-  const result = spawnSync(python, args, { stdio: ['ignore', 'inherit', 'inherit'] });
-  if (result.error || result.status !== 0) {
-    throw new Error(`${python} ${args.join(' ')} failed: ${result.error?.message ?? `exit ${result.signal ?? result.status}`}`);
-  }
-}
-
-/**
- * Builds the release into `out`, an empty folder, with `python`, a CPython 3.11 or later whose pip
- * builds the wheels, and checks it holds the wheels of releasedLibraries() and the source packages
- * of plannedRLibraries(), at their versions. A build of the app is no release, so it lists the
- * bricks changed since HEAD, not since the previous release: that works in CI's shallow clones,
- * and whether or not the version moved.
- */
-export function buildRelease(python: string, out: string, source: LibrarySource = LIBRARY_RELEASE): Release {
-  runScript(python, [source.script, 'build', '--out', out, '--python', python, '--since', 'HEAD']);
-  const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')) as Manifest;
-  return { manifest, wheels: releaseWheels(manifest, out, releasedLibraries(source)), rLibraries: releaseRLibraries(manifest, out, plannedRLibraries(source)) };
-}
-
-/**
- * The R libraries the release's source packages hold, without the rest of the release:
- * `python`, a CPython 3.11 or later, writes them into `out` with the script's r-packages, which
- * needs no pip, and each is read as buildRelease reads it. The webR host's build takes them so.
- */
-export function buildRPackages(python: string, out: string, source: LibrarySource = LIBRARY_RELEASE): RLibrary[] {
-  runScript(python, [source.script, 'r-packages', '--out', out]);
-  return plannedRLibraries(source).map(({ name, version }) => readRPackage(join(out, `${name}_${version}.tar.gz`), name, version));
-}
-
-/**
- * The wheel of each of `planned` in the release in `dir`, by distribution, once its manifest has
- * those libraries alone, at their version, and each wheel is the file it names.
- */
-export function releaseWheels(manifest: Manifest, dir: string, planned: ReleasedLibrary[]): Map<string, string> {
-  if (manifest.format !== MANIFEST_FORMAT) {
-    throw new Error(`${dir}'s manifest is ${manifest.format}, not ${MANIFEST_FORMAT}`);
-  }
-  const wheels = manifest.libraries.flatMap((library) => ('wheel' in library ? [library] : []));
-  const held = wheels.map(({ distribution }) => `${distribution} ${manifest.version}`).sort();
-  const wanted = planned.map(({ distribution, version }) => `${distribution} ${version}`).sort();
-  if (held.join() !== wanted.join()) {
-    throw new Error(`The library's release holds ${held.join(', ') || 'nothing'}, not ${wanted.join(', ') || 'nothing'}`);
-  }
-  return new Map(wheels.map(({ distribution, wheel, sha256 }) => {
-    const path = join(dir, wheel);
-    if (!isFile(path, sha256)) {
-      throw new Error(`${path} isn't the wheel the release's manifest names`);
-    }
-    return [distribution, path];
+    return [library.name, readFileSync(file, 'utf8')] as const;
   }));
 }
 
-/**
- * The R library in each of `planned`'s source packages in the release in `dir`, by name,
- * once its manifest has those R libraries alone, at their version, and each package is the file
- * it names.
- */
-export function releaseRLibraries(manifest: Manifest, dir: string, planned: { name: string; version: string }[]): RLibrary[] {
-  const packages = manifest.libraries.flatMap((library) => ('package' in library ? [library] : []));
-  const held = packages.map(({ name }) => `${name} ${manifest.version}`).sort();
-  const wanted = planned.map(({ name, version }) => `${name} ${version}`).sort();
-  if (held.join() !== wanted.join()) {
-    throw new Error(`The library's release holds the R libraries ${held.join(', ') || 'none'}, not ${wanted.join(', ') || 'none'}`);
-  }
-  return packages.map(({ name, package: file, sha256 }) => {
-    const path = join(dir, file);
-    if (!isFile(path, sha256)) {
-      throw new Error(`${path} isn't the R package the release's manifest names`);
-    }
-    return readRPackage(path, name, manifest.version);
-  }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+// The files under `folder`, by their paths from it under `to`, as a repo holds them, without tools' files
+function repoFiles(folder: string, to = ''): [string, Uint8Array][] {
+  return filesUnder(folder).map((path) => [`${to}${path.split(sep).join('/')}`, readFileSync(join(folder, path))]);
 }
 
-const isFile = (path: string, sha256: string): boolean => existsSync(path) && createHash('sha256').update(readFileSync(path)).digest('hex') === sha256;
-
-/** The R library in the source package at `path`, which tar unpacks: its folder, `name`, as R CMD build lays it out, at `version`. */
-export function readRPackage(path: string, name: string, version: string): RLibrary {
-  if (!existsSync(path)) {
-    throw new Error(`${path}, the R library ${name}'s source package, isn't there`);
+/**
+ * The files of each default source's repo at the release tag it names, by the source's name and
+ * then by path, as the tests serve them, with each Python library's description where the repo
+ * keeps none (describeLibraries). A published release's repo is its archive, as it unpacks. The
+ * tree's are laid out as the libraries' repos lay theirs: a source of one Python library holds it
+ * at its top, as brickutils' repo does, and any other holds its Python library in py/, its R
+ * library in r/, and the samples' dagboards/, as the samples' repo does.
+ */
+export function defaultSourceRepos(
+  source: LibrarySource = LIBRARY_RELEASE,
+  { file = DEFAULT_SOURCES_FILE, describe = (only) => describeLibraries(source, { ...options, only }), ...options }: DescribeOptions & {
+    /** The default sources' file. Default: the app's default-sources.json. */
+    file?: string;
+    /** Describes the Python libraries `only` names, by name. Default: describeLibraries. */
+    describe?: (only: ReadonlySet<string>) => Map<string, string>;
+  } = {},
+): Map<string, Map<string, Uint8Array>> {
+  const pins = readPins(file);
+  const repos = new Map<string, Map<string, Uint8Array>>();
+  if (source.kind === 'release') {
+    for (const { archive, folder } of unpackRelease(source)) {
+      repos.set(archive.name, new Map(repoFiles(folder)));
+    }
+  } else {
+    const pythonLibraries = releasedLibraries(source);
+    const r = plannedRLibraries(source);
+    let samples = false;
+    for (const pin of pins) {
+      const own = pythonLibraries.filter(({ name }) => pin.libraries.includes(name));
+      const rOwn = r.filter(({ name }) => pin.libraries.includes(name));
+      if (own.length + rOwn.length !== pin.libraries.length || own.length > 1 || rOwn.length > 1) {
+        throw new Error(`The default source ${pin.name} holds ${pin.libraries.join(', ')}, which the library's release doesn't hold as one Python library and one R library at most`);
+      }
+      if (own.length === 1 && rOwn.length === 0) {
+        repos.set(pin.name, new Map(repoFiles(own[0]!.source)));
+        continue;
+      }
+      if (samples) {
+        throw new Error(`The default sources ${pin.name} and another both hold the samples, which the library's release holds once`);
+      }
+      samples = true;
+      repos.set(pin.name, new Map([
+        ...own.flatMap((library) => repoFiles(library.source, 'py/')),
+        ...rOwn.flatMap(({ name }) => repoFiles(rLibraryFolder(name, source), 'r/')),
+        ...repoFiles(join(releasedSamples(source), 'dagboards'), 'dagboards/'),
+      ]));
+    }
   }
-  const tmp = mkdtempSync(join(tmpdir(), 'r-package-'));
-  try {
-    const result = spawnSync('tar', ['-xzf', path, '-C', tmp], { stdio: ['ignore', 'inherit', 'pipe'], encoding: 'utf8' });
-    if (result.error || result.status !== 0) {
-      throw new Error(`tar couldn't unpack ${path}: ${result.error?.message ?? result.stderr}`);
+  const python = new Set(releasedLibraries(source).map(({ name }) => name));
+  const lacking = new Set(pins.flatMap(({ name, libraries }) => libraries.filter((library) => python.has(library) && repos.get(name)?.has(descriptionPath(library)) === false)));
+  const described = describe(lacking);
+  for (const { name, libraries } of pins) {
+    for (const library of libraries) {
+      const text = described.get(library);
+      if (text !== undefined && repos.get(name)?.has(descriptionPath(library)) === false) {
+        repos.get(name)!.set(descriptionPath(library), new TextEncoder().encode(text));
+      }
     }
-    if (!existsSync(join(tmp, name, 'DESCRIPTION'))) {
-      throw new Error(`${path} has no ${name}/DESCRIPTION, so it isn't the R library ${name}'s source package`);
-    }
-    const library = readRLibrary(join(tmp, name));
-    if (library.name !== name || library.version !== version) {
-      throw new Error(`${path} holds ${library.name} ${library.version}, not ${name} ${version}`);
-    }
-    return library;
-  } finally {
-    rmSync(tmp, { recursive: true, force: true });
   }
+  return repos;
 }

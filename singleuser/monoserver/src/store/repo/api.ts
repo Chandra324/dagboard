@@ -9,7 +9,8 @@
 // head's, the commit, and the ref moved to it, which GitHub refuses, as ABORTED here, unless it
 // follows that head, and as PERMISSION_DENIED where a branch protection rule or a ruleset refuses
 // it. An empty repo first gets the README, through the contents API, since its git API refuses to
-// write anything until the repo has a commit.
+// write anything until the repo has a commit. The workspace's forks are refs beside the branch,
+// written through the same git API (forks/github.ts), which an empty repo takes once the README is in.
 //
 // The host can't be reached, refused the token or takes no more requests for now: a DriveError,
 // which stops a sync rather than skip a file, as a drive's does.
@@ -17,8 +18,11 @@
 import { base64Decode, base64Encode } from '@bufbuild/protobuf/wire';
 import { Code, RpcError } from '@microquant/contracts/rpc';
 import type { RepoHost, StorageRepo } from '@microquant/contracts/storage';
-import { DriveError, type DriveSession } from '../drive/api.ts';
+import { DriveError } from '../drive/api.ts';
+import type { ForkRefs } from '../folder/sync.ts';
 import { githubCantWrite, githubRefusedRef, pathOf, rateLimited, type Fetch } from '../../bundles/git-hosts.ts';
+import { messageOf } from '../../errors.ts';
+import { GitHubForks } from './forks/github.ts';
 
 /** A file of a branch's tree: its blob's SHA-1 and its size, where the host gives it. */
 export interface RepoFile {
@@ -66,6 +70,17 @@ export interface RepoApi {
    * since that head, as GitHub says, or changed a file of `changes` since, as GitLab says.
    */
   commit(repo: StorageRepo, parent: RepoHead, changes: RepoChanges, message: string): Promise<RepoCommit>;
+  /**
+   * The refs that keep the forks of the workspace kept on the repo's branch, beside it, where the
+   * host keeps them. Default: none, so the branch carries them in a pack.
+   */
+  forks?(repo: StorageRepo): ForkRefs;
+  /**
+   * Whether the host takes no ref beside the branch until the repo has a commit, as GitHub's git
+   * API and GitLab's branches in an empty repo: the sync then commits the README first, and writes
+   * the forks' refs before the rest (folder.ts). Default: false.
+   */
+  readonly refsNeedCommit?: boolean;
 }
 
 /** Where GitHub's API answers. */
@@ -77,13 +92,25 @@ const FIRST = 'README.md';
 /** A text file's mode, which the sync writes all files with. */
 const FILE_MODE = '100644';
 
+/**
+ * The token a host's calls send, as a drive's session gives it: with a repo's path, that repo's
+ * own where it has one, which `refused` then names too.
+ */
+export interface RepoSession {
+  /** The token, or undefined while the window gave none, or once the host refused it. */
+  token(path?: string): string | undefined;
+  /** Hears that the host refused `token`, sent to the repo at `path`, which the window then replaces. */
+  refused(token: string, path?: string): void;
+}
+
 /** GitHub's REST API, with the session's token. */
 export class GitHubRepos implements RepoApi {
   readonly host = 'github.com' as const;
+  readonly refsNeedCommit = true;
   private readonly calls: HostCalls;
   private readonly root: string;
 
-  constructor(session: DriveSession, { fetch, root = GITHUB_API }: { fetch?: Fetch; root?: string } = {}) {
+  constructor(session: RepoSession, { fetch, root = GITHUB_API }: { fetch?: Fetch; root?: string } = {}) {
     this.calls = new HostCalls('github.com', session, {
       ...(fetch !== undefined && { fetch }), accept: 'application/vnd.github+json', write: githubCantWrite,
     });
@@ -193,6 +220,11 @@ export class GitHubRepos implements RepoApi {
     return { commit: sha(commit.sha, repo), follows: true };
   }
 
+  /** The refs that keep the forks of the workspace kept on the repo's branch, beside it (forks/github.ts). */
+  forks(repo: StorageRepo): ForkRefs {
+    return new GitHubForks(this.calls, this.base(repo.path), repo);
+  }
+
   private base(path: string): string {
     return `${this.root}/repos/${path}`;
   }
@@ -205,14 +237,14 @@ export class GitHubRepos implements RepoApi {
 /** A host's REST API as the repos' APIs call it, with the session's token, and its refusals as the module's header says. */
 export class HostCalls {
   readonly host: RepoHost;
-  private readonly session: DriveSession;
+  private readonly session: RepoSession;
   private readonly fetch: Fetch;
   private readonly accept: string;
   // Why a token can't write the repo, and what it needs, from the host's answer to a write it refused, if any
   private readonly write: (path: string, response?: Response) => Promise<string>;
 
   constructor(
-    host: RepoHost, session: DriveSession,
+    host: RepoHost, session: RepoSession,
     { fetch = (url, init) => globalThis.fetch(url, init), accept = 'application/json', write }: { fetch?: Fetch; accept?: string; write: (path: string, response?: Response) => Promise<string> },
   ) {
     this.host = host;
@@ -231,13 +263,13 @@ export class HostCalls {
     try {
       return (await response.json()) as T;
     } catch (err) {
-      throw new DriveError(Code.UNAVAILABLE, `${this.host} answered what the app can't read for ${this.host}/${path}: ${err instanceof Error ? err.message : String(err)}`);
+      throw new DriveError(Code.UNAVAILABLE, `${this.host} answered what the app can't read for ${this.host}/${path}: ${messageOf(err)}`);
     }
   }
 
   /** The host's answer, which is ok, or has its status in `allowed`. */
   async send(method: string, url: string, path: string, body?: unknown, allowed: number[] = []): Promise<Response> {
-    const token = this.session.token();
+    const token = this.session.token(path);
     if (token === undefined) {
       throw this.signIn();
     }
@@ -249,7 +281,7 @@ export class HostCalls {
     try {
       response = await this.fetch(url, { method, headers, ...(body !== undefined && { body: JSON.stringify(body) }) });
     } catch (err) {
-      throw new DriveError(Code.UNAVAILABLE, `The app couldn't reach ${this.host}: ${err instanceof Error ? err.message : String(err)}`);
+      throw new DriveError(Code.UNAVAILABLE, `The app couldn't reach ${this.host}: ${messageOf(err)}`);
     }
     if (!response.ok && !allowed.includes(response.status)) {
       throw await this.failed(method, response, token, path);
@@ -271,7 +303,7 @@ export class HostCalls {
       return new DriveError(Code.RESOURCE_EXHAUSTED, limited);
     }
     if (response.status === 401) {
-      this.session.refused(token);
+      this.session.refused(token, path);
       return this.signIn();
     }
     // GitHub answers 404 rather than 403 to some writes a token may not make, in a repo it can read

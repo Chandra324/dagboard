@@ -6,6 +6,7 @@
 
 import { ADMIN, type Target, type User } from '../target.ts';
 import { canonical } from '../compare.ts';
+import { errorMessage, isObject } from '../guards.ts';
 import { type Checker, checkerId, type Direction, PYTHON_CHECKER } from './checker.ts';
 import { canonicalDataType } from './protojson.ts';
 
@@ -14,7 +15,7 @@ import { canonicalDataType } from './protojson.ts';
  * decoding or encoding failed, the outcome a vector without a wire value expects, and false
  * when the check failed some other way, such as a checker brick that raised.
  */
-export type BridgeAnswer = { ok: true; value: unknown } | { ok: false; refused: boolean; message: string };
+type BridgeAnswer = { ok: true; value: unknown } | { ok: false; refused: boolean; message: string };
 
 export interface EncoderBridge {
   /** Names the bridge in the log. */
@@ -31,11 +32,6 @@ export interface EncoderBridge {
   encode(dataType: unknown, native: unknown): Promise<BridgeAnswer>;
 }
 
-const isObject = (x: unknown): x is Record<string, unknown> =>
-  x !== null && typeof x === 'object' && !Array.isArray(x);
-
-const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
-
 // JSON.stringify writes -0 as 0, and protojson reads a float from a string
 function keepNegativeZeros(x: unknown): unknown {
   if (Object.is(x, -0)) {
@@ -47,7 +43,7 @@ function keepNegativeZeros(x: unknown): unknown {
   return isObject(x) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, keepNegativeZeros(v)])) : x;
 }
 
-export interface FunctionServiceBridgeOptions {
+interface FunctionServiceBridgeOptions {
   /** The runtime environment the checker bricks run in. Default: test/shared/examples, as mq-init's. */
   runtimeEnvId?: { org: string; bucket: string; name: string };
   /** Who saves and runs them. Default: admin. */
@@ -107,14 +103,14 @@ export class FunctionServiceBridge implements EncoderBridge {
     try {
       id = await this.save(direction, dataType);
     } catch (err) {
-      return { ok: false, refused: false, message: message(err) };
+      return { ok: false, refused: false, message: errorMessage(err) };
     }
     const body = { function_id: id, inputs: { items: [{ name: direction === 'decode' ? 'x' : 'd', value: input }] } };
     let reply;
     try {
       reply = await this.target.call(COMPUTE, body, this.user);
     } catch (err) {
-      return { ok: false, refused: false, message: `Compute failed: ${message(err)}` };
+      return { ok: false, refused: false, message: `Compute failed: ${errorMessage(err)}` };
     }
     // An error status is the worker's: a brick's own exception comes back as the response's error
     if (!reply.ok) {
@@ -158,7 +154,7 @@ export class FunctionServiceBridge implements EncoderBridge {
     try {
       got = canonical(canonicalDataType(declared));
     } catch (err) {
-      throw new Error(`the ${direction} checker's declared type isn't a DataType: ${message(err)}`, { cause: err });
+      throw new Error(`the ${direction} checker's declared type isn't a DataType: ${errorMessage(err)}`, { cause: err });
     }
     const want = canonical(canonicalDataType(dataType));
     if (got !== want) {

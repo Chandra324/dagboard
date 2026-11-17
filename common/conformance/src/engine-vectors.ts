@@ -8,6 +8,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { canonical, errorDifferences, normalize, responseDifferences } from './compare.ts';
+import { errorMessage, isObject } from './guards.ts';
 import { ADMIN, type Reply, type Target } from './target.ts';
 
 /** vectors/engine, from this package's folder. */
@@ -70,24 +71,19 @@ export interface EngineSetup {
   optimistic: boolean;
 }
 
-const isObject = (x: unknown): x is Record<string, unknown> =>
-  x !== null && typeof x === 'object' && !Array.isArray(x);
-
-const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
-
 /** The vector files in `dir`, by name. */
 export function engineVectorFiles(dir: string): string[] {
   return readdirSync(dir).filter((name) => !name.startsWith('.') && name.endsWith('.json')).sort();
 }
 
 /** Loads one vector. Throws when it isn't valid JSON or lacks a field. */
-export function loadEngineVector(dir: string, file: string): EngineVector {
+function loadEngineVector(dir: string, file: string): EngineVector {
   const bad = (what: string) => new Error(`${file}: ${what}`);
   let raw: unknown;
   try {
     raw = JSON.parse(readFileSync(join(dir, file), 'utf8'));
   } catch (err) {
-    throw bad(message(err));
+    throw bad(errorMessage(err));
   }
   if (!isObject(raw)) {
     throw bad('not a JSON object');
@@ -161,7 +157,7 @@ export function engineBricks(vectors: EngineVector[]): Record<string, FakeBrick>
 }
 
 /** An answer as the vectors store it: normalised, as the comparison sees it. */
-export function answerOf(reply: Reply): Answer {
+function answerOf(reply: Reply): Answer {
   return reply.ok ? { response: normalize(reply.response) } : { error: normalize(reply.error) };
 }
 
@@ -202,7 +198,7 @@ export function matchAnswer(answers: Answer[], reply: Reply): { index: number } 
   };
 }
 
-export interface EngineVectorOptions {
+interface EngineVectorOptions {
   /** The vectors folder. Default: vectors/engine. */
   vectors?: string;
   /** Run only the vectors with these names. */
@@ -215,7 +211,7 @@ export interface EngineVectorOptions {
   log?: (line: string) => void;
 }
 
-export interface VectorResult {
+interface VectorResult {
   name: string;
   method: string;
   /** Why the vector failed. */
@@ -224,7 +220,7 @@ export interface VectorResult {
   skipped?: string;
 }
 
-export interface VectorSummary {
+interface VectorSummary {
   /** Every vector considered, in run order. */
   results: VectorResult[];
   /** How many vectors ran, passed or failed. */
@@ -348,7 +344,7 @@ async function runVector(target: Target, dir: string, file: string, { runs, reco
   try {
     vector = loadEngineVector(dir, file);
   } catch (err) {
-    const failure = `Can't load the vector: ${message(err)}`;
+    const failure = `Can't load the vector: ${errorMessage(err)}`;
     log(`> ${name}\n\n${failure}\n`);
     return { name, method: '', failure };
   }
@@ -366,7 +362,7 @@ async function runVector(target: Target, dir: string, file: string, { runs, reco
       ? await record(vector, call, runs, join(dir, file), log)
       : await check(target, vector, call, runs, log);
   } catch (err) {
-    failure = `The request failed: ${message(err)}`;
+    failure = `The request failed: ${errorMessage(err)}`;
   }
   if (failure !== undefined) {
     log(`\n${failure}\n`);

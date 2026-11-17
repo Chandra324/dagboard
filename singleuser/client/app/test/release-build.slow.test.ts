@@ -12,7 +12,8 @@
 // folders, the gallery's in samples/ beside the samples' files, out of release.json's files and
 // named as the host's own pages. With --previous, the release keeps the earlier environment
 // releases' folders beside its own, lazy and out of the budgets, and names each release's folder,
-// for webR's assets too, which are part of the same release.
+// for webR's assets too, which are part of the same release. The release holds nothing of the
+// default sources, and the assets hold no library of theirs.
 // The real build is test/pyodide/release.test.ts's.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -25,8 +26,7 @@ import { SCHEMA_VERSION } from '@microquant/monoserver/store';
 import { HOST_PACKAGE } from '@microquant/pyodide-host';
 import { parseRelease } from '@microquant/release';
 import { SAMPLES } from '@microquant/samples';
-import { libraryBricks } from '@microquant/samples/bricks';
-import { bundleName, previewName, readDagboard } from '@microquant/samples/pack';
+import { bundleName, previewName } from '@microquant/samples/pack';
 import { hashFolder, listFiles, releaseId, serviceWorkerScript } from '@microquant/release/build';
 import { PACKAGES_FOLDER, packageLicenseFile, R_PACKAGE_FILES } from '@microquant/webr-host/plan';
 import { strToU8, zipSync } from 'fflate';
@@ -51,23 +51,13 @@ const LOCK = {
     'pyodide-host': { name: 'pyodide-host', version: '0.1.0', file_name: 'pyodide_host-0.1.0-py3-none-any.whl', depends: ['bridge-core'] },
     'bridge-core': { name: 'bridge-core', version: '0.1.0', file_name: 'bridge_core-0.1.0-py3-none-any.whl', depends: ['numpy'] },
     numpy: { name: 'numpy', version: '2.4.6', file_name: 'numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl', depends: [] },
-    // The libraries' wheels and their sdists', which the build makes
-    'microquant-brickutils': { name: 'microquant-brickutils', version: '0.1.0', file_name: 'microquant_brickutils-0.1.0-py3-none-any.whl', depends: ['numpy'] },
-    'microquant-examples': { name: 'microquant-examples', version: '0.1.0', file_name: 'microquant_examples-0.1.0-py3-none-any.whl', depends: ['numpy'] },
+    // An sdist's wheel, which the build makes
     ta: { name: 'ta', version: '0.11.0', file_name: 'ta-0.11.0-py3-none-any.whl', depends: ['numpy'] },
     // The allow-list's packages, left to a brick's first import
     statsmodels: { name: 'statsmodels', version: '0.14.6', file_name: 'statsmodels-0.14.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl', depends: ['scipy'] },
     scipy: { name: 'scipy', version: '1.18.0', file_name: 'scipy-1.18.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl', depends: ['numpy'] },
   },
 };
-// The libraries' files, which describe the library bricks the samples name, as the app's build
-// checks
-const LIBRARIES: Record<string, { name: string; bricks: { path: string; info: object }[] }> = {};
-for (const brick of SAMPLES.flatMap((sample) => libraryBricks(readDagboard(sample)))) {
-  const [, name, path] = /^_root\.lib\/([^/]+)\/(.+)$/.exec(brick)!;
-  (LIBRARIES[name!] ??= { name: name!, bricks: [] }).bricks.push({ path: path!, info: {} });
-}
-const LIBRARY_FILES = ['libraries/index.json', ...Object.keys(LIBRARIES).map((name) => `libraries/${name}.json`)];
 // A wheel, with the METADATA that licenses.txt reads, and `files` in place of its own
 const wheel = (name: string, files: Record<string, Uint8Array> = {}) =>
   zipSync({ [`${name}-1.0.dist-info/METADATA`]: strToU8(`Name: ${name}\nLicense-Expression: MIT\n`), [`${name}/__init__.py`]: strToU8(body(name)), ...files });
@@ -89,10 +79,6 @@ beforeEach(() => {
   write('app/public/favicon.ico', body('icon'));
   for (const file of ['pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip']) {
     write(`assets/${file}`, body(file));
-  }
-  write('assets/libraries/index.json', JSON.stringify(Object.keys(LIBRARIES)));
-  for (const library of Object.values(LIBRARIES)) {
-    write(`assets/libraries/${library.name}.json`, JSON.stringify(library));
   }
   for (const { name, file_name } of Object.values(LOCK.packages)) {
     write(`assets/${file_name}`, wheel(name));
@@ -171,7 +157,7 @@ describe('the release build', () => {
     expect(scripts()).toContain(BUILD);
     expect(scripts()).toContain(`schema:${SCHEMA_VERSION}`);
 
-    write('assets/libraries/examples.json', 'changed');
+    write('assets/environment.json', 'changed');
     expect(await pyodidePath(assets)).not.toBe(built.pyodidePath);
   });
 
@@ -184,7 +170,7 @@ describe('the release build', () => {
     const p = built.pyodidePath;
     expect([...files.keys()].filter((path) => !path.startsWith('assets/')).sort()).toEqual([
       'favicon.ico', 'index.html', 'licenses.txt', 'handoff.html', 'manifest.webmanifest', 'pyodide-frame.html', 'widget-frame.html', ...SAMPLE_FILES,
-      ...[...Object.values(LOCK.packages).map((pkg) => pkg.file_name), ...LIBRARY_FILES, 'pyodide-lock.json', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip'].map((file) => `${p}${file}`),
+      ...[...Object.values(LOCK.packages).map((pkg) => pkg.file_name), 'pyodide-lock.json', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip'].map((file) => `${p}${file}`),
     ].sort());
     expect([...files.values()].filter((file) => file.immutable).map((file) => file.path)).toEqual([...files.keys()].filter((path) => path.startsWith('assets/') || path.startsWith(p)));
     expect([...files.values()].filter((file) => !file.install).map((file) => file.path)).toEqual([`${p}${LOCK.packages.scipy.file_name}`, `${p}${LOCK.packages.statsmodels.file_name}`]);
@@ -193,6 +179,11 @@ describe('the release build', () => {
     for (const sample of SAMPLES) {
       expect(readBundle(new Uint8Array(readFileSync(join(out, 'samples', bundleName(sample))))).build).toBe(BUILD);
     }
+  });
+
+  it('holds nothing of the default sources', async () => {
+    const built = await release();
+    expect(built.release.files.map(({ path }) => path).filter((path) => path.startsWith('default-sources/') || path.includes('/libraries/'))).toEqual([]);
   });
 
   it('adds sw.js, which release.json leaves out, the web manifest and the .br files', async () => {
@@ -214,10 +205,19 @@ describe('the release build', () => {
     expect(built.compressed.find((file) => file.path === 'release.json')?.brotli).toBeGreaterThan(0);
   });
 
-  it("scans every file, sw.js and release.json too, with ARTIFACT_SCAN_TERMS' terms", async () => {
+  it("scans every file, sw.js and release.json too, with ARTIFACT_SCAN_TERMS' terms and the list in ARTIFACT_SCAN_NAMES_FILE", async () => {
     vi.stubEnv('ARTIFACT_SCAN_TERMS', 'Initech, Acme');
+    write('lists/enterprise-names.txt', '# The enterprise names\nmq.billing\nmq.shared.AdminService\n');
+    vi.stubEnv('ARTIFACT_SCAN_NAMES_FILE', join(root, 'lists/enterprise-names.txt'));
     const built = await release();
-    expect(built.scan).toEqual({ files: built.release.files.length + 2, terms: 2 });
+    expect(built.scan).toEqual({ files: built.release.files.length + 2, terms: 2, names: 2 });
+  });
+
+  it("scans for no enterprise names without ARTIFACT_SCAN_NAMES_FILE, and fails when it names no list", async () => {
+    vi.stubEnv('ARTIFACT_SCAN_NAMES_FILE', '');
+    expect((await release()).scan.names).toBeUndefined();
+    vi.stubEnv('ARTIFACT_SCAN_NAMES_FILE', join(root, 'lists/missing.txt'));
+    await expect(release()).rejects.toThrow(/ARTIFACT_SCAN_NAMES_FILE is .*missing\.txt, and .* doesn't exist/);
   });
 
   it("holds the site's docs, legal pages and gallery, the gallery beside the app's samples/, which release.json leaves out and names as the host's own pages, and the scan reads", async () => {
@@ -242,6 +242,8 @@ describe('the release build', () => {
     const numpy = LOCK.packages.numpy.file_name;
     // With its METADATA, so the licences check passes it and the scan is what fails
     write(`assets/${numpy}`, wheel('numpy', { 'numpy/__init__.py': strToU8('SERVICE = "mq.ats.AtsService"') }));
+    write('lists/enterprise-names.txt', 'mq.ats\n');
+    vi.stubEnv('ARTIFACT_SCAN_NAMES_FILE', join(root, 'lists/enterprise-names.txt'));
     await expect(release()).rejects.toThrow(`${numpy}!numpy/__init__.py: a name from an enterprise proto file, mq.ats.AtsService: ...SERVICE = "mq.ats.AtsService"...`);
   });
 
@@ -400,8 +402,8 @@ describe('the release build', () => {
     // The app's folder holds the rest, with a lock that names Pyodide's packages by their URLs
     const served = built.release.files.filter((file) => file.path.startsWith(p)).map((file) => file.path.slice(p.length));
     expect(served.sort()).toEqual([
-      ...['pyodide-host', 'bridge-core', 'microquant-brickutils', 'microquant-examples', 'ta'].map((name) => LOCK.packages[name as keyof typeof LOCK.packages].file_name),
-      ...LIBRARY_FILES, 'pyodide-lock.json',
+      ...['pyodide-host', 'bridge-core', 'ta'].map((name) => LOCK.packages[name as keyof typeof LOCK.packages].file_name),
+      'pyodide-lock.json',
     ].sort());
     const servedLock = JSON.parse(read(`${p}pyodide-lock.json`)) as typeof LOCK;
     expect(servedLock.packages.numpy).toEqual({ ...LOCK.packages.numpy, file_name: `${cdn}${LOCK.packages.numpy.file_name}`, sha256: sha256("release's numpy") });
@@ -422,7 +424,7 @@ describe('the release build', () => {
     // The window gets the same pins, the artifact scan read the app's files, and the budgets count only them
     expect(built.pyodideCdn).toEqual({ url: cdn, fallback, sha256: Object.fromEntries(external.map((file) => [file.path.slice(cdn.length), file.sha256])) });
     expect(scripts()).toContain(cdn);
-    expect(built.scan).toEqual({ files: built.release.files.length - external.length + 2, terms: 1 });
+    expect(built.scan).toMatchObject({ files: built.release.files.length - external.length + 2, terms: 1 });
     expect(budgetSizes(built, read('index.html')).installSet.files.some((file) => file.startsWith('https://'))).toBe(false);
   });
 

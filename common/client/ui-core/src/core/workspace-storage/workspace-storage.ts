@@ -1,6 +1,6 @@
 // The workspace's storage, for a backend with the storage port: its status, which the
 // Settings drawer shows and the first save's warning reads, and the request that the browser keep
-// it. A tab asks once, after its first dagboard save, brick save or import from the import modal,
+// it. A tab asks once, after its first dagboard save, brick save, or import of a conversion or a source,
 // while the workspace isn't persisted: that's when the user has work to lose. Opening a sample,
 // changing a setting and the export reminder's own saves don't ask, since Firefox asks the user,
 // which a visitor who only opened a sample shouldn't see. Chromium decides alone, so a later tab
@@ -56,7 +56,7 @@ export async function askToKeep(
 }
 
 /** Asks as askToKeep does, unless the tab has asked already, or the workspace is persisted. */
-export async function requestPersistence(
+async function requestPersistence(
   storage: WorkspaceStorage,
   queryClient: QueryClient
 ): Promise<void> {

@@ -132,7 +132,7 @@ The rest come from the environment, and none is secret:
 | Variable | Default | What |
 |---|---|---|
 | `MCP_APP_BASE` | `https://dagboard.ai/` | The app's files, from which the frame loads `mcp-app/app.js` and `mcp-app/app.css`, and where a client with no app sends the user. It's a folder: `http://localhost:4173/app` reads as `http://localhost:4173/app/` |
-| `MCP_CONNECT_DOMAINS` | none | Origins the frame may call beside the app's, comma-separated, such as `https://api.github.com`. A brick in the frame reaches only these and the app's origin |
+| `MCP_CONNECT_DOMAINS` | none | Origins the frame may call beside the app's and jsDelivr's, comma-separated, such as `https://api.github.com`. A brick in the frame reaches only these, the app's origin and jsDelivr's |
 | `MCP_RELAY_PORT` | `8787` | The relay's port, or `off`, as `--relay-port`, which wins |
 | `MCP_RELAY_TIMEOUT` | `300` | How long a call may take in the tab, the user's confirmation included, in seconds, at most `2147483` (about 24 days), which a timer can hold |
 | `MCP_RELAY_FILE` | `$XDG_CONFIG_HOME/dagboard-mcp/relay.json`, or `~/.config/…` | The file that keeps the paired token's hash |
@@ -171,7 +171,8 @@ Publishing the package and the extension under microQuant's accounts is a person
   While a tab is connected to the relay, the answer is the call's outcome there instead: its text, `isError`, and a `structuredContent` with `ranInTab` and the same text as `output`, so a frame the client shows runs nothing. The client's `notifications/cancelled` stops the call in the tab, and then it gets no answer.
 - **`resources/read` of `ui://dagboard.ai/app`** (`text/html;profile=mcp-app`): the page that loads the app's entry and CSS from `MCP_APP_BASE` (`appResourceHtml`), with `_meta.ui.csp`:
   - `resourceDomains`: the app's origin, for its modules, styles, fonts and images;
-  - `connectDomains`: the app's origin, for its own files, with `MCP_CONNECT_DOMAINS`.
+  - `connectDomains`: the app's origin, for its own files, jsDelivr's, `https://cdn.jsdelivr.net`, for Pyodide's own files where the release takes them from there (`PYODIDE_SOURCE=cdn`), since the frame has no Service Worker and the page fetches them itself, with `MCP_CONNECT_DOMAINS`.
+  A release's `PYODIDE_FALLBACK_URL` on another origin goes in `MCP_CONNECT_DOMAINS` too.
 
   And `_meta`'s `openai/widgetDescription`, which tells ChatGPT's model what the app is, so it doesn't describe what the app shows.
   There's no `openai/outputTemplate` or `text/html+skybridge` resource: ChatGPT shows MCP Apps' resources from their own keys.
@@ -179,6 +180,7 @@ Publishing the package and the extension under microQuant's accounts is a person
 - **Other methods:** `ping` and `resources/templates/list` (none). Any other method gets "method not found". Notifications get no answer.
 
 `src/endpoint.ts` is the module the hosted endpoint shares, which the account service imports as `@microquant/mcp/endpoint`, from the workspace: the published package holds only the bundle.
+Its parts are in `src/endpoint/`: the JSON-RPC messages and errors, the options and interfaces, the MCP Apps and ChatGPT keys, the tools, the texts for the model, the resources, the calls through the relay, and the methods themselves, in `create.ts`.
 Its tool tests, in `src/endpoint-testing.ts` (`@microquant/mcp/endpoint-testing`), run on the endpoint here, and over HTTP against the hosted one, so both serve the same.
 
 `src/stdio.ts` serves it over stdio: one message, or a batch, per line of stdin, and one answer per line of stdout, with nothing else there.

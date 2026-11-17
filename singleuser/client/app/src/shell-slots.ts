@@ -1,16 +1,29 @@
-// The app's parts of ui-core's shell: its parts of the sidebar, the one menu, which has
-// what the header's main menu had, and its keyboard shortcuts, and the spotlight's Make…;
-// its home's headline and samples; the Set up AI card the
-// assistant shows until an AI is set up, its sections of the Settings dialog,
-// the dagboard toolbar, with Start over in a sample's ⋯, and its widgets as cards, the spotlight's words,
-// its version and its third-party licences, and the editors'
-// Monaco and the icon picker's search from its own files, which edition the first-use
-// tips are for, the outside widgets' frame, the docs, with their results in Search,
-// the site's pages of the docs and the legal documents, and its part of Learn more, and what the assistant offers when a subscriber's AI
-// credits run out, with the credit packs. Settings has Widgets only where this browser's flag turns it on.
-// There's no account, no bucket or runtime to pick when saving, no origin beside a brick other than
-// ui-core's, and no devtools. In an AI client's frame, where the client is the assistant,
-// the app has no assistant of its own, and so no AI key.
+// The app's parts of ui-core's shell:
+// - its parts of the sidebar, the one menu, which has what the header's main menu had, and its
+//   keyboard shortcuts, and the spotlight's Make…;
+// - its home's headline and samples;
+// - the Set up AI card the assistant shows until an AI is set up;
+// - its sections of the Settings dialog;
+// - the dagboard toolbar, with Start over in a sample's ⋯, and its widgets as cards;
+// - the spotlight's words;
+// - its version and its third-party licences;
+// - the editors' Monaco and the icon picker's search, from its own files;
+// - which edition the first-use tips are for;
+// - the outside widgets' frame;
+// - the docs, with their results in Search;
+// - the site's pages of the docs and the legal documents, and its part of Learn more;
+// - what the assistant offers when a subscriber's AI credits run out, with the paid side's offers
+//   where the paid build fills the slot (`#paid`);
+// - and the paid side's rate card and plans' titles.
+//
+// Settings has Widgets only where this browser's flag turns it on.
+//
+// There's no account, no bucket or runtime to pick when saving, no origin beside a brick other
+// than ui-core's, and no devtools.
+//
+// In an AI client's frame, where the client is the assistant, the app has no assistant of its
+// own, and so no AI key.
+import { PAID } from '#paid';
 import { DocsResults } from '@microquant/app-shell/docs/DocsResults.tsx';
 import { ASSISTANT_SETUP, openAiSettings, useAiLinked } from '@microquant/app-shell/link-ai.tsx';
 import { MAKE_ICON, openMakeDialog, openMakeDialogOn } from '@microquant/app-shell/make/make.ts';
@@ -30,8 +43,6 @@ import type {
 import { PAGE_SHORTCUTS } from '@microquant/ui-core/core/overlays/KeyboardShortcutsModal.tsx';
 import { useLocaleChoice } from '@microquant/ui-kit/core/i18n/useT.ts';
 import { FRAME_DOCUMENT, FRAME_FILE, FRAME_POLICY } from '@microquant/widget-sdk/frame-document.ts';
-import { PackTermsNote, usePackOffers } from './account/pack-offers.tsx';
-import { BILLING } from './account/subscribe.ts';
 import { trackShellEvent } from './analytics.ts';
 import { APP_BASE, FOREIGN_PAGE } from './app-origin.ts';
 import { APP_MARK } from './brand-mark.ts';
@@ -106,6 +117,7 @@ const APP_SHORTCUTS: KeyboardShortcut[] = [
     get pages() {
       return t('All');
     },
+    places: ['everywhere'],
     shortcut: '⌘ + K',
     get action() {
       return t('Search');
@@ -118,6 +130,7 @@ const APP_SHORTCUTS: KeyboardShortcut[] = [
     get pages() {
       return t('All');
     },
+    places: ['everywhere'],
     shortcut: 'N',
     get action() {
       return t('Make');
@@ -147,19 +160,33 @@ const SPOTLIGHT_ACTIONS: ButtonMenuItem[] = [
   },
 ];
 
-/** With the assistant's: its sidebar opens and closes with ⌘ + I. */
+/** With the assistant's: its sidebar opens and closes with ⌘ + I, and Enter sends what you ask it. */
 const ASSISTANT_SHORTCUTS: KeyboardShortcut[] = [
   ...APP_SHORTCUTS,
   {
     get pages() {
       return t('All');
     },
+    places: ['assistant'],
     shortcut: '⌘ + I',
     get action() {
       return t('Assistant');
     },
     get description() {
       return t("Opens or closes the assistant's sidebar, beside the page. Not while you type in a field.");
+    },
+  },
+  {
+    get pages() {
+      return t('Assistant');
+    },
+    places: ['assistant'],
+    shortcut: 'Enter',
+    get action() {
+      return t('Send');
+    },
+    get description() {
+      return t('Sends what you typed in the assistant to it.');
     },
   },
   ...PAGE_SHORTCUTS,
@@ -193,21 +220,22 @@ const SEARCH_WORDS: SearchWords = {
 /** The editors' Monaco, from the app's own chunk. */
 const loadMonaco = () => import('./monaco.ts').then(({ monaco }) => monaco);
 
+/** The paid build's offers: none in the free build. */
+const useNoOffers = (): AssistantCreditsOffer[] => NO_OFFERS;
+const NO_OFFERS: AssistantCreditsOffer[] = [];
+
 /**
- * What the assistant's panel offers once a subscriber's AI credits run out: the
- * credit packs on sale, with a bigger plan beside them, on Pro & Enterprise, where the
- * subscription is bought, once the build offers subscribing, and the user's own key,
- * which is never charged. Billing is prepaid, so there's no usage bill to offer.
+ * What the assistant's panel offers once a subscriber's AI credits run out: the paid side's
+ * offers, where the paid build fills the slot (`#paid`), then the user's own key, which is never
+ * charged.
  */
-const creditsOffers = (): AssistantCreditsOffer[] => [
-  ...(BILLING === null ? [] : [{ label: t('Get a bigger plan'), to: '/pro' }]),
-  { label: t('Use your own key'), onClick: openAiSettings },
-];
+const usePaidOffers: () => AssistantCreditsOffer[] = PAID.ui?.useCreditsOffers ?? useNoOffers;
+
 function useCreditsOffers(): AssistantCreditsOffer[] {
-  const packs = usePackOffers();
+  const paid = usePaidOffers();
   // Their labels follow the language
   useLocaleChoice();
-  return [...packs, ...creditsOffers()];
+  return [...paid, { label: t('Use your own key'), onClick: openAiSettings }];
 }
 
 /** The one user owns the workspace, so they can edit its appearance. */
@@ -225,8 +253,12 @@ export const APP_SHELL_SLOTS: ShellSlots = {
   assistantSetup: ASSISTANT_SETUP,
   // A subscriber's own AI credits, and what to do when they run out
   assistantCreditsOwner: 'user',
+  // The paid side's rate card and plans' titles, where the build has it (#paid)
+  rateCard: PAID.rateCard,
+  planTitles: PAID.planTitles,
   useAssistantCreditsOffers: useCreditsOffers,
-  AssistantCreditsNote: PackTermsNote,
+  // and what the paid side says under its offers
+  ...(PAID.ui !== null && { AssistantCreditsNote: PAID.ui.CreditsNote }),
   // The shell's events, in the app's Plausible
   track: trackShellEvent,
   // Edit, Graph, Share (with PDF) and Full screen above each dagboard

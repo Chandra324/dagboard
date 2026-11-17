@@ -27,20 +27,38 @@
 // each as its package file, `.dagboard/widgets/<name>.tgz`, which a sync moves to its folder, as
 // the last sync left it, so a change on one side since still counts.
 //
-// The git libraries' commits the dagboards pin go with them: the folder carries their git
-// objects in the pack an export carries, `.dagboard/git/pinned.pack`, with each commit's tree in the
-// lock, written from the workspace's git objects with the lock, so a commit no dagboard pins leaves
-// it. A commit the folder carries that the workspace doesn't keep comes in first, each object
-// checked against its SHA-1, with a pin the user trusts, as their own backup's import writes it.
+// The git libraries' commits the dagboards pin are in the lock, and the folder carries no other
+// library's code: each browser fetches a repo's commit from its repo when a dagboard opens it, and
+// keeps it, so it runs from there when the repo can't be reached. The user's own commits, which no
+// repo has, are the one exception: each is a ref of the git that keeps the folder, beside its
+// branch (sources/git-fork-refs.ts), back to the repo's commit each starts on, with each commit's
+// tree in the lock: in a repo on a git server, on GitHub or on GitLab, and in the `.git` of a folder
+// on the device or in a drive. A ref moves before the branch's commit, and goes once no dagboard
+// pins its fork. An empty repo on GitHub or GitLab, which takes no ref before it has a commit,
+// gets its README first. Only where no ref can keep a fork, as where the git refuses the refs, or
+// a folder on the device has no `.git` the app keeps, does the folder carry its git objects in
+// `.dagboard/git/forks.pack` instead, written from the workspace's git objects with the lock, so
+// a commit no dagboard pins leaves it. A pack an earlier release wrote is read, and goes once the
+// refs carry its forks: they come in first, as at a first sync with the refs. Each commit the
+// lock pins that the workspace doesn't keep comes in first, with a pin the user trusts, as their own
+// backup's import writes it: one the pack carries checked against its SHA-1s. The pack of every
+// commit an earlier release wrote, `.dagboard/git/pinned.pack`, is read once in the same way, and removed.
 //
 // The workspace's library names the package's folder, and its bricks in the dagboards' files: the
 // user's settings name it in the app, and pyproject.toml in the folder. When one side renamed it
 // since the last sync, the other takes the new name: a rename in the app moves the package's files
-// to their new folder, and rewrites the dagboards' files. The files the sync derives from the rest,
+// to their new folder, and rewrites the dagboards' files. Where neither side names it yet, as in an
+// empty folder just chosen, it takes the name the sync is given, if any, such as a new workspace's
+// from the folder's name. The files the sync derives from the rest,
 // the lock, the bricks' metadata, pyproject.toml's library, .gitignore's lines and the package's
 // __init__.py files, are written last, and only when they change. So is the README, written in a
 // folder that has none at its first sync and kept in step with the library and the repo the
 // folder is pushed to, until the user changes it.
+//
+// A folder in workspace format 4 (store/folder/format.ts), which this release reads and doesn't
+// write, is refused, as a newer release's is, but by a read-only sync, as a source's is, which
+// reads its library from its settings.json and its package's files from
+// `logicbricks/python/<library>/`, by their paths in this layout, and writes nothing derived.
 //
 // A folder in the earlier releases' layout, bundle format 1, which has a manifest.json, waits for
 // the user's word. Then the sync brings in what the folder changed since this device's last sync,
@@ -81,20 +99,21 @@ import type { SyncChange, SyncReview } from '@microquant/contracts/storage';
 import { DagResultsSchema } from '@microquant/contracts/shared/dag';
 import { DagboardSchema } from '@microquant/contracts/shared/dagboard';
 import { FunctionInfoSchema } from '@microquant/contracts/shared/faasd';
-import { AppearanceSchema, UserSettingsSchema, type Appearance } from '@microquant/contracts/shared/settings';
+import { AppearanceSchema, UserSettingsSchema } from '@microquant/contracts/shared/settings';
 import { sha256 } from '../../bundles/files.ts';
 import { APPEARANCE, MANIFEST, manifestSearchMetadata, partFile, readPart, USER_SETTINGS, type BundlePart } from '../../bundles/format.ts';
 import { decode, libraryOf, LOCK, PYPROJECT, readLock, readPyproject } from '../../bundles/repo.ts';
-import { any, DAGBOARD, SETTINGS_ID, SNAPSHOT, stored, withBrowserStyles, withLibrary } from '../../bundles/workspace.ts';
+import { DAGBOARD, packAny, SETTINGS_ID, SNAPSHOT, stored, withDeviceSettings, withLibrary } from '../../bundles/workspace.ts';
 import { FUNCTION_INFO } from '../../registry/registry.ts';
-import type { ObjectKey, Put } from '../driver.ts';
+import type { ObjectKey, ObjectRecord, Put } from '../driver.ts';
 import { prepareRecord, type SaveRequest } from '../object-store.ts';
 import { bytesOf, findFile, listFiles, names, present, writeFile, type FolderFile, type FolderHandle } from './handles.ts';
 import type { KeptPath, KeptSync } from './device.ts';
 import { DAGBOARDS, DATA, fatal, format1Key, FORMAT_1, keptByFormat1, keyOfPart, newer, type SyncOptions, type SyncReport } from './sync/state.ts';
 import { SyncWriter } from './sync/apply.ts';
+import { format4Refusal, keepsFormat4 } from './format.ts';
 
-export type { RepoServices, SyncOptions, SyncReport } from './sync/state.ts';
+export type { ForkRefs, ForkRefUpdate, RepoServices, SyncOptions, SyncReport } from './sync/state.ts';
 export { undoSync } from './sync/undo.ts';
 
 /** Syncs the folder with the working copy. Rejects when the folder keeps a workspace of a newer format. */
@@ -147,6 +166,11 @@ class Sync extends SyncWriter {
   async run(): Promise<SyncReport> {
     const { folder, device } = this.o;
     await present(folder);
+    // A lock of format 4 alone, which readFolder() reads, is refused there as a newer format's
+    this.format4 = await keepsFormat4(folder, { lock: false });
+    if (this.format4 && this.o.readOnly !== true) {
+      throw format4Refusal(folder);
+    }
     this.base = new Map((await device.files()).map((file) => [file.path, file]));
     this.base.forEach((file, path) => this.recorded.set(path, file));
     if ((await findFile(folder, MANIFEST)) !== undefined) {
@@ -163,7 +187,7 @@ class Sync extends SyncWriter {
     await this.readFolder();
     await this.readWorkingCopy();
     await this.movePackages();
-    if (this.base.size > 0 && (this.locals.size === 0 || this.pyproject === undefined)) {
+    if (this.base.size > 0 && (this.locals.size === 0 || (this.pyproject === undefined && !this.format4))) {
       // An empty working copy never empties the folder, which is the copy outside the browser, and
       // a folder without its pyproject.toml, emptied or replaced, never empties the working copy:
       // the sync merges them, as a first sync would
@@ -175,7 +199,11 @@ class Sync extends SyncWriter {
     if (!(await this.agreed())) {
       return this.report;
     }
+    await this.moveDeferred();
     await this.copyConflicts();
+    if (this.report.conflicts.length > 0) {
+      await this.o.copied?.();
+    }
     this.keepResults();
     await this.bringIn();
     await this.removeFromFolder();
@@ -184,7 +212,7 @@ class Sync extends SyncWriter {
     await this.recordInStep();
     if (!this.report.deferred) {
       await this.forgetPackages();
-      await this.writeDerived();
+      await (this.format4 ? this.readDerived() : this.writeDerived());
     }
     await device.update({
       lastSync: this.o.now().toISOString(), conflicts: this.conflictCopies + this.report.conflicts.length, skipped: this.report.skipped.length,
@@ -333,7 +361,8 @@ class Sync extends SyncWriter {
     const read: { key: ObjectKey; hash?: string }[] = [];
     for (const { path, part } of parts) {
       const key = format1Key(part);
-      if (key === undefined) {
+      // A data file has no key, and isn't brought in here
+      if (key === undefined || part.kind === 'data') {
         continue;
       }
       const local = await this.o.workingCopy.get(key.type, key.id);
@@ -343,17 +372,7 @@ class Sync extends SyncWriter {
       if (!changed || changedHere) {
         continue;
       }
-      const own = part.kind === 'user' && local !== undefined ? stored(UserSettingsSchema, USER_SETTINGS, local.object) : undefined;
-      const save: SaveRequest = part.kind === 'dagboard'
-        ? {
-          type: DAGBOARD, id: part.id, object: any(DagboardSchema, DAGBOARD, part.dagboard),
-          searchMetadata: (metadata.has(part.id) ? metadata.get(part.id) : local?.metadata.searchMetadata ?? null) as SaveRequest['searchMetadata'],
-        }
-        : part.kind === 'snapshot' ? { type: SNAPSHOT, id: part.id, object: any(DagResultsSchema, SNAPSHOT, part.snapshot) }
-        : part.kind === 'function' ? { type: FUNCTION_INFO, id: key.id, object: any(FunctionInfoSchema, FUNCTION_INFO, part.info) }
-        : part.kind === 'user'
-          ? { type: USER_SETTINGS, id: part.id, object: any(UserSettingsSchema, USER_SETTINGS, withLibrary(withBrowserStyles(part.userSettings, own), libraryOf(own, this.appLibraries))) }
-          : { type: APPEARANCE, id: SETTINGS_ID, object: any(AppearanceSchema, APPEARANCE, (part as { appearance: Appearance }).appearance) };
+      const save = this.format1Save(part, key, local, metadata);
       puts.push({ record: await prepareRecord(save, { registry: this.o.registry, author: this.o.author, now: this.o.now() }), ifAbsent: local === undefined });
       read.push({ key, hash: local?.metadata.hash });
       this.report.imported.push(path);
@@ -377,5 +396,29 @@ class Sync extends SyncWriter {
     }
     result.saved.forEach((key) => this.o.heard({ event: 'update', ...key }));
     return true;
+  }
+
+  // The save that brings a part of format 1 into the working copy at `key`, over `local`, the working
+  // copy's object there, if any. A dagboard takes the search metadata the manifest gives it, or else
+  // keeps the working copy's, and the user's settings keep the working copy's device settings and
+  // the library they name.
+  private format1Save(part: Exclude<BundlePart, { kind: 'data' }>, key: ObjectKey, local: ObjectRecord | undefined, metadata: Map<string, BundleSearchMetadata | null>): SaveRequest {
+    switch (part.kind) {
+      case 'dagboard':
+        return {
+          type: DAGBOARD, id: part.id, object: packAny(DagboardSchema, DAGBOARD, part.dagboard),
+          searchMetadata: (metadata.has(part.id) ? metadata.get(part.id) : local?.metadata.searchMetadata ?? null) as SaveRequest['searchMetadata'],
+        };
+      case 'snapshot':
+        return { type: SNAPSHOT, id: part.id, object: packAny(DagResultsSchema, SNAPSHOT, part.snapshot) };
+      case 'function':
+        return { type: FUNCTION_INFO, id: key.id, object: packAny(FunctionInfoSchema, FUNCTION_INFO, part.info) };
+      case 'user': {
+        const own = local === undefined ? undefined : stored(UserSettingsSchema, USER_SETTINGS, local.object);
+        return { type: USER_SETTINGS, id: part.id, object: packAny(UserSettingsSchema, USER_SETTINGS, withLibrary(withDeviceSettings(part.userSettings, own), libraryOf(own, this.appLibraries))) };
+      }
+      case 'appearance':
+        return { type: APPEARANCE, id: SETTINGS_ID, object: packAny(AppearanceSchema, APPEARANCE, part.appearance) };
+    }
   }
 }

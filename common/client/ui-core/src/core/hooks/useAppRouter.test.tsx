@@ -16,7 +16,12 @@ import {
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import useAppRouter, { forcedRoute, leaveAppThen } from './useAppRouter.tsx';
+import useAppRouter, {
+  forcedRoute,
+  hasUnsavedChanges,
+  leaveAppDiscarding,
+  leaveAppThen,
+} from './useAppRouter.tsx';
 
 // Iconify fetches icons over the network
 vi.mock('@iconify/react', () => ({
@@ -224,6 +229,19 @@ describe("leaving the app's document, as a sign-out does", () => {
     expect(open).toEqual([]);
     expect(leave).toHaveBeenCalledOnce();
   });
+  it("tells whether a page has unsaved changes, and leaves without asking once the app's own prompt has discarded them", async () => {
+    const { rerender } = await renderPage(['page']);
+    expect(hasUnsavedChanges()).toBe(true);
+    const leave = vi.fn();
+
+    act(() => leaveAppDiscarding(leave));
+    expect(open).toEqual([]);
+    expect(leave).toHaveBeenCalledOnce();
+    expect(browserAsks()).toBe(false);
+
+    await rerender([]);
+    expect(hasUnsavedChanges()).toBe(false);
+  });
 });
 
 describe('a push that replaces the page', () => {
@@ -356,6 +374,74 @@ describe('leaving a page with unsaved changes by a link or the browser', () => {
     await settle();
     expect(router.state.location.pathname).toBe('/');
     expect(window.location.pathname).toBe('/');
+    history.destroy();
+  });
+  it("keeps the page and its address where Back is pressed again while it asks, and Cancel answers", async () => {
+    window.history.replaceState(null, '', '/');
+    const history = createBrowserHistory();
+    const { router, rerender } = await renderPage([], history);
+    for (const to of ['/dagboards', '/dagboards/prices']) {
+      act(() => {
+        void router.navigate({ to });
+      });
+      await settle();
+    }
+    await rerender(['page']);
+
+    await act(async () => window.history.back());
+    await settle();
+    await act(async () => window.history.back());
+    await settle();
+    expect(open).toEqual(['Unsaved changes']);
+    await act(async () => (await button('Cancel')).click());
+    await settle();
+    expect(open).toEqual([]);
+    expect(router.state.location.pathname).toBe('/dagboards/prices');
+    expect(window.location.pathname).toBe('/dagboards/prices');
+
+    // Discard changes goes where the Backs went
+    await act(async () => window.history.back());
+    await settle();
+    await act(async () => window.history.back());
+    await settle();
+    expect(open).toEqual(['Unsaved changes']);
+    await act(async () => (await button('Discard changes')).click());
+    await settle();
+    expect(router.state.location.pathname).toBe('/');
+    expect(window.location.pathname).toBe('/');
+    history.destroy();
+  });
+  it('closes the prompt where Forward comes back to the page while it asks, and the page stays at its address', async () => {
+    window.history.replaceState(null, '', '/');
+    const history = createBrowserHistory();
+    const { router, rerender } = await renderPage([], history);
+    for (const to of ['/dagboards/prices', '/dagboards/next']) {
+      act(() => {
+        void router.navigate({ to });
+      });
+      await settle();
+    }
+    await act(async () => window.history.back());
+    await settle();
+    await rerender(['page']);
+
+    await act(async () => window.history.back());
+    await settle();
+    expect(open).toEqual(['Unsaved changes']);
+    await act(async () => window.history.forward());
+    await settle();
+    expect(open).toEqual([]);
+    expect(router.state.location.pathname).toBe('/dagboards/prices');
+    expect(window.location.pathname).toBe('/dagboards/prices');
+
+    // And it asks again as before
+    await act(async () => window.history.back());
+    await settle();
+    expect(open).toEqual(['Unsaved changes']);
+    await act(async () => (await button('Cancel')).click());
+    await settle();
+    expect(router.state.location.pathname).toBe('/dagboards/prices');
+    expect(window.location.pathname).toBe('/dagboards/prices');
     history.destroy();
   });
 });

@@ -24,6 +24,9 @@
 // R bricks, and a module worker of its own runs each webR host.
 // The build puts the first visit's home into index.html, rendered by the app itself, so a new
 // visitor sees it before the app's JavaScript has run (vite/prerender-home.ts).
+// A build whose tree has the paid side, which is closed source, in pro/, takes its tables through
+// `#paid` in place of the free build's, and resolves the paid side's contracts package from pro/
+// too (vite/paid.ts).
 // APP_FIREBASE_API_KEY and APP_FIREBASE_PROJECT_ID name the Firebase project that subscribers sign in
 // to, and APP_ACCOUNT_SERVICE the account service (vite/account.ts): with them, Settings
 // offers sign-in, and the page's CSP names their hosts. The build always has Google's sign-in
@@ -31,9 +34,9 @@
 // lazy sign-in module whose code may hold Firebase's. APP_GITHUB_CLIENT_ID, APP_GITHUB_APP and
 // APP_GITLAB_CLIENT_ID name the git hosts' one-click sign-ins (vite/git-sign-in.ts), and with
 // them the build has their sign-in page, git-sign-in.html, the drives' page under a second name.
-// APP_DEFAULT_SOURCES=on gives every workspace the default sources that default-sources.json
-// pins, whose archives the build makes from the libraries' folders, into default-sources/
-// (vite/default-sources.ts); unset, the app's libraries are its built-in sources.
+// A new workspace starts with the default sources that default-sources.json lists, git sources at
+// the release tags it names, which the browser reads from their hosts (vite/default-sources.ts):
+// they hold the app's libraries.
 import { readFileSync } from 'node:fs';
 import type { TrustedRoot } from '@microquant/contracts/provenance';
 import type { PinnedFiles } from '@microquant/pyodide-host/relay';
@@ -43,7 +46,7 @@ import { accountSettings, accountSignInPage, type AccountSettings } from './vite
 import { ALIASES } from './vite/aliases.ts';
 import { artifactScan } from './vite/artifact-scan.ts';
 import { brandSplash } from './vite/brand-splash.ts';
-import { buildDefaultSources, defaultSources, defaultSourcesOn } from './vite/default-sources.ts';
+import { defaultSamples, defaultSourcePins, fetchDefaultSources } from './vite/default-sources.ts';
 import { docs } from './vite/docs.ts';
 import { driveMode, driveSignInPage, type DriveMode } from './vite/drives.ts';
 import { entryChunks } from './vite/entry-chunks.ts';
@@ -54,7 +57,8 @@ import { jsonComments } from './vite/json-comments.ts';
 import { licenses } from './vite/licenses.ts';
 import { mcpApp } from './vite/mcp-app.ts';
 import { noEnterpriseModules, REPO_ROOT } from './vite/no-enterprise-modules.ts';
-import { PYODIDE_ASSETS, PYODIDE_PATH, pyodideAssets } from './vite/pyodide-assets.ts';
+import { paidAlias, paidContracts, paidContractsAlias, paidModule } from './vite/paid.ts';
+import { PYODIDE_PATH, pyodideAssets } from './vite/pyodide-assets.ts';
 import { pyodideFrame } from './vite/pyodide-frame.ts';
 import { prerenderHome } from './vite/prerender-home.ts';
 import { reportSettings, type ReportSettings } from './vite/reports.ts';
@@ -122,20 +126,29 @@ interface AppOptions {
    * tests' release has one, their fake Sigstore's. Default: none, so Sigstore's public-good instance's.
    */
   trustedRoot?: TrustedRoot;
-  /** Whether every workspace has the default sources default-sources.json pins. Default: APP_DEFAULT_SOURCES's, or none. */
-  defaultSources?: boolean;
+  /**
+   * The module that `#paid` takes, the paid side's (vite/paid.ts), or null for the free build's.
+   * Default: the paid side's where the tree has it.
+   */
+  paid?: string | null;
+  /**
+   * The folder of the paid side's contracts package, which the paid module imports, or null for
+   * none (vite/paid.ts). Default: pro/contracts where the tree has it.
+   */
+  paidContracts?: string | null;
 }
 
 /** The app's config, which `vite build` and `vite dev` take with no options. */
 export function appConfig({
   assets, creditedAssets = assets, webr, release, reports = reportSettings(), site = process.env.APP_SITE_URL || DEFAULT_SITE_URL, drives = driveMode(), account = accountSettings(),
-  git = gitSignInSettings(process.env, account), trustedRoot, defaultSources: withDefaultSources = defaultSourcesOn(),
+  git = gitSignInSettings(process.env, account), trustedRoot, paid = paidModule(), paidContracts: contracts = paidContracts(),
 }: AppOptions = {}): UserConfig {
   const pyodidePath = release?.pyodidePath ?? PYODIDE_PATH;
   const webrPath = release?.webrPath ?? WEBR_PATH;
+  // The samples the pages show: the samples' default source's
+  const samplesSource = defaultSamples();
   // The workers' bundles add their packages to the app's licenses.txt, and webR's assets theirs
-  const thirdParty = licenses({ assets: creditedAssets, ...(webr !== undefined && { webr }) });
-  const builtSources = withDefaultSources ? buildDefaultSources() : undefined;
+  const thirdParty = licenses({ assets: creditedAssets, ...(webr !== undefined && { webr }), samples: samplesSource.samples });
   return {
     // Where the app is served from: dagboard.ai/, the domain's root. The router's basepath,
     // the Service Worker's scope and the manifest follow it, so serving it from a folder, such as
@@ -166,7 +179,7 @@ export function appConfig({
       // In src/monoserver.worker.ts
       __PROVENANCE_TRUSTED_ROOT__: JSON.stringify(trustedRoot ?? null),
       // In src/default-sources.ts, for the monoserver's worker
-      __DEFAULT_SOURCES__: JSON.stringify(builtSources?.sources.map(({ define }) => define) ?? null),
+      __DEFAULT_SOURCES__: JSON.stringify(defaultSourcePins()),
     },
     plugins: [
       headers(reports, release?.pyodideCdn, account),
@@ -183,8 +196,7 @@ export function appConfig({
       pyodideAssets(assets, { path: pyodidePath }),
       webrAssets(webr, { path: webrPath }),
       thirdParty.app,
-      samples({ build: release?.build ?? version, assets: assets ?? PYODIDE_ASSETS }),
-      ...(builtSources ? [defaultSources(builtSources)] : []),
+      samples({ build: release?.build ?? version, source: samplesSource }),
       widgetFrame(),
       pyodideFrame(),
       mcpApp(),
@@ -196,7 +208,7 @@ export function appConfig({
       // Only error reports need them, and they cost the build time and memory
       ...(reports.sentryDsn ? [sourceMaps()] : []),
     ],
-    resolve: { alias: ALIASES },
+    resolve: { alias: [...ALIASES, ...paidAlias(paid), ...paidContractsAlias(contracts)] },
     // Pyodide's loader finds its own files from the assets URL that Start gives, and isn't prebundled
     optimizeDeps: { exclude: ['pyodide'] },
     worker: {
@@ -217,4 +229,9 @@ export function appConfig({
   };
 }
 
-export default defineConfig(appConfig());
+// The releases default-sources.json pins are fetched first, whose archives the samples' picture may
+// come from: nothing is fetched for an entry that names no archive, or for an archive already fetched
+export default defineConfig(async () => {
+  await fetchDefaultSources();
+  return appConfig();
+});

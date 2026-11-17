@@ -1,7 +1,7 @@
-// The host's handler on a fake webR, which answers the bridge's calls as R/run.R would: Start
-// first and once, the methods it serves and those it doesn't, a library brick's Compute,
-// the data files' paths, interrupts while a brick runs, and a webR that fails, which fails that
-// call and the later ones UNAVAILABLE.
+// The host's handler on a fake webR, which answers the bridge's calls as the R bridge would: Start
+// first and once, the methods it serves and those it doesn't, a library brick's Compute, from
+// Start's R libraries, the data files' paths, interrupts while a brick
+// runs, and a webR that fails, which fails that call and the later ones UNAVAILABLE.
 // test/webr.slow.test.ts runs the host on webR itself.
 
 import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
@@ -59,9 +59,9 @@ const failure = (promise: Promise<unknown>) => promise.then(() => undefined, (er
 
 async function started(answer?: Parameters<typeof fakeWebR>[0], interrupt?: Uint8Array, libraries?: RLibrary[]) {
   const fake = fakeWebR(answer);
-  const load = vi.fn(async () => ({ webR: fake.webR, bridge: '# the bridge', ...(libraries && { libraries }) }));
+  const load = vi.fn(async () => ({ webR: fake.webR, bridge: '# the bridge' }));
   const host = webrHost({ load, pollMilliseconds: 5 });
-  await host.unary(START_RUNTIME_WORKER, { assets: 'https://app/webr/', ...(interrupt && { interrupt }) }, context);
+  await host.unary(START_RUNTIME_WORKER, { assets: 'https://app/webr/', ...(interrupt && { interrupt }), ...(libraries && { rLibraries: libraries }) }, context);
   return { ...fake, host, load, call: (method: string, body: unknown) => host.unary(method, body, context) };
 }
 
@@ -93,7 +93,7 @@ describe('the webR host', () => {
     expect(await failure(call(WORKER_COMPUTE_TMP_FN, {}))).toMatchObject({ code: Code.INVALID_ARGUMENT });
   });
 
-  it("attaches R's libraries at Start, and computes a library brick on its code from them", async () => {
+  it("attaches Start's R libraries, and computes a library brick on its code from them", async () => {
     const library: RLibrary = {
       name: 'rlib', version: '0.1.0', packages: ['stats', 'MASS'],
       sources: [{ path: 'R/helpers.R', text: 'twice <- function(x) 2 * x' }],
@@ -112,6 +112,33 @@ describe('the webR host', () => {
     expect(response.union.case).toBe('outputs');
     expect(envs.at(-1)).toMatchObject({ code: library.bricks[0].code, name: 'rlib.stats.double', env_names: { values: ['A'] }, with_stdouterr: true });
     expect(await failure(call(WORKER_COMPUTE, compute('rlib.stats.half')))).toMatchObject({ code: Code.NOT_FOUND, message: "R's libraries have no brick rlib.stats.half" });
+  });
+
+  it("attaches Start's R libraries in name order, and computes none but theirs", async () => {
+    const lib = (name: string, brick: string): RLibrary => ({
+      name, version: '1.0.0', packages: [], sources: [{ path: 'R/a.R', text: `${name} <- 1` }], bricks: [{ path: brick, code: `handle <- function() "${name}"` }],
+    });
+    const fake = fakeWebR((code) => (code.includes('$compute(') ? { ok: { outputs: { items: [] } } } : { ok: '' }));
+    const load = vi.fn(async () => ({ webR: fake.webR, bridge: '# the bridge' }));
+    const host = webrHost({ load, pollMilliseconds: 5 });
+    const own = [lib('rother', 'kept'), lib('rexamples', 'new')];
+    await host.unary(START_RUNTIME_WORKER, { assets: 'https://app/webr/', rLibraries: own }, context);
+    expect(load).toHaveBeenCalledWith({ assets: 'https://app/webr/', rLibraries: own });
+    const attached = fake.evaluated.flatMap((code, i) => (code.includes('$attach_library(') ? [fake.envs[i]] : []));
+    expect(attached).toMatchObject([{ name: 'rexamples' }, { name: 'rother' }]);
+    const compute = (functionId: string) => toBinary(ComputeWorkerRequestSchema, create(ComputeWorkerRequestSchema, { request: { functionId } }));
+    expect(fromBinary(FunctionResponseSchema, (await host.unary(WORKER_COMPUTE, compute('rexamples.new'), context)) as Uint8Array).union.case).toBe('outputs');
+    expect(fake.envs.at(-1)).toMatchObject({ code: 'handle <- function() "rexamples"' });
+    expect(await failure(host.unary(WORKER_COMPUTE, compute('rexamples.old'), context))).toMatchObject({ code: Code.NOT_FOUND });
+  });
+
+  it("refuses Start's R libraries where they aren't R libraries, before webR loads", async () => {
+    const load = vi.fn(async () => ({ webR: fakeWebR().webR, bridge: '' }));
+    const host = webrHost({ load });
+    for (const rLibraries of [{}, [{ name: 'rexamples' }], [{ name: 'r', version: '1', packages: [], sources: [{ path: 'R/a.R' }], bricks: [] }]]) {
+      expect(await failure(host.unary(START_RUNTIME_WORKER, { assets: 'https://app/webr/', rLibraries }, context))).toMatchObject({ code: Code.INVALID_ARGUMENT });
+    }
+    expect(load).not.toHaveBeenCalled();
   });
 
   it("loads only the packages a library declares while its code runs, and any for a temporary brick", async () => {
@@ -142,8 +169,8 @@ describe('the webR host', () => {
   it("fails Start UNAVAILABLE where a library's code doesn't load", async () => {
     const fake = fakeWebR((code) => (code.includes('$attach_library(') ? { failure: { kind: 'import', message: "rlib's R/a.R failed to load: oops" } } : { ok: '' }));
     const library: RLibrary = { name: 'rlib', version: '1', packages: [], sources: [{ path: 'R/a.R', text: 'stop("oops")' }], bricks: [] };
-    const host = webrHost({ load: async () => ({ webR: fake.webR, bridge: '', libraries: [library] }) });
-    expect(await failure(host.unary(START_RUNTIME_WORKER, { assets: 'x/' }, context))).toMatchObject({
+    const host = webrHost({ load: async () => ({ webR: fake.webR, bridge: '' }) });
+    expect(await failure(host.unary(START_RUNTIME_WORKER, { assets: 'x/', rLibraries: [library] }, context))).toMatchObject({
       code: Code.UNAVAILABLE, message: "webR failed while starting: rlib's R/a.R failed to load: oops",
     });
     expect(fake.webR.closed).toBe(true);
@@ -187,6 +214,28 @@ describe('the webR host', () => {
     expect(Atomics.load(interrupt, 0)).toBe(0);
     stop!();
     expect(await running).toMatchObject({ code: Code.INTERNAL, message: 'interrupted' });
+  });
+
+  it('interrupts R once a call, however often the pool writes SIGINT again while it runs, and again in the next call', async () => {
+    const interrupt = new Uint8Array(new SharedArrayBuffer(1));
+    let stop: (() => void) | undefined;
+    const { call, webR } = await started(
+      (code) => (code.includes('$compute(') ? new Promise((resolve) => (stop = () => resolve({ failure: { kind: 'interrupted', message: 'interrupted' } }))) : { ok: '' }),
+      interrupt,
+    );
+    for (const times of [1, 2]) {
+      stop = undefined;
+      const running = failure(call(WORKER_COMPUTE_TMP_FN, tmpFn()));
+      await vi.waitFor(() => expect(stop).toBeDefined());
+      // As the pool sends it, until the brick ends
+      for (let i = 0; i < 3; i++) {
+        Atomics.store(interrupt, 0, SIGINT);
+        await vi.waitFor(() => expect(Atomics.load(interrupt, 0)).toBe(0));
+      }
+      expect(webR.interrupted).toBe(times);
+      stop!();
+      expect(await running).toMatchObject({ code: Code.INTERNAL, message: 'interrupted' });
+    }
   });
 
   it('fails UNAVAILABLE once webR has failed, for that call and every later one, and where it fails to start', async () => {

@@ -1,34 +1,52 @@
 // The Sources methods over the sources of bricks and dagboards side by side, for the port
 // router. They're the single-user edition's own, `singleuser.Sources/<Method>`, with no gateway
 // method or proto (@microquant/contracts/sources). Its Environment methods offer the update of the
-// workspace's release of the managed Python environment, and take it once the user confirms.
+// workspace's release of the managed Python environment, and take it once the user confirms, and
+// its LibraryUpdate methods check a git library's update across the workspace and apply it, and
+// its lock methods list the lock's history and prepare a rollback to one of its states.
 
 import { HOST_TOKEN_METADATA, hostedRepo } from '@microquant/contracts/bundles';
 import { Code, RpcError } from '@microquant/contracts/rpc';
 import {
-  SOURCE_KINDS, SOURCES_ADD, SOURCES_APPLY_ENVIRONMENT, SOURCES_APPLY_UPDATE, SOURCES_CHECK_ENVIRONMENT, SOURCES_COMMIT_GIT_BRICK, SOURCES_COPY_DAGBOARD,
-  SOURCES_ENVIRONMENT, SOURCES_GIT_VERSIONS, SOURCES_LIBRARY_NOTE, SOURCES_LIST, SOURCES_NEEDED_LIBRARIES, SOURCES_PINNED_COMMIT, SOURCES_PUBLISH_GIT_BRANCH,
-  SOURCES_PREVIEW, SOURCES_REMOVE, SOURCES_REVIEW_GIT_VERSION, SOURCES_REVIEW_UPDATE, SOURCES_TRUST_GIT_VERSION, SOURCES_UPDATE, SOURCES_USAGE, type AddSourceRequest,
+  SOURCE_KINDS, SOURCES_ADD, SOURCES_ADD_DEFAULTS, SOURCES_APPLY_ENVIRONMENT, SOURCES_APPLY_LIBRARY_UPDATE, SOURCES_APPLY_UPDATE, SOURCES_CHECK_ENVIRONMENT,
+  SOURCES_CHECK_LIBRARY_UPDATE, SOURCES_COMMIT_GIT_BRICK, SOURCES_COPY_DAGBOARD,
+  SOURCES_ENVIRONMENT, SOURCES_GIT_VERSIONS, SOURCES_LIBRARY_NOTE, SOURCES_LIST, SOURCES_LOCK_HISTORY, SOURCES_NEEDED_LIBRARIES, SOURCES_PINNED_COMMIT, SOURCES_PUBLISH_GIT_BRANCH,
+  SOURCES_PREVIEW, SOURCES_REMOVE, SOURCES_REVIEW_GIT_VERSION, SOURCES_REVIEW_UPDATE, SOURCES_ROLL_BACK_LOCK, SOURCES_TRUST_GIT_VERSION, SOURCES_UPDATE, SOURCES_USAGE, type AddSourceRequest,
   type EnvironmentStatus, type ListSourcesResponse, type SourceAccess,
 } from '@microquant/contracts/sources';
 import type { DriveFolderRef, StorageFolderHandle } from '@microquant/contracts/storage';
 import type { PortMethods } from '../bundles/service.ts';
 import type { WorkspaceEnvironment } from '../environments/workspace.ts';
+import type { LibraryUpdates } from './library-updates.ts';
 import type { Sources } from './sources.ts';
 
 export class SourcesService {
   private readonly sources: Sources;
   private readonly environment?: WorkspaceEnvironment;
+  private readonly libraries?: LibraryUpdates;
 
-  /** `environment` is the workspace's: a draft's and a sandbox's have none, so they offer no update. */
-  constructor(sources: Sources, environment?: WorkspaceEnvironment) {
+  /**
+   * `environment` and `libraries` are the workspace's: a draft's and a sandbox's have neither, so
+   * they offer no update.
+   */
+  constructor(sources: Sources, environment?: WorkspaceEnvironment, libraries?: LibraryUpdates) {
     this.sources = sources;
     this.environment = environment;
+    this.libraries = libraries;
+  }
+
+  private async list(): Promise<ListSourcesResponse> {
+    const missing = await this.sources.missingDefaults();
+    return { sources: await this.sources.list(), kinds: this.sources.kinds(), ...(missing.length > 0 && { missingDefaults: missing }) };
   }
 
   methods(): PortMethods {
     return {
-      [SOURCES_LIST]: async (): Promise<ListSourcesResponse> => ({ sources: await this.sources.list(), kinds: this.sources.kinds(), builtIn: this.sources.builtIn() }),
+      [SOURCES_LIST]: () => this.list(),
+      [SOURCES_ADD_DEFAULTS]: async () => {
+        await this.sources.addDefaults();
+        return this.list();
+      },
       [SOURCES_ADD]: (body) => this.sources.add(addRequest(body)),
       [SOURCES_PREVIEW]: (body) => this.sources.preview(addRequest(body)),
       [SOURCES_UPDATE]: (body) => {
@@ -44,12 +62,14 @@ export class SourcesService {
         return {};
       },
       [SOURCES_USAGE]: (body) => this.sources.usage(text(fields(body, 'SourceUsageRequest').namespace, 'namespace')),
-      [SOURCES_COPY_DAGBOARD]: (body) => {
-        const { from, id, to, move, dryRun, trust } = fields(body, 'CopyDagboardRequest');
+      // A copy into the workspace is aligned on its libraries' versions where the workspace updates them
+      [SOURCES_COPY_DAGBOARD]: (body, { signal }) => {
+        const { from, id, to, move, dryRun, trust, align } = fields(body, 'CopyDagboardRequest');
+        const libraries = this.libraries;
         return this.sources.copyDagboard({
           from: text(from, 'from'), id: text(id, 'id'), to: text(to, 'to'), move: flag(move, 'move'), dryRun: flag(dryRun, 'dryRun'),
-          trust: flag(trust, 'trust'),
-        });
+          trust: flag(trust, 'trust'), align: flag(align, 'align'),
+        }, libraries && ((object, saved) => libraries.align(object, { saved }, signal)));
       },
       [SOURCES_REVIEW_UPDATE]: (body) => this.sources.reviewUpdate(text(fields(body, 'ReviewUpdateRequest').namespace, 'namespace')),
       [SOURCES_APPLY_UPDATE]: (body) => {
@@ -109,7 +129,31 @@ export class SourcesService {
       // The check stops with the call's signal
       [SOURCES_CHECK_ENVIRONMENT]: (body, { signal }) => this.updatable().check(text(fields(body, 'CheckEnvironmentRequest').release, 'release'), signal),
       [SOURCES_APPLY_ENVIRONMENT]: (body) => this.updatable().apply(text(fields(body, 'ApplyEnvironmentRequest').release, 'release')),
+      // The check stops with the call's signal
+      [SOURCES_CHECK_LIBRARY_UPDATE]: (body, { signal }) => {
+        const { repo, to, except, forks } = fields(body, 'CheckLibraryUpdateRequest');
+        if (except !== undefined && (!Array.isArray(except) || !except.every((id) => typeof id === 'string'))) {
+          throw invalid("except must be the dagboards' ids");
+        }
+        return this.libraryUpdates().check({ repo: text(repo, 'repo'), to: text(to, 'to'), ...(except !== undefined && { except }), ...forksOf(forks) }, signal);
+      },
+      [SOURCES_APPLY_LIBRARY_UPDATE]: (body) => {
+        const { repo, to, dagboards, forks } = fields(body, 'ApplyLibraryUpdateRequest');
+        if (!Array.isArray(dagboards) || !dagboards.every((id) => typeof id === 'string' && id !== '')) {
+          throw invalid("dagboards must be the dagboards' ids");
+        }
+        return this.libraryUpdates().apply({ repo: text(repo, 'repo'), to: text(to, 'to'), dagboards, ...forksOf(forks) });
+      },
+      [SOURCES_LOCK_HISTORY]: () => this.libraryUpdates().lock.history(),
+      [SOURCES_ROLL_BACK_LOCK]: (body) => this.libraryUpdates().lock.rollBack(text(fields(body, 'RollBackLockRequest').version, 'version')),
     };
+  }
+
+  private libraryUpdates(): LibraryUpdates {
+    if (this.libraries === undefined) {
+      throw new RpcError(Code.FAILED_PRECONDITION, "This workspace's libraries can't be updated here");
+    }
+    return this.libraries;
   }
 
   private updatable(): WorkspaceEnvironment {
@@ -123,8 +167,8 @@ export class SourcesService {
 // An AddSourceRequest, checked for its fields' types: the driver checks what they hold
 function addRequest(body: unknown): AddSourceRequest {
   const { kind, folder, drive, repo, ref, name, title, access, acceptDifferences } = fields(body, 'AddSourceRequest');
-  if (typeof kind !== 'string' || !SOURCE_KINDS.includes(kind as AddSourceRequest['kind']) || kind === 'browser' || kind === 'default') {
-    throw invalid(`kind must be one of ${SOURCE_KINDS.filter((k) => k !== 'browser' && k !== 'default').join(', ')}`);
+  if (typeof kind !== 'string' || !SOURCE_KINDS.includes(kind as AddSourceRequest['kind']) || kind === 'browser') {
+    throw invalid(`kind must be one of ${SOURCE_KINDS.filter((k) => k !== 'browser').join(', ')}`);
   }
   if (folder !== undefined && (typeof folder !== 'object' || folder === null || (folder as { kind?: unknown }).kind !== 'directory')) {
     throw invalid("folder must be the handle of the folder the user chose");
@@ -183,3 +227,14 @@ const optional = <T extends Record<string, string | undefined>>(values: T): Part
   Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)) as Partial<Record<keyof T, string>>;
 
 const invalid = (text: string): RpcError => new RpcError(Code.INVALID_ARGUMENT, text);
+
+// A library update's `forks`, the user's own commits it moves from too, where it names any
+function forksOf(value: unknown): { forks?: string[] } {
+  if (value === undefined) {
+    return {};
+  }
+  if (!Array.isArray(value) || !value.every((commit) => typeof commit === 'string')) {
+    throw invalid("forks must be the commits' full shas");
+  }
+  return { forks: value };
+}

@@ -13,6 +13,7 @@ import {
   Pill,
   PillsInput,
   ScrollArea,
+  VisuallyHidden,
   useCombobox,
   type ComboboxItem,
   type ComboboxProps,
@@ -165,12 +166,17 @@ export const CustomMultiSelect = forwardRef<
           : line;
         const item = kept.trim();
         if (item === '') continue;
-        const option = _data.find((it) =>
-          isCustomComboboxItem(it)
-            ? it.label.toLowerCase() === item.toLowerCase() ||
-              it.value === item
-            : it.toLowerCase() === item.toLowerCase()
-        );
+        // The option whose label is the line as it is, else the one whose value is, else one
+        // whose label is the line whatever the case: of two options that differ only in case,
+        // such as Close and close, each line picks its own. The label comes first, as it is what
+        // the list and the pills show, so it is what a line copied from them holds.
+        const option =
+          _data.find((it) => (isCustomComboboxItem(it) ? it.label : it) === item) ??
+          _data.find((it) => isCustomComboboxItem(it) && it.value === item) ??
+          _data.find(
+            (it) =>
+              (isCustomComboboxItem(it) ? it.label : it).toLowerCase() === item.toLowerCase()
+          );
         let picked: string | undefined;
         if (option !== undefined) {
           picked = isCustomComboboxItem(option) ? option.value : option;
@@ -242,6 +248,12 @@ export const CustomMultiSelect = forwardRef<
       combobox.selectFirstOption();
     }, [search]);
 
+    // What the list says when the typed search finds nothing to pick or to create: a screen reader
+    // hears it from the status region below the field, as the field keeps the focus while its list
+    // changes
+    const nothingFound =
+      options.length === 0 && created !== '' && !(creatable && creatableText);
+
     return (
       <Combobox
         {...comboboxProps}
@@ -267,7 +279,6 @@ export const CustomMultiSelect = forwardRef<
                 rightSection
               ) : _value !== null && !readOnly ? (
                 <CloseButton
-                  size="sm"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
                     setValue([]);
@@ -310,7 +321,8 @@ export const CustomMultiSelect = forwardRef<
                 );
               })}
 
-              <Combobox.EventsTarget>
+              {/* A combobox, whose aria-expanded says whether its list is open */}
+              <Combobox.EventsTarget withExpandedAttribute>
                 <PillsInput.Field
                   pointer={!readOnly}
                   ref={ref}
@@ -358,7 +370,7 @@ export const CustomMultiSelect = forwardRef<
               <ScrollArea.Autosize type="scroll" mah={300}>
                 {options}
 
-                {!options.length && search.trim().length > 0 && !creatable && (
+                {nothingFound && (
                   <Combobox.Option disabled value="no-result">
                     {t('No results')}
                   </Combobox.Option>
@@ -376,6 +388,9 @@ export const CustomMultiSelect = forwardRef<
             </Combobox.Options>
           </Combobox.Dropdown>
         )}
+        <VisuallyHidden role="status" data-testid="custom-multi-select-status">
+          {nothingFound && combobox.dropdownOpened ? t('No results') : ''}
+        </VisuallyHidden>
       </Combobox>
     );
   }

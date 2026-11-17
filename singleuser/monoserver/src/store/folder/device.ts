@@ -21,6 +21,12 @@ export interface FolderChoice {
   drive?: DriveFolderRef<StorageDrive>;
   /** Or a branch of a repo on a git host, which the driver opens for each sync and commits to. */
   repo?: StorageRepo;
+  /**
+   * For a folder in the subscriber's account: the account it's in, by its user id, as the token the
+   * window gave says. Two accounts give a folder of the same name the same id, so the id alone can't
+   * tell one account's folder from another's.
+   */
+  account?: string;
   /** When it was chosen, in RFC 3339, which tells one choice from the next. */
   chosen: string;
   /** When it last synced, in RFC 3339. */
@@ -38,6 +44,11 @@ export interface FolderChoice {
   upgrade?: 'ask' | 'agreed';
   /** Whether the folder on the device is a git repo too, whose history the app keeps, a commit per sync that changes it (history.ts). */
   history?: boolean;
+  /**
+   * The name the workspace's library takes where neither the user's settings nor the folder name
+   * one, as the user chose it, or from the folder's name for a new workspace.
+   */
+  library?: string;
   /** What the last sync would have deleted or replaced in the working copy, where it stopped to wait for the user's word. */
   review?: SyncReview;
   /** What the last sync the user confirmed deleted or replaced in the working copy, which its undo brings back. */
@@ -75,7 +86,7 @@ export interface KeptPath {
 }
 
 /** The fields of a folder's choice that its syncs, and the user's switch for its history, change. */
-type FolderUpdate = Partial<Pick<FolderChoice, 'lastSync' | 'conflicts' | 'skipped' | 'missing' | 'upgrade' | 'history' | 'review' | 'undo'>>;
+type FolderUpdate = Partial<Pick<FolderChoice, 'account' | 'lastSync' | 'conflicts' | 'skipped' | 'missing' | 'upgrade' | 'history' | 'review' | 'undo'>>;
 
 /** A file as the last sync left it, the same in the folder and in the working copy. */
 export interface SyncedFile {
@@ -275,6 +286,26 @@ export class DeferredDeviceStore implements DeviceStore {
     }
     this.files_.clear();
     this.fields = {};
+  }
+
+  /**
+   * Applies the undo that waits, with no review, and the states of the paths it names, which the
+   * sync took from the folder as it was, and nothing else: for a confirmed sync that changed the
+   * working copy, whose copies are kept already, but whose writes weren't committed. The undo
+   * still brings back what it deleted or replaced, and the sync after it writes them to the folder.
+   */
+  async keepUndo(): Promise<void> {
+    const { undo } = this.fields;
+    if (undo === undefined) {
+      return;
+    }
+    const paths = new Set(undo.paths.map(({ path }) => path));
+    const kept = [...this.files_].filter(([path]) => paths.has(path));
+    await this.device.record(
+      kept.flatMap(([, file]) => (file === null ? [] : [file])),
+      kept.filter(([, file]) => file === null).map(([path]) => path),
+    );
+    await this.device.update({ undo, review: undefined });
   }
 
   close(): void {}

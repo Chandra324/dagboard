@@ -1,8 +1,17 @@
 import { t } from '@microquant/model/core/i18n/locale';
-import type { ReactNode } from 'react';
-import { Anchor, Badge, Breadcrumbs, Group, Menu, Text, Tooltip } from '@mantine/core';
+import { cloneElement, useId, type ReactElement } from 'react';
+import {
+  Anchor,
+  Badge,
+  Group,
+  Menu,
+  Text,
+  Tooltip,
+  VisuallyHidden,
+} from '@mantine/core';
 import { openContextModal } from '@mantine/modals';
 import type { FunctionMetadataJson } from '@microquant/contracts/shared/faasd';
+import { Crumbs } from '@microquant/ui-kit/core/common/Crumbs.tsx';
 import CustomIcon from '@microquant/ui-kit/core/custom/CustomIcon.tsx';
 import {
   CANCEL_ICON,
@@ -12,6 +21,7 @@ import {
 import { useBackend } from '../../core/backend/BackendProvider.tsx';
 import useLayoutStore from '../../core/hooks/useLayoutStore.ts';
 import useOverlayStore from '../../core/hooks/useOverlayStore.ts';
+import { useScope } from '../../core/tenant/TenantProvider.tsx';
 import { ShellActions } from '../../core/layouts/main-layout/header/ShellActions.tsx';
 import {
   useUserSettings,
@@ -20,7 +30,7 @@ import {
 import { FavoriteStar } from '../../dashboards/toolbar/FavoriteStar.tsx';
 import { ToolbarButton } from '../../dashboards/toolbar/ToolbarButton.tsx';
 import type { DisabledButtonState } from '../utils/disabled-buttons-util.ts';
-import { BRICK_KINDS, brickKindOf } from '../utils/fn-utils.ts';
+import { appBrickIds, BRICK_KINDS, brickKindOf } from '../utils/fn-utils.ts';
 import { useBrickBarStore, type BrickBarActions } from './brick-bar.ts';
 import { DisabledReasons } from './DisabledReasons.tsx';
 
@@ -68,29 +78,36 @@ export function BrickBar({
       data-testid="brick-bar"
     >
       <Group wrap="nowrap" gap={4} miw={0}>
-        <Breadcrumbs
-          separator="/"
-          separatorMargin={6}
-          miw={0}
-          style={{ flexWrap: 'nowrap' }}
-        >
-          <Anchor
-            component="button"
-            type="button"
-            size="sm"
-            c="dimmed"
-            style={{ whiteSpace: 'nowrap' }}
-            // On their own category for a Link Brick
-            onClick={() =>
-              openSpotlight(brickKindOf(metadata) === 'link' ? 'links' : 'functions')
-            }
-          >
-            {t('Your bricks')}
-          </Anchor>
-          <Text size="sm" fw={500} truncate="end" title={name}>
-            {name}
-          </Text>
-        </Breadcrumbs>
+        <Crumbs
+          crumbs={[
+            {
+              key: 'bricks',
+              content: (
+                <Anchor
+                  component="button"
+                  type="button"
+                  size="sm"
+                  c="dimmed"
+                  style={{ whiteSpace: 'nowrap' }}
+                  // On their own category for a Link Brick
+                  onClick={() =>
+                    openSpotlight(brickKindOf(metadata) === 'link' ? 'links' : 'functions')
+                  }
+                >
+                  {t('Your bricks')}
+                </Anchor>
+              ),
+            },
+            {
+              key: 'name',
+              content: (
+                <Text size="sm" fw={500} truncate="end" title={name}>
+                  {name}
+                </Text>
+              ),
+            },
+          ]}
+        />
         {functionId !== '' && <BrickStar functionId={functionId} />}
       </Group>
       {brickKindOf(metadata) === 'link' && <LinkBadge metadata={metadata!} />}
@@ -148,11 +165,16 @@ export function BrickBar({
   );
 }
 
-// The brick's star, which the user settings keep, as a dagboard's. Only once they
-// have loaded, since a click before then would change nothing
+// The brick's star, which the user settings keep, as a dagboard's, by its id, or by its stored id
+// for a library's brick an earlier release starred. Only once they have loaded, since a click
+// before then would change nothing
 function BrickStar({ functionId }: { functionId: string }) {
+  const brickIds = appBrickIds(useScope());
+  const brick = brickIds.short(functionId);
   const { data: favorite } = useUserSettings(
-    (s) => s.favoriteBricks?.includes(functionId) ?? false
+    (s) =>
+      s.favoriteBricks?.some((starred) => brickIds.short(starred) === brick) ??
+      false
   );
   const { toggleFavoriteBrick } = useUserSettingsMutations();
   if (favorite === undefined) {
@@ -167,21 +189,32 @@ function BrickStar({ functionId }: { functionId: string }) {
   );
 }
 
-// A disabled button's reasons, as its tooltip
-function WithReasons({
+/**
+ * A disabled button's reasons, such as that the code contains errors: its tooltip, which opens on
+ * keyboard focus as on hover, and its description, which a screen reader reads with its name.
+ */
+export function WithReasons({
   state,
   children,
 }: {
   state?: DisabledButtonState;
-  children: ReactNode;
+  children: ReactElement<{ describedBy?: string }>;
 }) {
+  const id = useId();
   if (!state?.isDisabled || state.reasons.length === 0) {
     return children;
   }
   return (
-    <Tooltip label={<DisabledReasons reasons={state.reasons} />} withArrow>
-      {children}
-    </Tooltip>
+    <>
+      <Tooltip
+        label={<DisabledReasons reasons={state.reasons} />}
+        withArrow
+        events={{ hover: true, focus: true, touch: false }}
+      >
+        {cloneElement(children, { describedBy: id })}
+      </Tooltip>
+      <VisuallyHidden id={id}>{state.reasons.join('. ')}</VisuallyHidden>
+    </>
   );
 }
 

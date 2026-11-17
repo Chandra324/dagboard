@@ -1,12 +1,14 @@
-// The managed R environment, which the monoserver reads from the webR host's assets the way
-// it reads the managed Python environment from the Pyodide host's: the base, the allow-list
-// and what each of the assets' libraries declares. A source whose R library declares a package off
-// it is refused, by name, as a Python library that declares one off Python's allow-list is, unless
-// the user accepts the difference its preview shows (sources/sources.ts).
+// The managed environments a source's libraries are checked against when the user adds it: the
+// managed Python environment, read from the Pyodide host's assets, and the managed R environment,
+// read from the webR host's assets the same way: the base, the allow-list and what each of the
+// assets' libraries declares. A source whose R library declares a package off it is refused, by
+// name, as a Python library that declares one off Python's allow-list is, unless the user accepts
+// the difference its preview shows (sources/sources.ts).
 
 import { Code, RpcError } from '@microquant/contracts/rpc';
 import { NoEnvironment, type EnvironmentAssets, type PythonEnvironment } from '@microquant/pyodide-host/environment';
 import { ENVIRONMENT_FILE, isREnvironment, undeclarable, type REnvironment } from '@microquant/webr-host/environment';
+import { messageOf } from './errors.ts';
 
 /**
  * The managed Python environment of `assets` as adding a source checks a library against it: none
@@ -21,7 +23,7 @@ export const sourcesEnvironment = (assets: EnvironmentAssets) => (): Promise<Pyt
     }
     throw new RpcError(
       Code.UNAVAILABLE,
-      `The app couldn't read its Python environment to check the library against: ${err instanceof Error ? err.message : String(err)}. Try again`,
+      `The app couldn't read its Python environment to check the library against: ${messageOf(err)}. Try again`,
     );
   });
 
@@ -53,14 +55,13 @@ export function rEnvironmentAssets(assets: string, fetch: (url: string) => Promi
 
 /**
  * Throws INVALID_ARGUMENT, naming them, where the R library of the source `title` declares packages
- * in its DESCRIPTION, `declared`, that `environment` holds neither in its base nor in its allow-list.
+ * in its DESCRIPTION, or in `file`, renv.json, where workspace format 4 declares them, `declared`,
+ * that `environment` holds neither in its base nor in its allow-list.
  */
-export function refuseRDeclarations(environment: Pick<REnvironment, 'base' | 'packages'>, title: string, declared: readonly string[]): void {
+export function refuseRDeclarations(environment: Pick<REnvironment, 'base' | 'packages'>, title: string, declared: readonly string[], file?: string): void {
   const off = undeclarable(environment, declared);
   if (off.length > 0) {
-    throw new RpcError(
-      Code.INVALID_ARGUMENT,
-      `${title}'s DESCRIPTION declares ${off.join(', ')} in Depends or Imports, which ${off.length === 1 ? "isn't" : "aren't"} in dagboard.ai's R environment`,
-    );
+    const where = file === undefined ? `DESCRIPTION declares ${off.join(', ')} in Depends or Imports` : `${file} declares ${off.join(', ')} in packages`;
+    throw new RpcError(Code.INVALID_ARGUMENT, `${title}'s ${where}, which ${off.length === 1 ? "isn't" : "aren't"} in dagboard.ai's R environment`);
   }
 }

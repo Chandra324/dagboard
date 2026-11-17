@@ -22,10 +22,13 @@ import {
 } from '../../../core/tips/useFirstAppStore.ts';
 import { carryLayout, forgetLayout } from '../../graph/layout-storage.ts';
 import { allDashboardSearchMetadataQueryOptions } from '../../hooks/useAllDashboardSearchMetadata.ts';
+import { forgetDagboard } from '../../hooks/useDashboardDeleter.ts';
 import { useDagboardContext } from '../../providers/DagboardProvider/DagboardProvider.tsx';
 import { isOwnBrick } from '../node/function/Selection.tsx';
 import { hasDagboard, notifySaveFailure } from './save-dashboard-utils.ts';
 import { SaveDashboardForm } from './SaveDashboardForm.tsx';
+import { useLastingFocusChecks } from '../../../core/utils/menu-focus.ts';
+import { keepFocusInToolbar } from './toolbar-focus.ts';
 
 export const SAVE_DASHBOARD_MODAL_ID = 'save-dashboard-modal';
 
@@ -68,6 +71,7 @@ export const useSaveDashboard = ({
   const bucket = useDagboardContext((s) => s.dashboard.bucket);
   const saveDashboard = useDagboardContext((s) => s.saveDashboard);
   const locked = useDagboardContext((s) => s.locked);
+  const keepFocus = useLastingFocusChecks();
   const description = useDagboardContext((s) => s.dashboard.description);
   const icon = useDagboardContext((s) => s.dashboard.icon);
   const tags = useDagboardContext((s) => s.dashboard.tags);
@@ -142,6 +146,13 @@ export const useSaveDashboard = ({
     await save({ ...saved, bucket: to });
     if (!copy && saved.id === dashboardId && bucket !== to) {
       await dagboardRepository.delete({ org, bucket, id: dashboardId });
+      // Nothing of it stays cached where it was, so that Back there doesn't show it as if it were
+      // still stored, which a save there would store again
+      forgetDagboard(
+        queryClient,
+        { org, bucket, id: dashboardId },
+        bucket === scope.privateBucket
+      );
       // Its star follows it, as its layout does
       void moveFavoriteDashboard(
         { org, bucket, id: dashboardId },
@@ -220,11 +231,20 @@ export const useSaveDashboard = ({
         ).queryKey
       ) ?? []
     ).flatMap((d) => d.tags);
+    // Whether the dialog has saved the dagboard, whose changes may take the control that opened it
+    let hasSaved = false;
     modals.open({
       title: copy ? t('Duplicate dagboard') : t('Save dagboard'),
       size: 'lg',
       modalId: SAVE_DASHBOARD_MODAL_ID,
       closeOnClickOutside: false,
+      // The focus falls to the page only as the dialog goes, once its closing transition has ended,
+      // which on a busy page can be more than a second after the save. The toolbar's check, which
+      // gives a fallen focus to Edit for a second, starts then, so it can't end before the focus
+      // falls.
+      onExitTransitionEnd: () => {
+        if (hasSaved) keepFocus(keepFocusInToolbar);
+      },
       children: (
         <SaveDashboardForm
           dashboardId={dashboardId}
@@ -261,7 +281,10 @@ export const useSaveDashboard = ({
             // The dialog stays open, saving, until the dagboard is saved: a save waits for the
             // bricks still running, and a change made meanwhile wouldn't be in it
             return save(saved, replace).then(
-              () => modals.closeAll(),
+              () => {
+                hasSaved = true;
+                modals.closeAll();
+              },
               (error) => {
                 modals.closeAll();
                 return failed(saved, error);

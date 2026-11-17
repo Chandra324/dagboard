@@ -156,8 +156,8 @@ describe('a cloud source', () => {
     await put(u, LIBRARY, 'Rates', 'Rates');
     expect((await readRecords(u.store))[0]?.access).toBe('read-write');
     u.timers.advance(SYNC_AFTER_COMMIT);
-    await vi.waitFor(() => expect(folder.paths()).toContain('dagboards/Rates.dgb'));
-    expect(folder.paths()).toContain(LOCK);
+    // The sync writes the dagboard and then the lock, so it's done once both are there
+    await vi.waitFor(() => expect(folder.paths()).toEqual(expect.arrayContaining(['dagboards/Rates.dgb', LOCK])));
   });
 
   it('turns read-write as it is read where the user turned it read-only with the switch of an earlier release', async () => {
@@ -242,7 +242,7 @@ describe('a cloud source', () => {
     await writeRecords(other.store, await readRecords(first.store));
 
     expect((await list(other))[1]).toMatchObject({
-      namespace: LIBRARY, kind: 'cloud', status: { writable: false, error: 'Sign in to OneDrive for the app to read rates' },
+      namespace: LIBRARY, kind: 'cloud', status: { writable: false, error: 'Sign in to OneDrive for the app to read rates', signIn: 'onedrive' },
     });
     // As the window's DriveToken gives it
     other.drives.setToken('onedrive', drive.token);
@@ -258,7 +258,9 @@ describe('a cloud source', () => {
     await add(u, { drive: folder.ref });
 
     drive.allow(false);
-    expect((await list(u))[1].status).toMatchObject({ writable: false, error: 'Sign in to Google Drive for the app to read rates' });
+    expect((await list(u))[1].status).toEqual({
+      writable: false, lastRead: expect.any(String), error: 'Sign in to Google Drive for the app to read rates', signIn: 'google-drive',
+    });
     drive.allow(true);
     expect((await list(u))[1].status).toEqual({ writable: true, lastRead: expect.any(String) });
 

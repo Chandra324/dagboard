@@ -2,12 +2,21 @@
 // saved, described and run in R, a dagboard that wires a Python brick's DataFrame into an R brick
 // and the R brick's data.frame into a Python brick, and the runtime lock of a bundle with an R
 // brick, which pins R and its packages. The R pool starts its worker only when the first R brick
-// runs.
+// runs. Then an R library of a default source, as the app runs it with default sources: its
+// folder in the source's repo, on a fake GitHub, whose bricks the app describes from their roxygen
+// tags, list by `<library>/<module.path>` and run in the webR host from the repo's copy of the
+// library, which Start gives: the webR host's assets hold none.
 
 import 'fake-indexeddb/auto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { create, toJson } from '@bufbuild/protobuf';
 import { IDBFactory } from 'fake-indexeddb';
 import { EXPORT_BUNDLE } from '@microquant/contracts/bundles';
 import type { DagResultsJson } from '@microquant/contracts/shared/dag';
+import type { DefaultSourcePin } from '@microquant/contracts/sources';
+import { ComputeWorkerRequestSchema, FunctionResponseSchema } from '@microquant/contracts/shared/faasd';
+import { rLibraryFolder } from '@microquant/pyodide-host/library';
 import { R_DEPENDENCIES, R_VERSION } from '@microquant/webr-host/runtime';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pyodideMonoserver, type PyodideMonoserver } from '../../src/node/pyodide-monoserver.ts';
@@ -15,6 +24,7 @@ import { unzip } from '../../src/bundles/files.ts';
 import { LOCK, readLock } from '../../src/bundles/repo.ts';
 import { ObjectStore } from '../../src/store/index.ts';
 import { arc, fn, t, v } from '../engine/builders.ts';
+import { commitOf, fakeGitHub } from '../sources/fake-github.ts';
 
 const PYTHON = { org: '_root', bucket: 'lib', name: 'pyodide' };
 const R = { org: '_root', bucket: 'lib', name: 'r' };
@@ -85,4 +95,56 @@ describe('R bricks', () => {
     const lock = readLock(files.get(LOCK)!);
     expect(lock.runtimes.find(({ id }) => id?.name === 'r')).toMatchObject({ language: 'r', languageVersion: R_VERSION, dependencies: R_DEPENDENCIES });
   });
+});
+
+const encode = (text: string) => new TextEncoder().encode(text);
+
+// The samples' repo, with the R library rexamples in r/, as in its repo, with a brick and package
+// code that only the repo's copy holds, whose metadata the app reads from its roxygen tags
+const R_FOLDER = rLibraryFolder('rexamples');
+const R_COMMIT = commitOf('samples with a marker');
+const github = fakeGitHub({
+  'micro-quant/samples': {
+    commits: {
+      [R_COMMIT]: {
+        files: new Map([
+          ...(readdirSync(R_FOLDER, { recursive: true, withFileTypes: true }) as { name: string; parentPath: string; isFile(): boolean }[])
+            .filter((entry) => entry.isFile())
+            .map((entry) => [`r/${relative(R_FOLDER, join(entry.parentPath, entry.name))}`, readFileSync(join(entry.parentPath, entry.name))] as [string, Uint8Array]),
+          ['r/R/zz_archive.R', encode('archive_marker <- function() "from the archive"\n')],
+          ['r/inst/bricks/archive/marker.R', encode("#' Says which copy of its library runs\n#' @return character\nhandle <- function() archive_marker()\n")],
+        ]),
+      },
+    },
+    tags: { 'v1.0.0': R_COMMIT },
+  },
+});
+const PIN: DefaultSourcePin = { name: 'examples', title: 'Samples', repo: 'github.com/micro-quant/samples', ref: 'v1.0.0', libraries: ['rexamples'] };
+
+describe("an R default source's bricks", () => {
+  let defaults: PyodideMonoserver;
+  let defaultsStore: ObjectStore;
+
+  beforeAll(async () => {
+    defaultsStore = new ObjectStore({ indexedDB: new IDBFactory(), persist: async () => true });
+    defaults = await pyodideMonoserver({ store: defaultsStore, defaultSources: [PIN], git: github.git });
+  });
+
+  afterAll(() => {
+    defaults?.close();
+    defaultsStore?.close();
+  });
+
+  it("list by `rexamples/<module.path>`, and compute in the webR host from the repo's copy of the library", async () => {
+    const { items } = (await defaults.client.unary('mq.faasd.FunctionService/ListFunctions', { query: '^rexamples\\.', queryIsRegex: true })) as { items: Record<string, unknown> };
+    expect(Object.keys(items)).toContain('rexamples/datasets.table');
+    const computed = await defaults.client.unary('mq.faasd.FunctionService/Compute', {
+      functionId: 'rexamples/datasets.table', inputs: { items: [{ name: 'name', value: v.str('sleep') }] },
+    }) as { outputs?: { items?: { value?: { dataframe?: unknown } }[] } };
+    expect(computed.outputs?.items?.[0]?.value?.dataframe).toBeDefined();
+    // The worker attached the repo's copy, whose brick and package code no other copy has
+    const request = create(ComputeWorkerRequestSchema, { request: { functionId: 'rexamples.archive.marker' } });
+    const response = toJson(FunctionResponseSchema, await defaults.rPool.compute(request, new AbortController().signal));
+    expect(response).toMatchObject({ outputs: { items: [{ value: { scalar: { string: 'from the archive' } } }] } });
+  }, 180_000);
 });

@@ -8,14 +8,16 @@
 // changes in, and writes nothing there (FolderDriver's readOnly). Its status finds the access the
 // folder allows again on each read, which its sync follows from then on, and Sources keeps
 // in its record: a folder whose permission lapsed after a reload says nothing of it, so it stays
-// read-write, until the window asks for the access again.
+// read-write, until the window asks for the access again. A folder in workspace format 4 is
+// read-only, since the app reads the format and doesn't write it yet.
 
 import { Code, RpcError } from '@microquant/contracts/rpc';
 import type { SourceAccess } from '@microquant/contracts/sources';
-import { DRIVE_NAMES, type ShareCheck } from '@microquant/contracts/storage';
+import { DRIVE_NAMES, type ShareCheck, type StorageDrive } from '@microquant/contracts/storage';
 import { dgbPath } from '../bundles/repo.ts';
 import { messageOf } from '../errors.ts';
-import { access, findFile, type FolderHandle } from '../store/folder/handles.ts';
+import { keepsFormat4 } from '../store/folder/format.ts';
+import { access, findFile, readOnlyFolder, type FolderHandle } from '../store/folder/handles.ts';
 import { checkShare } from '../store/folder/share.ts';
 import { FolderDriver, IndexedDBDeviceStore, webLock, type DeviceStore, type FolderChoice, type FolderDriverOptions } from '../store/folder/index.ts';
 import { IndexedDBDriver } from '../store/indexeddb.ts';
@@ -112,7 +114,7 @@ export async function openSyncedSource(record: SourceRecord, { choice, writable 
   if (kept.lastSync === undefined) {
     try {
       if ((await driver.sync()) === undefined) {
-        throw new RpcError(Code.FAILED_PRECONDITION, accessProblem(kept, record.title));
+        throw await accessRefusal(kept, record.title, found);
       }
     } catch (err) {
       driver.close();
@@ -139,9 +141,15 @@ export async function openSyncedSource(record: SourceRecord, { choice, writable 
           : failed !== undefined && failed.at > (lastRead === undefined ? 0 : Date.parse(lastRead)) ? failed.message : undefined;
       const access = status.missing ? undefined : await accessOf(folder, options, writable);
       found = access ?? found;
+      // A drive's folder the app may not read is one the user signs in to the drive again for
+      const signIn = problem !== undefined && !status.missing && status.access !== 'granted' ? folder.drive?.drive : undefined;
+      // A folder on the device the browser asks again for, which a click in the window allows, after
+      // each reload, for a read-only source as for a read-write one
+      const asksAccess = !status.missing && status.access === 'prompt' && folder.drive === undefined;
       return {
         writable: problem === undefined && access === 'read-write',
         ...(access !== undefined && { access }), ...(lastRead !== undefined && { lastRead }), ...(problem !== undefined && { error: problem }),
+        ...(signIn !== undefined && { signIn }), ...(asksAccess && { asksAccess: true }),
       };
     },
     // As the workspace's folder answers Share (StorageService.share): read once it syncs, a git
@@ -203,8 +211,8 @@ const deviceStore = (copy: string, { indexedDB, devices }: SyncedSourceOptions):
  * The access the folder allows now, as the browser and the drive say, which a read-only
  * source's driver doesn't ask for: read-write once the app may write the folder itself and
  * `writable` says so too, read-only where the browser denies writing or the drive doesn't let the
- * user change it, and undefined where neither can tell now, as when the browser asks again after a
- * reload, or the user isn't signed in to the drive.
+ * user change it, or the folder is in workspace format 4, and undefined where neither can tell
+ * now, as when the browser asks again after a reload, or the user isn't signed in to the drive.
  */
 async function accessOf(
   choice: Pick<FolderChoice, 'handle' | 'drive'>, { drives }: SyncedSourceOptions, writable: () => Promise<boolean>,
@@ -215,7 +223,48 @@ async function accessOf(
     return allowed === 'denied' ? 'read-only' : undefined;
   }
   const may = await writable().catch(() => undefined);
+  // Read once the rest would let the app write there, as its own files say nothing else
+  if (may === true && (await keepsFormat4(folder!).catch(() => false))) {
+    return 'read-only';
+  }
   return may === undefined ? undefined : may ? 'read-write' : 'read-only';
+}
+
+/**
+ * The refusal of a folder on the device that the browser asks again for before the app may read
+ * it, which a click in the window allows, with the folder's handle.
+ */
+export class AccessNeeded extends RpcError {
+  readonly handle: FolderHandle;
+
+  constructor(handle: FolderHandle, message: string) {
+    super(Code.FAILED_PRECONDITION, message);
+    this.handle = handle;
+  }
+}
+
+/** The refusal of a cloud drive's folder that the app reads only once the user signs in to the drive again, which names the drive. */
+export class SignInNeeded extends RpcError {
+  readonly drive: StorageDrive;
+
+  constructor(drive: StorageDrive, message: string) {
+    super(Code.FAILED_PRECONDITION, message);
+    this.drive = drive;
+  }
+}
+
+// Why the app can't read the folder before the user acts, as a refusal: a folder on the device
+// whose access the browser asks for again, for reading alone where the source is read-only, is
+// one the window can allow
+async function accessRefusal(folder: Pick<FolderChoice, 'handle' | 'drive'>, title: string, found: SourceAccess): Promise<RpcError> {
+  const { drive, handle } = folder;
+  if (drive !== undefined) {
+    return new SignInNeeded(drive.drive, accessProblem(folder, title));
+  }
+  const asked = handle === undefined ? undefined : await access(found === 'read-only' ? readOnlyFolder(handle) : handle).catch(() => undefined);
+  return asked === 'prompt'
+    ? new AccessNeeded(handle!, accessProblem(folder, title))
+    : new RpcError(Code.FAILED_PRECONDITION, accessProblem(folder, title));
 }
 
 // What the user does for the app to read the folder again

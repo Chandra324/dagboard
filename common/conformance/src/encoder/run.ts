@@ -6,13 +6,14 @@
 
 import { basename } from 'node:path';
 import { canonical, valueDifferences } from '../compare.ts';
+import { errorMessage } from '../guards.ts';
 import type { EncoderBridge } from './bridge.ts';
 import type { Direction } from './checker.ts';
 import { canonicalNative } from './description.ts';
 import { canonicalValue } from './protojson.ts';
 import { checkName, DEFAULT_ENCODER_VECTORS, type EncoderVector, loadEncoderVectors, loadKnownFailures } from './vectors.ts';
 
-export interface EncoderRunOptions {
+interface EncoderRunOptions {
   /** The vectors folder. Default: vectors/encoder. */
   vectors?: string;
   /** Run only these vectors: ids such as `timestamps/timestamp-nanos`, or file names such as `timestamps`. */
@@ -23,7 +24,7 @@ export interface EncoderRunOptions {
   log?: (line: string) => void;
 }
 
-export interface CheckResult {
+interface CheckResult {
   id: string;
   direction: Direction;
   /** Why the check failed. */
@@ -32,7 +33,7 @@ export interface CheckResult {
   known?: string;
 }
 
-export interface EncoderRunSummary {
+interface EncoderRunSummary {
   /** Every check, in run order. */
   results: CheckResult[];
   /** The checks that failed and aren't known failures, as `<id> <direction>`. */
@@ -44,8 +45,6 @@ export interface EncoderRunSummary {
   /** True when every check passed or is a known failure. */
   ok: boolean;
 }
-
-const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
 const mismatch = (what: string, differences: string[]): string =>
   `${what}\n\n${differences.map((d) => `  ${d}`).join('\n')}`;
@@ -61,7 +60,7 @@ async function check(bridge: EncoderBridge, v: EncoderVector, direction: Directi
     try {
       native = canonicalNative(answer.value);
     } catch (err) {
-      return { failure: `The checker brick's answer isn't a description: ${message(err)}` };
+      return { failure: `The checker brick's answer isn't a description: ${errorMessage(err)}` };
     }
     const differences = valueDifferences(v.native, native);
     return differences.length > 0 ? { failure: mismatch('Mismatching native value', differences) } : {};
@@ -80,7 +79,7 @@ async function check(bridge: EncoderBridge, v: EncoderVector, direction: Directi
   try {
     wire = canonicalValue(answer.value);
   } catch (err) {
-    return { failure: `The answer isn't a wire_types.Value: ${message(err)}` };
+    return { failure: `The answer isn't a wire_types.Value: ${errorMessage(err)}` };
   }
   const differences = valueDifferences(v.wire, wire);
   return differences.length > 0 ? { failure: mismatch('Mismatching wire value', differences) } : {};
@@ -129,7 +128,7 @@ async function runCheck(bridge: EncoderBridge, v: EncoderVector, direction: Dire
   try {
     outcome = await check(bridge, v, direction);
   } catch (err) {
-    outcome = { failure: `The check failed: ${message(err)}` };
+    outcome = { failure: `The check failed: ${errorMessage(err)}` };
   }
   if (outcome.failure !== undefined) {
     log(issue ? `Known failure, ${issue}: ${outcome.failure}` : `\n${outcome.failure}\n`);

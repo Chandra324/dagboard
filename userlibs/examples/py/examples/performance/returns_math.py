@@ -3,8 +3,6 @@ Helpers shared by the performance bricks. This module has no handle, so it is no
 
 Returns are fractions (0.01 = 1%) in a series indexed by (timestamp, id).
 '''
-import re
-
 import pandas as pd
 import numpy as np
 
@@ -107,29 +105,12 @@ def drawdowns(returns, base=1e5):
     return dd.replace([np.inf, -np.inf, -0], 0)
 
 
-# Frequency aliases that pandas 2.2 deprecated, and the ones that replace them
-_FREQUENCY_ALIASES = {
-    'M': 'ME', 'BM': 'BME', 'SM': 'SME', 'CBM': 'CBME',
-    'Q': 'QE', 'BQ': 'BQE',
-    'A': 'YE', 'Y': 'YE', 'BA': 'BYE', 'BY': 'BYE',
-    'H': 'h', 'BH': 'bh', 'CBH': 'cbh',
-    'T': 'min', 'S': 's', 'L': 'ms', 'U': 'us', 'N': 'ns',
-}
-
-
-def frequency_alias(freq: str) -> str:
-    '''Replaces a deprecated pandas frequency alias with the current one: 'M' -> 'ME', '2Q' -> '2QE', 'A-DEC' -> 'YE-DEC', 'H' -> 'h'. Other aliases are returned unchanged.'''
-    match = re.fullmatch(r'(\d*)([A-Z]+)(-\w+)?', freq.strip())
-    if match is None or match.group(2) not in _FREQUENCY_ALIASES:
-        return freq
-    return match.group(1) + _FREQUENCY_ALIASES[match.group(2)] + (match.group(3) or '')
-
-
 def datetime_timestamps(series: pd.Series) -> pd.Series:
     '''
     Returns series with its timestamp level as a DatetimeIndex, which pandas needs to group by time.
-    faasd-worker delivers that level as object dtype. The series itself is returned when the level
-    is already a DatetimeIndex, and a converted copy otherwise.
+    The worker delivers that level as a UTC DatetimeIndex, but a caller in Python may pass object
+    timestamps. The series itself is returned when the level is already a DatetimeIndex, and a
+    converted copy otherwise.
     '''
     index = series.index
     level = index.names.index('timestamp')

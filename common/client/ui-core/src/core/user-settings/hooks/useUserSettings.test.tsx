@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BackendProvider } from '../../backend/BackendProvider.tsx';
 import { fakeBackend } from '../../backend/fake-backend.ts';
+import { storageFullMessage } from '../../backend/errors.ts';
 import type { Scope } from '../../tenant/scope.ts';
 import { TenantProvider } from '../../tenant/TenantProvider.tsx';
 import type { UserSettings } from '../../types/UserSettings.ts';
@@ -24,6 +25,15 @@ import { DEFAULT_USER_SETTINGS, useUserSettings } from './useUserSettings.ts';
 import useUserSettingsSaver, {
   useUserSettingsMutations,
 } from './useUserSettingsSaver.ts';
+
+const { notifyError } = vi.hoisted(() => ({ notifyError: vi.fn() }));
+vi.mock(
+  '@microquant/ui-kit/core/utils/notification-utils.tsx',
+  async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    notifyError,
+  })
+);
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -89,11 +99,14 @@ const system = {
 };
 const DARK = '(prefers-color-scheme: dark)';
 
-async function render(settingsRepository: Partial<SettingsRepository>) {
+async function render(
+  settingsRepository: Partial<SettingsRepository>,
+  scope: Scope = SCOPE
+) {
   await act(async () =>
     root.render(
       <QueryClientProvider client={queryClient}>
-        <TenantProvider scope={SCOPE}>
+        <TenantProvider scope={scope}>
           <BackendProvider backend={fakeBackend({ settingsRepository })}>
             <HooksProbe />
           </BackendProvider>
@@ -147,6 +160,7 @@ afterEach(() => {
   act(() => root.unmount());
   queryClient.clear();
   vi.restoreAllMocks();
+  notifyError.mockClear();
 });
 
 describe('useUserSettings', () => {
@@ -430,6 +444,44 @@ describe('useUserSettingsSaver', () => {
 });
 
 describe('useUserSettingsMutations', () => {
+  it("says that a change wasn't saved, and resolves once its save has ended, however it ends", async () => {
+    const saveUserSettings = vi.fn(() =>
+      Promise.reject(new DOMException('', 'QuotaExceededError'))
+    );
+    await render({ getUserSettings: async () => STORED, saveUserSettings });
+
+    await act(() =>
+      hooks.mutations.toggleFavoriteDashboard('test', 'rates', 'home')
+    );
+
+    expect(saveUserSettings).toHaveBeenCalledTimes(1);
+    expect(notifyError).toHaveBeenCalledWith(
+      "Couldn't save your settings",
+      storageFullMessage()
+    );
+    expect(hooks.settings.data).toEqual(LOADED);
+  });
+
+  it("drops a deleted dagboard's star quietly when its save fails, since the user didn't ask for it", async () => {
+    const saveUserSettings = vi.fn(() => Promise.reject(new Error('down')));
+    await render({
+      getUserSettings: async () => ({
+        ...STORED,
+        favourites: ['dashboard:test.home.prices', 'dashboard:test.home.gone'],
+      }),
+      saveUserSettings,
+    });
+
+    await act(() =>
+      hooks.mutations.dropFavoriteDashboards(
+        (favorite) => favorite !== 'dashboard:test.home.gone'
+      )
+    );
+
+    expect(saveUserSettings).toHaveBeenCalledTimes(1);
+    expect(notifyError).not.toHaveBeenCalled();
+  });
+
   it('keeps no finished save in the mutation cache beyond the one each hook shows', async () => {
     await render(storedIn(STORED));
 
@@ -572,6 +624,73 @@ describe('useUserSettingsMutations', () => {
       expect(hooks.settings.data).not.toHaveProperty('favoriteBricks')
     );
     expect(saved()).toEqual(STORED.siteAppearance!.styles);
+  });
+
+  it("unstars a library's brick that an earlier release starred by its stored id, by the id the app gives it now", async () => {
+    const repository = storedIn({
+      ...STORED,
+      siteAppearance: {
+        ...STORED.siteAppearance,
+        styles: {
+          ...STORED.siteAppearance!.styles,
+          favoriteBricks: ['_root.lib/brickutils/txt.upper', 'home/double'],
+        },
+      },
+    });
+    await render(repository, { ...SCOPE, shortLibraries: ['brickutils'] });
+
+    await act(() =>
+      hooks.mutations.toggleFavoriteBrick('brickutils/txt.upper')
+    );
+    await settle(() =>
+      expect(hooks.settings.data?.favoriteBricks).toEqual(['home/double'])
+    );
+    await act(() =>
+      hooks.mutations.toggleFavoriteBrick('brickutils/txt.upper')
+    );
+    await settle(() =>
+      expect(hooks.settings.data?.favoriteBricks).toEqual([
+        'home/double',
+        '_root.lib/brickutils/txt.upper',
+      ])
+    );
+  });
+
+  it("stars a library's brick by its stored id, which a release without default sources finds too, and any other brick by its id", async () => {
+    const repository = storedIn(STORED);
+    const { saveUserSettings } = repository;
+    await render(repository, { ...SCOPE, shortLibraries: ['brickutils'] });
+
+    await act(() =>
+      hooks.mutations.toggleFavoriteBrick('brickutils/txt.upper')
+    );
+    await act(() => hooks.mutations.toggleFavoriteBrick('rates/fx.convert'));
+    await settle(() =>
+      expect(hooks.settings.data?.favoriteBricks).toEqual([
+        '_root.lib/brickutils/txt.upper',
+        'rates/fx.convert',
+      ])
+    );
+    expect(
+      (
+        saveUserSettings.mock.calls.at(-1) as unknown as [
+          string,
+          string,
+          UserSettingsJson,
+        ]
+      )[2].siteAppearance?.styles
+    ).toEqual({
+      ...STORED.siteAppearance!.styles,
+      favoriteBricks: ['_root.lib/brickutils/txt.upper', 'rates/fx.convert'],
+    });
+
+    // Its short id unstars it
+    await act(() =>
+      hooks.mutations.toggleFavoriteBrick('brickutils/txt.upper')
+    );
+    await settle(() =>
+      expect(hooks.settings.data?.favoriteBricks).toEqual(['rates/fx.convert'])
+    );
   });
 
   it('saves changes asked for together one after the other, each over the one before it, as a star and a drop from the same render', async () => {

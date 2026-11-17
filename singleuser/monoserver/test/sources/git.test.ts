@@ -12,10 +12,14 @@
 // whose code the user hasn't trusted, which a dagboard's bricks wait on, the dagboards that
 // pin it, named before its source is removed, which keeps it unless the user removes it too,
 // and the library's other versions, its tags and its branch's head, which a dagboard's bricks move to once the user
-// reviewed and trusted them.
+// reviewed and trusted them, one dagboard at a time or every dagboard of the workspace that passes its check,
+// and back, to an earlier state of the workspace's lock, as its history lists them.
 
 import 'fake-indexeddb/auto';
 import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { IDBFactory } from 'fake-indexeddb';
 import { create } from '@bufbuild/protobuf';
 import {
@@ -26,10 +30,10 @@ import { Client, Code, serve, type RpcError } from '@microquant/contracts/rpc';
 import { RuntimeEnvironmentIdSchema } from '@microquant/contracts/shared/runtime';
 import { STORAGE_DRIVE_TOKEN, STORAGE_SYNC, STORAGE_USE_DRIVE, STORAGE_USE_FOLDER, STORAGE_USE_REPO, type StorageRepo } from '@microquant/contracts/storage';
 import {
-  SOURCES_ADD, SOURCES_APPLY_UPDATE, SOURCES_CHECK_ENVIRONMENT, SOURCES_COMMIT_GIT_BRICK, SOURCES_COPY_DAGBOARD, SOURCES_GIT_VERSIONS, SOURCES_LIST, SOURCES_NEEDED_LIBRARIES, SOURCES_PINNED_COMMIT,
-  SOURCES_PUBLISH_GIT_BRANCH, SOURCES_REMOVE, SOURCES_REVIEW_GIT_VERSION, SOURCES_REVIEW_UPDATE, SOURCES_TRUST_GIT_VERSION, CROSS_SOURCE,
+  SOURCES_ADD, SOURCES_APPLY_LIBRARY_UPDATE, SOURCES_APPLY_UPDATE, SOURCES_CHECK_ENVIRONMENT, SOURCES_CHECK_LIBRARY_UPDATE, SOURCES_COMMIT_GIT_BRICK, SOURCES_COPY_DAGBOARD, SOURCES_GIT_VERSIONS, SOURCES_LIST, SOURCES_NEEDED_LIBRARIES, SOURCES_PINNED_COMMIT,
+  SOURCES_PUBLISH_GIT_BRANCH, SOURCES_REMOVE, SOURCES_REVIEW_GIT_VERSION, SOURCES_REVIEW_UPDATE, SOURCES_ROLL_BACK_LOCK, SOURCES_TRUST_GIT_VERSION, CROSS_SOURCE, SOURCES_LOCK_HISTORY,
   SOURCES_ERROR_DOMAIN, SOURCES_PREVIEW, SOURCES_USAGE, NOT_A_WORKSPACE, UNTRUSTED_SOURCE, type SourcePreview, type CommitGitBrickResponse, type GitVersionReview, type GitVersions, type ListSourcesResponse,
-  type EnvironmentCheck, type NeededLibraries, type PublishGitBranchResponse, type Source, type SourceUpdateReview,
+  type CopyDagboardResponse, type EnvironmentCheck, type LibraryUpdateCheck, type LibraryUpdateResult, type LockHistory, type LockRollback, type NeededLibraries, type PublishGitBranchResponse, type Source, type SourceUpdateReview,
 } from '@microquant/contracts/sources';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { unzip, zip } from '../../src/bundles/files.ts';
@@ -47,10 +51,14 @@ import { pinnedKey, pinObject } from '../../src/sources/pinned.ts';
 import { Drives } from '../../src/store/drive/index.ts';
 import type { Repos } from '../../src/store/repo/index.ts';
 import { FakeAccountFolder, FakeAccountStorage } from '../store/account-fakes.ts';
+import { format4Of } from '../format4.ts';
 import { FakeDrive, FakeDriveFolder } from '../store/drive-fakes.ts';
 import { Lock, ManualTimers, MemoryDeviceStore } from '../store/folder-fakes.ts';
 import { MemoryFolder } from '../store/memory-folder.ts';
+import { FakeGitServer } from '../store/git-server-fake.ts';
 import { FakeGitHub, FakeGitLab } from '../store/repo-fakes.ts';
+import { diskFolder } from '../sharing/disk-folder.ts';
+import { git } from '../sharing/git.ts';
 import { FakeFolders, handle } from './fake-drivers.ts';
 
 const BRICK = brickMeta({ x: t.float }, { '': t.float });
@@ -161,7 +169,10 @@ COMMITS[PLAIN] = {
   message: 'Code', files: new Map([['pyproject.toml', encode('[project]\nname = "fx"\n')], ['fx/convert.py', encode(CONVERT)], ['dagboards/notes/FX.dgb', encode(FX)]]),
 };
 COMMITS[README] = { message: 'New', files: new Map([['README.md', encode('# Rates\n')]]) };
-COMMITS[NEWER] = { message: 'Newer', files: new Map([...COMMITS[FIRST]!.files, ['.dagboard/lock.json', lockOf(4)]]) };
+COMMITS[NEWER] = { message: 'Newer', files: new Map([...COMMITS[FIRST]!.files, ['.dagboard/lock.json', lockOf(5)]]) };
+// The first commit in workspace format 4, its package in logicbricks/python/rates/ and its library named in settings.json
+const FORMAT4 = 'f4'.repeat(20);
+COMMITS[FORMAT4] = { message: 'Format 4', files: format4Of(COMMITS[FIRST]!.files) };
 COMMITS[LOCKED] = {
   message: 'Locked', files: new Map([...COMMITS[FIRST]!.files, ['.dagboard/lock.json', lockOf(3, [{ name: 'pandas', version: '0.1.0' }, { name: 'polars', version: '1.0.0' }])]]),
 };
@@ -171,6 +182,32 @@ const R_LIBRARY = '6'.repeat(40);
 const R_DESCRIPTION = encode('Package: rrates\nVersion: 1.0\nDepends: R (>= 4.4)\nImports: survival (>= 9.0),\n  stats, dplyr\n');
 COMMITS[R_LIBRARY] = {
   message: 'R', files: new Map([...COMMITS[FIRST]!.files, ['r/DESCRIPTION', R_DESCRIPTION], ['r/R/rates.R', encode('rate <- function() 1\n')]]),
+};
+
+// The same R library in workspace format 4, whose renv.json declares what it needs and doesn't agree with its DESCRIPTION
+const R_FORMAT4 = 'f5'.repeat(20);
+COMMITS[R_FORMAT4] = {
+  message: 'R in format 4',
+  files: new Map([
+    ...format4Of(COMMITS[FIRST]!.files),
+    ['settings.json', encode(JSON.stringify({ format: 4, library: { python: 'rates', r: 'rrates' } }))],
+    ['renv.json', encode(JSON.stringify({ format: 4, release: 'py-2026.10', r: '>=4.4', packages: { survival: '>=9.0' } }))],
+    ['logicbricks/r/rrates/DESCRIPTION', R_DESCRIPTION], ['logicbricks/r/rrates/R/rates.R', encode('rate <- function() 1\n')],
+  ]),
+};
+
+// FIRST's files, whose library now requires a newer environment release
+const REQUIRING = '7'.repeat(40);
+COMMITS[REQUIRING] = {
+  message: 'Requires py-2026.11', parent: FIRST,
+  files: new Map([...COMMITS[FIRST]!.files, ['pyproject.toml', encode(`${pyprojectText('rates')}requires-environment = "py-2026.11"\n`)]]),
+};
+
+// FIRST's files with a new README, and without old: fx.convert computes as at FIRST
+const PATCHED = '8'.repeat(40);
+COMMITS[PATCHED] = {
+  message: 'Drop old', parent: FIRST,
+  files: new Map([...COMMITS[FIRST]!.files].filter(([path]) => path !== 'rates/old.py').map(([path, bytes]) => [path, path === 'README.md' ? encode('# Rates, patched\n') : bytes])),
 };
 
 // The repo's tags, as GitHub lists them: its version tags, and one that isn't
@@ -191,8 +228,10 @@ const blobSha = (bytes: Uint8Array) => createHash('sha1').update(`blob ${bytes.l
 function github(branches: Record<string, string>): { fetch: Fetch; asked: string[] } {
   const asked: string[] = [];
   const json = (value: unknown) => new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } });
-  const fetch: Fetch = async (url) => {
-    asked.push(url);
+  const fetch: Fetch = async (requested) => {
+    asked.push(requested);
+    // As GitHub reads a repo's path in any case
+    const url = requested.replace(/\/repos\/acme\/rates(?=[/?]|$)/iu, '/repos/Acme/Rates').replace(/^(https:\/\/raw\.github\.test)\/acme\/rates\//iu, '$1/Acme/Rates/');
     if (url === API) {
       return json({ default_branch: 'main' });
     }
@@ -332,6 +371,7 @@ describe('a git source', () => {
     expect(await add(w.client)).toEqual({
       namespace: NAMESPACE, kind: 'git', title: 'Acme/Rates', access: 'read-only', library: 'rates', published: true,
       location: 'https://github.com/Acme/Rates at main', added: expect.any(String), untrusted: true,
+      repo: { host: 'github.com', path: 'Acme/Rates' },
       status: { writable: false, lastRead: NOW, version: FIRST },
     });
     expect(await code(w.client, `${NAMESPACE}/fx.convert`)).toBe(CONVERT);
@@ -366,7 +406,7 @@ describe('a git source', () => {
       const refused = await errorOf(add(w.client, { kind: 'git', repo: 'https://github.com/Acme/Rates', ref }));
       expect(refused, ref).toMatchObject({
         code: Code.FAILED_PRECONDITION,
-        message: "This repo isn't a dagboard workspace: github.com/Acme/Rates has no pyproject.toml with a [tool.bricks] table, which names the library its Logic Bricks are",
+        message: "This repo isn't a dagboard workspace: github.com/Acme/Rates has no pyproject.toml with a [tool.bricks] table, nor a workspace's settings.json, which name the library its Logic Bricks are",
       });
       expect(infoOf(refused)).toEqual({ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: NOT_A_WORKSPACE, domain: SOURCES_ERROR_DOMAIN, metadata: { source: 'github.com/Acme/Rates' } });
       expect(await errorOf(w.client.unary(SOURCES_PREVIEW, { kind: 'git', repo: 'https://github.com/Acme/Rates', ref }))).toMatchObject({ code: Code.FAILED_PRECONDITION });
@@ -375,6 +415,18 @@ describe('a git source', () => {
       code: Code.FAILED_PRECONDITION, message: expect.stringContaining('This repo keeps a workspace of a newer release of the app'),
     });
     expect(await list(w.client)).toHaveLength(1);
+  });
+
+  it('is added read-only in workspace format 4, with the same bricks and ids as its format-3 conversion, which run in its own hosts', async () => {
+    const w = world();
+    const request = { kind: 'git', repo: 'https://github.com/Acme/Rates', ref: FORMAT4 };
+    expect(await errorOf(add(w.client, { ...request, access: 'read-write' }))).toMatchObject({
+      code: Code.FAILED_PRECONDITION, message: expect.stringContaining("Acme/Rates is in workspace format 4, which this release of the app reads but doesn't write yet"),
+    });
+    expect(await add(w.client, request)).toMatchObject({ namespace: NAMESPACE, access: 'read-only', library: 'rates', status: { writable: false, version: FORMAT4 } });
+    expect(await code(w.client, `${NAMESPACE}/fx.convert`)).toBe(CONVERT);
+    expect(await bricks(w.client)).toEqual(['_root.lib/examples/math.sqrt', `${NAMESPACE}/fx.convert`, `${NAMESPACE}/old`]);
+    expect(await computed(w.client, `${NAMESPACE}/fx.convert`)).toBe(1);
   });
 
   it("is previewed with the packages its lock lists beside the app's runtime's, and added at that commit", async () => {
@@ -392,12 +444,27 @@ describe('a git source', () => {
     expect(await add(w.client, request)).toMatchObject({ namespace: NAMESPACE, status: { version: LOCKED } });
   });
 
+  it("is previewed in workspace format 4 with what its renv.json declares, and where its DESCRIPTION disagrees", async () => {
+    const w = world();
+    const request = { kind: 'git', repo: 'https://github.com/Acme/Rates', ref: R_FORMAT4 };
+    expect(await w.client.unary(SOURCES_PREVIEW, request)).toMatchObject({
+      library: 'rates', blocked: true,
+      differences: [
+        { kind: 'floor', runtime: 'r', package: 'survival', floor: '>=9.0', version: expect.any(String), library: 'rrates' },
+        { kind: 'mismatch', runtime: 'r', library: 'rrates', file: 'renv.json', package: 'dplyr', described: '*' },
+      ],
+    });
+    expect(await errorOf(add(w.client, request))).toMatchObject({
+      code: Code.FAILED_PRECONDITION, message: expect.stringContaining("Acme/Rates's renv.json needs survival >=9.0, and dagboard.ai's R environment has"),
+    });
+  });
+
   it("is previewed with what its R library's DESCRIPTION requires beside the app's R, read from its host and kept nowhere", async () => {
     const w = world();
     const request = { kind: 'git', repo: 'https://github.com/Acme/Rates', ref: R_LIBRARY };
     const differences = [
       { kind: 'not-allowed', runtime: 'r', library: 'rrates', package: 'dplyr' },
-      { kind: 'version', runtime: 'r', package: 'survival', version: '>= 9.0', workspace: expect.any(String) },
+      { kind: 'floor', runtime: 'r', package: 'survival', floor: '>=9.0', version: expect.any(String), library: 'rrates' },
     ];
     expect(await w.client.unary(SOURCES_PREVIEW, request)).toMatchObject({ library: 'rates', differences, blocked: true });
     // The commit the workspace keeps now keeps no DESCRIPTION, so a preview of it reads its host again
@@ -507,6 +574,29 @@ describe("a git source's update", () => {
     expect(await w.commits()).toEqual([FIRST]);
     await w.client.unary(SOURCES_REMOVE, { namespace: NAMESPACE });
     expect(await w.commits()).toEqual([]);
+  });
+
+  it('keeps the environment release its library requires at the commit applied, which the workspace names as a need', async () => {
+    const w = world();
+    await add(w.client);
+    // As the workspace's environment reads them, from the sources' records
+    const requiring = async () => {
+      const sources = new Sources({ browser: w.store, libraries: () => ['examples'] });
+      try {
+        return await sources.requiringLibraries();
+      } finally {
+        sources.close();
+      }
+    };
+    expect(await requiring()).toEqual([]);
+
+    w.branches.main = REQUIRING;
+    await w.client.unary(SOURCES_APPLY_UPDATE, { namespace: NAMESPACE, version: REQUIRING });
+    expect(await requiring()).toEqual([{ name: 'rates', source: NAMESPACE, release: 'py-2026.11' }]);
+
+    // And none once it's back at a commit that requires none
+    await w.client.unary(SOURCES_APPLY_UPDATE, { namespace: NAMESPACE, version: FIRST });
+    expect(await requiring()).toEqual([]);
   });
 
   it('lists the dagboards whose nodes it would put out of sync with their bricks, by the metadata the repo keeps', async () => {
@@ -714,18 +804,23 @@ describe("a git source's brick in another source's dagboard", () => {
     w.branches.main = SECOND;
     await w.client.unary(SOURCES_APPLY_UPDATE, { namespace: NAMESPACE, version: SECOND });
     const NEWER = `${NAMESPACE}@${SECOND}/fx.convert`;
-    await put(w.client, '_private', 'Pricing', dagboardUsing(PINNED, `${NAMESPACE}/fx.convert`));
+    // Picked at the newer commit by its reference, as Replace brick… picks a version. Its nodes
+    // take x = 1, so they compute other results at either commit, and the save keeps both
+    const computing = (...ids: string[]) => ({
+      ...dagboardUsing(), dag: { nodes: Object.fromEntries(ids.map((id, i) => [i + 1, fn(id, { x: { type: t.float, fixture: v.float(1) } }, { '': t.float })])) },
+    });
+    const hosts = w.sourceHosts.length;
+    await put(w.client, '_private', 'Pricing', computing(PINNED, NEWER));
     expect(await functionIds(w.client, '_private', 'Pricing')).toEqual([PINNED, NEWER]);
     expect(await kept(w, SECOND)).toMatchObject({ commit: SECOND, trusted: expect.any(String) });
 
-    const hosts = w.sourceHosts.length;
     expect(await computed(w.client, PINNED)).toBe(1);
     expect(await computed(w.client, NEWER)).toBe(2);
     expect(w.sourceHosts).toHaveLength(hosts + 2);
-    const ran = w.sourceHosts.slice(hosts).map((host) => host.requests.flatMap((request) => (request.method === 'computeTmpFn' ? [request.request.code] : [])));
-    expect(ran).toEqual([[CONVERT], [CONVERT_2]]);
+    const ran = w.sourceHosts.slice(hosts).map((host) => new Set(host.requests.flatMap((request) => (request.method === 'computeTmpFn' ? [request.request.code] : []))));
+    expect(ran).toEqual([new Set([CONVERT]), new Set([CONVERT_2])]);
     // Saved again as it is, and kept at both commits after the source moves on
-    await put(w.client, '_private', 'Pricing', dagboardUsing(PINNED, NEWER));
+    await put(w.client, '_private', 'Pricing', computing(PINNED, NEWER));
     expect(await functionIds(w.client, '_private', 'Pricing')).toEqual([PINNED, NEWER]);
     expect(await kept(w)).toBeDefined();
     // The lock gives the library neither commit, so the file names each brick by its commit
@@ -735,6 +830,48 @@ describe("a git source's brick in another source's dagboard", () => {
     ]);
     expect(decode(files.get('dagboards/Pricing.dgb')!)).toContain(`"${PINNED}"`);
     expect(decode(files.get('dagboards/Pricing.dgb')!)).toContain(`"${NEWER}"`);
+  });
+
+  it("is pinned to the commit of its library the workspace runs, after the source moves on, where that commit has the brick", async () => {
+    const w = world();
+    await add(w.client);
+    await put(w.client, '_private', 'Pricing', dagboardUsing(`${NAMESPACE}/fx.convert`));
+    w.branches.main = SECOND;
+    await w.client.unary(SOURCES_APPLY_UPDATE, { namespace: NAMESPACE, version: SECOND });
+    const INVERT_AT_SECOND = `${NAMESPACE}@${SECOND}/fx.invert`;
+
+    // In the dagboard that runs the library at its first commit, and in another dagboard of the workspace
+    await put(w.client, '_private', 'Pricing', dagboardUsing(PINNED, `${NAMESPACE}/fx.convert`));
+    expect(await functionIds(w.client, '_private', 'Pricing')).toEqual([PINNED, PINNED]);
+    await put(w.client, '_private', 'Hedging', dagboardUsing(`${NAMESPACE}/fx.convert`));
+    expect(await functionIds(w.client, '_private', 'Hedging')).toEqual([PINNED]);
+    expect(await computed(w.client, PINNED)).toBe(1);
+    // A brick only the newer commit has takes the commit the source is at
+    await put(w.client, '_private', 'Inverse', dagboardUsing(`${NAMESPACE}/fx.convert`, `${NAMESPACE}/fx.invert`));
+    expect(await functionIds(w.client, '_private', 'Inverse')).toEqual([PINNED, INVERT_AT_SECOND]);
+    expect(await kept(w, SECOND)).toMatchObject({ commit: SECOND, trusted: expect.any(String) });
+
+    // Once no dagboard runs the first commit, a brick takes the newer one, which the last dagboard runs
+    await remove(w.client, '_private', 'Pricing');
+    await remove(w.client, '_private', 'Hedging');
+    await put(w.client, '_private', 'Inverse', dagboardUsing(INVERT_AT_SECOND));
+    await put(w.client, '_private', 'Rates', dagboardUsing(`${NAMESPACE}/fx.convert`));
+    expect(await functionIds(w.client, '_private', 'Rates')).toEqual([`${NAMESPACE}@${SECOND}/fx.convert`]);
+  });
+
+  it("is pinned to the commit the source is at, not to the user's own commit on the library or one they haven't trusted", async () => {
+    const w = world();
+    await add(w.client);
+    const LOCAL = 'c'.repeat(40);
+    const local = pinnedKey(NAMESPACE, LOCAL);
+    await w.store.save({ type: local.type, id: local.id, object: pinObject({ repo: NAMESPACE, commit: LOCAL, local: true, kept: NOW, trusted: NOW }) });
+    await put(w.client, '_private', 'Forked', dagboardUsing(`${NAMESPACE}@${LOCAL}/fx.convert`));
+    const untrusted = pinnedKey(NAMESPACE, SECOND);
+    await w.store.save({ type: untrusted.type, id: untrusted.id, object: pinObject({ repo: NAMESPACE, commit: SECOND, kept: NOW }) });
+    await put(w.client, '_private', 'Waiting', dagboardUsing(`${NAMESPACE}@${SECOND}/fx.convert`));
+
+    await put(w.client, '_private', 'Pricing', dagboardUsing(`${NAMESPACE}/fx.convert`));
+    expect(await functionIds(w.client, '_private', 'Pricing')).toEqual([PINNED]);
   });
 
   it("refuses to run a brick that imports another brick library, and runs one that imports its own and the runtime's", async () => {
@@ -947,7 +1084,9 @@ describe("a bundle of a dagboard that pins a git library's commit", () => {
 
 describe("a workspace kept in a folder, a drive, the account or a repo, whose dagboards pin a git library's commit", () => {
   const PINNED = `${NAMESPACE}@${FIRST}/fx.convert`;
-  const PACK = '.dagboard/git/pinned.pack';
+  const FORKS = '.dagboard/git/forks.pack';
+  // The pack of every pinned commit that an earlier release kept in the folder
+  const LEGACY = '.dagboard/git/pinned.pack';
   const CONTEXT = { metadata: {}, signal: new AbortController().signal };
   const pricing = {
     '@type': 'mq.dagboard.Dagboard', dag: { nodes: { 1: fn(`${NAMESPACE}/fx.convert`, { x: t.float }, { '': t.float }) } }, tabs: [{ name: 'Main' }],
@@ -970,9 +1109,10 @@ describe("a workspace kept in a folder, a drive, the account or a repo, whose da
     return status.review?.first === undefined ? status : call(STORAGE_SYNC, { confirm: true });
   };
 
-  const onDevice = (): Place & { folder: MemoryFolder } => {
+  // A folder on the device, a git repo too whose history the app keeps, unless it's chosen without
+  const onDevice = ({ history = true } = {}): Place & { folder: MemoryFolder } => {
     const folder = new MemoryFolder();
-    return { folder, use: (call) => continued(call, call(STORAGE_USE_FOLDER, { folder })), files: () => folder.files() };
+    return { folder, use: (call) => continued(call, call(STORAGE_USE_FOLDER, { folder, history })), files: () => folder.files() };
   };
   const inDrive = (): Place => {
     const drive = new FakeDrive('google-drive');
@@ -1036,51 +1176,161 @@ describe("a workspace kept in a folder, a drive, the account or a repo, whose da
   };
   const lockOf = (files: Map<string, Uint8Array>) => JSON.parse(decode(files.get('.dagboard/lock.json')!)) as { commits?: { tree?: string; local?: true }[] };
 
+  // The functionId of Pricing's brick, as a browser has it
+  const pinnedBy = async (call: Call) => {
+    const { object } = await call('mq.object_store.SimpleObjectStore/GetObject', { objectRef: { bucket: dagboards, ref: { objectId: 'Pricing' } } }) as {
+      object: { dag: { nodes: Record<string, { function: { functionId: string } }> } };
+    };
+    return object.dag.nodes[1]!.function.functionId;
+  };
+  const gitPaths = (files: Map<string, Uint8Array>) => [...files.keys()].filter((path) => path.startsWith('.dagboard/git/'));
+  // A fetch that reaches the host while `online.now`, and fails as an unreachable host does otherwise
+  const switchable = () => {
+    const online = { now: true };
+    const wrap = (fetch: Fetch): Fetch => async (url, init) => {
+      if (online.now) {
+        return fetch(url, init);
+      }
+      throw new TypeError('Failed to fetch');
+    };
+    return { online, wrap };
+  };
+
+  // The first browser's fork of fx.convert, which Pricing uses, synced
+  const forked = async (first: Awaited<ReturnType<typeof pinnedIn>>) => {
+    const made = await first.client.unary(SOURCES_COMMIT_GIT_BRICK, { dagboard: 'Pricing', brick: PINNED, code: FORKED }) as CommitGitBrickResponse;
+    await first.call('mq.object_store.SimpleObjectStore/PutObject', { bucket: dagboards, objectId: 'Pricing', object: { ...pricing, dag: { nodes: { 1: fn(made.brick, { x: t.float }, { '': t.float }) } } } });
+    await first.call(STORAGE_SYNC);
+    return made;
+  };
+  // What a second browser that can't reach the library's repo has of the fork
+  const keptBy = async (place: Place, made: CommitGitBrickResponse) => {
+    const second = browser(place, { online: false });
+    await expect(place.use(second.call)).resolves.toMatchObject({ location: 'folder', skipped: 0 });
+    expect(await pinnedBy(second.call)).toBe(made.brick);
+    expect(await code(second.client, made.brick)).toBe(FORKED);
+    expect(await computed(second.client, made.brick)).toBe(5);
+    expect(second.asked).toEqual([]);
+    // On its local branch, as the first browser made it
+    expect(await second.client.unary(SOURCES_PUBLISH_GIT_BRANCH, { brick: made.brick, to: FORK, dryRun: true })).toMatchObject({
+      branch: 'rates-pricing', base: FIRST, commits: ['Change fx.convert'],
+    });
+    return second;
+  };
+
   it.each([
     ['a folder on the device', onDevice], ['Google Drive', inDrive], ['the account', inAccount], ['a GitHub repo', inRepo()], ['a GitLab repo', inRepo(new FakeGitLab())],
   ] as const)(
-    "carries the commit's git objects in %s, so the dagboard runs in a second browser that can't reach the repo",
+    "keeps only the lock's pin of a repo's commit in %s, so a second browser fetches its code from the repo",
     async (_, where) => {
       const place = where();
       await pinnedIn(place);
       const files = place.files();
-      expect(lockOf(files).commits).toEqual([{ repo: NAMESPACE, commit: FIRST, tree: expect.stringMatching(/^[0-9a-f]{40}$/), library: 'rates' }]);
+      expect(lockOf(files).commits).toEqual([{ repo: NAMESPACE, commit: FIRST, library: 'rates' }]);
       expect(decode(files.get('dagboards/Pricing.dgb')!)).toContain('"rates/fx.convert"');
-      expect(files.has(PACK)).toBe(true);
+      expect(gitPaths(files)).toEqual([]);
 
-      const second = browser(place, { online: false });
+      const second = browser(place);
       await expect(place.use(second.call)).resolves.toMatchObject({ location: 'folder', skipped: 0 });
-      const { object } = await second.call('mq.object_store.SimpleObjectStore/GetObject', { objectRef: { bucket: dagboards, ref: { objectId: 'Pricing' } } }) as {
-        object: { dag: { nodes: Record<string, { function: { functionId: string } }> } };
-      };
-      expect(object.dag.nodes[1]!.function.functionId).toBe(PINNED);
+      expect(await pinnedBy(second.call)).toBe(PINNED);
       expect(await code(second.client, PINNED)).toBe(CONVERT);
       expect(await computed(second.client, PINNED)).toBe(1);
-      expect(second.asked).toEqual([]);
-      // Its sync writes the same pack back, as nothing changed
-      expect(place.files().get(PACK)).toEqual(files.get(PACK));
+      expect(second.asked.length).toBeGreaterThan(0);
+      // Its sync writes the same lock back, and no library's code
+      await second.call(STORAGE_SYNC);
+      expect(place.files().get('.dagboard/lock.json')).toEqual(files.get('.dagboard/lock.json'));
+      expect(gitPaths(place.files())).toEqual([]);
     },
   );
 
-  it('refuses a commit whose objects fail their SHA-1 check, and the next sync of a browser that keeps it writes them again', async () => {
+  it("names a repo's commit it can't fetch, and runs it once the repo is reachable again", async () => {
+    const place = onDevice();
+    await pinnedIn(place);
+    const { online, wrap } = switchable();
+    online.now = false;
+    const second = browser(place, { wrap });
+    await expect(place.use(second.call)).resolves.toMatchObject({ location: 'folder', skipped: 0 });
+    expect(await pinnedBy(second.call)).toBe(PINNED);
+    const refused = await errorOf(computed(second.client, PINNED));
+    expect(refused).toMatchObject({ code: Code.UNAVAILABLE, message: expect.stringContaining(`${NAMESPACE}@${FIRST}`) });
+    // The lock keeps the pin it couldn't open
+    await second.call(STORAGE_SYNC);
+    expect(lockOf(place.files()).commits).toEqual([expect.objectContaining({ repo: NAMESPACE, commit: FIRST })]);
+
+    online.now = true;
+    expect(await computed(second.client, PINNED)).toBe(1);
+  });
+
+  it('reads the pack of every commit an earlier release kept in the folder once, so the dagboard runs offline, and removes it', async () => {
     const place = onDevice();
     const first = await pinnedIn(place);
-    // The pack, well formed, with fx.convert's file changed, so it's no longer the blob its tree names
-    const objects = await readPack(place.files().get(PACK)!, PACK);
-    const changed = objects.map((object) => (object.type === 'blob' && decode(object.bytes) === CONVERT ? { ...object, bytes: encode(CONVERT_2) } : object));
+    // The folder as that release left it: the pack an export carries, and the lock with each commit's tree
+    const exported = unzip(await first.call(EXPORT_BUNDLE, {}) as Uint8Array);
+    const exportedLock = JSON.parse(decode(exported.get('.dagboard/lock.json')!)) as { commits: { tree: string }[] };
+    expect(exportedLock.commits).toEqual([expect.objectContaining({ commit: FIRST, tree: expect.stringMatching(/^[0-9a-f]{40}$/) })]);
+    place.folder.put(LEGACY, exported.get(LEGACY)!);
+    place.folder.edit('.dagboard/lock.json', (lock) => {
+      (lock.commits as { tree?: string }[])[0]!.tree = exportedLock.commits[0]!.tree;
+    });
+
+    const second = browser(place, { online: false });
+    await expect(place.use(second.call)).resolves.toMatchObject({ location: 'folder', skipped: 0 });
+    expect(await code(second.client, PINNED)).toBe(CONVERT);
+    expect(await computed(second.client, PINNED)).toBe(1);
+    expect(second.asked).toEqual([]);
+    expect(gitPaths(place.files())).toEqual([]);
+    expect(lockOf(place.files()).commits).toEqual([{ repo: NAMESPACE, commit: FIRST, library: 'rates' }]);
+  });
+
+  it("downloads the workspace with the commits its lock pins as a pack, so unzipped into a folder that a browser chooses as its storage, it runs offline", async () => {
+    const place = onDevice();
+    await pinnedIn(place);
+    // A second browser that keeps the workspace in the same folder, which fetched the commit from its repo
+    const second = browser(place);
+    await place.use(second.call);
+    const download = unzip(await second.call(EXPORT_BUNDLE, {}) as Uint8Array);
+    expect(lockOf(download).commits).toEqual([{ repo: NAMESPACE, commit: FIRST, tree: expect.stringMatching(/^[0-9a-f]{40}$/), library: 'rates' }]);
+    expect(gitPaths(download)).toEqual([LEGACY]);
+    expect(decode(download.get('dagboards/Pricing.dgb')!)).toContain('"rates/fx.convert"');
+
+    // Unzipped into a folder, which a browser that can't reach the repo chooses as its storage
+    const unzipped = onDevice();
+    for (const [path, bytes] of download) {
+      unzipped.folder.put(path, bytes);
+    }
+    const third = browser(unzipped, { online: false });
+    await expect(unzipped.use(third.call)).resolves.toMatchObject({ location: 'folder', skipped: 0 });
+    expect(await code(third.client, PINNED)).toBe(CONVERT);
+    expect(await computed(third.client, PINNED)).toBe(1);
+    expect(third.asked).toEqual([]);
+    // The folder then keeps the lock's pin alone, as any folder does
+    expect(gitPaths(unzipped.files())).toEqual([]);
+    expect(lockOf(unzipped.files()).commits).toEqual([{ repo: NAMESPACE, commit: FIRST, library: 'rates' }]);
+  });
+
+  it("refuses a fork whose objects fail their SHA-1 check, and the next sync of a browser that keeps it writes them again", async () => {
+    // A folder without a git repo, which keeps the forks in its pack
+    const place = onDevice({ history: false });
+    const first = await pinnedIn(place);
+    const made = await first.client.unary(SOURCES_COMMIT_GIT_BRICK, { dagboard: 'Pricing', brick: PINNED, code: FORKED }) as CommitGitBrickResponse;
+    await first.call('mq.object_store.SimpleObjectStore/PutObject', { bucket: dagboards, objectId: 'Pricing', object: { ...pricing, dag: { nodes: { 1: fn(made.brick, { x: t.float }, { '': t.float }) } } } });
+    await first.call(STORAGE_SYNC);
+    // The pack, well formed, with the fork's file changed, so it's no longer the blob its tree names
+    const objects = await readPack(place.files().get(FORKS)!, FORKS);
+    const changed = objects.map((object) => (object.type === 'blob' && decode(object.bytes) === FORKED ? { ...object, bytes: encode(CONVERT_2) } : object));
     expect(changed).not.toEqual(objects);
-    place.folder.put(PACK, await writePack(changed));
+    place.folder.put(FORKS, await writePack(changed));
 
     const second = browser(place, { online: false });
     await expect(place.use(second.call)).resolves.toMatchObject({ location: 'folder', skipped: 1 });
-    expect(await errorOf(computed(second.client, PINNED))).toMatchObject({ code: Code.NOT_FOUND });
+    expect(await errorOf(computed(second.client, made.brick))).toMatchObject({ code: Code.NOT_FOUND });
     // The pack then carries what that browser keeps, which is nothing
-    expect(place.files().has(PACK)).toBe(false);
-    expect(lockOf(place.files()).commits).toEqual([{ repo: NAMESPACE, commit: FIRST, library: 'rates' }]);
+    expect(gitPaths(place.files())).toEqual([]);
+    expect(lockOf(place.files()).commits).toEqual([{ repo: NAMESPACE, commit: made.commit, library: 'rates' }]);
 
     await first.call(STORAGE_SYNC);
-    expect(place.files().has(PACK)).toBe(true);
-    expect(lockOf(place.files()).commits).toEqual([{ repo: NAMESPACE, commit: FIRST, tree: expect.any(String), library: 'rates' }]);
+    expect(gitPaths(place.files())).toEqual([FORKS]);
+    expect(lockOf(place.files()).commits).toEqual([expect.objectContaining({ commit: made.commit, tree: expect.any(String), local: true })]);
   });
 
   it.each([['a folder on the device', onDevice], ['a GitHub repo', inRepo()]] as const)(
@@ -1095,6 +1345,8 @@ describe("a workspace kept in a folder, a drive, the account or a repo, whose da
       expect(lockOf(place.files()).commits).toEqual([{
         repo: NAMESPACE, commit: made.commit, tree: expect.any(String), local: true, branch: 'rates-pricing', base: { commit: FIRST, tree: expect.any(String) }, library: 'rates',
       }]);
+      // Each keeps it as a ref beside its branch instead: the folder in its own git's
+      expect(gitPaths(place.files())).toEqual([]);
 
       const second = browser(place, { online: false });
       await expect(place.use(second.call)).resolves.toMatchObject({ location: 'folder', skipped: 0 });
@@ -1109,20 +1361,12 @@ describe("a workspace kept in a folder, a drive, the account or a repo, whose da
     },
   );
 
-  // The commit Pricing's fx.convert is at, as a browser has it
-  const pinnedBy = async (call: Call) => {
-    const { object } = await call('mq.object_store.SimpleObjectStore/GetObject', { objectRef: { bucket: dagboards, ref: { objectId: 'Pricing' } } }) as {
-      object: { dag: { nodes: Record<string, { function: { functionId: string } }> } };
-    };
-    return object.dag.nodes[1]!.function.functionId;
-  };
-
   it.each([['a folder on the device', onDevice], ['a GitHub repo', inRepo()]] as const)(
     "names a library's brick by its commit once a dagboard moves to another, in %s, and a second browser in step follows",
     async (_, where) => {
       const place = where();
       const first = await pinnedIn(place);
-      const second = browser(place, { online: false });
+      const second = browser(place);
       await place.use(second.call);
       expect(await pinnedBy(second.call)).toBe(PINNED);
 
@@ -1134,10 +1378,12 @@ describe("a workspace kept in a folder, a drive, the account or a repo, whose da
       expect(decode(place.files().get('dagboards/Pricing.dgb')!)).toContain(`"${made.brick}"`);
       expect(lockOf(place.files()).commits).toEqual([expect.objectContaining({ commit: made.commit, library: 'rates' })]);
 
+      // The fork comes from the folder's pack, which no host has
+      const asked = second.asked.length;
       await second.call(STORAGE_SYNC);
       expect(await pinnedBy(second.call)).toBe(made.brick);
       expect(await computed(second.client, made.brick)).toBe(5);
-      expect(second.asked).toEqual([]);
+      expect(second.asked.slice(asked).filter((url) => url.includes(made.commit))).toEqual([]);
     },
   );
 
@@ -1154,7 +1400,7 @@ describe("a workspace kept in a folder, a drive, the account or a repo, whose da
       delete (lock.commits as { library?: string }[])[0]!.library;
     });
 
-    const second = browser(place, { online: false });
+    const second = browser(place);
     await expect(place.use(second.call)).resolves.toMatchObject({ location: 'folder', skipped: 0 });
     expect(await pinnedBy(second.call)).toBe(PINNED);
     expect(decode(place.files().get('dagboards/Pricing.dgb')!)).toContain(`"${PINNED}"`);
@@ -1207,21 +1453,625 @@ describe("a workspace kept in a folder, a drive, the account or a repo, whose da
     expect(second.asked).toEqual([]);
   });
 
-  it("removes a commit's objects from the folder once no dagboard pins it", async () => {
-    const place = onDevice();
+  it("removes a fork's objects from the folder once no dagboard pins it", async () => {
+    const place = onDevice({ history: false });
     const first = await pinnedIn(place);
-    expect(place.folder.paths()).toContain(PACK);
+    const made = await first.client.unary(SOURCES_COMMIT_GIT_BRICK, { dagboard: 'Pricing', brick: PINNED, code: FORKED }) as CommitGitBrickResponse;
+    await first.call('mq.object_store.SimpleObjectStore/PutObject', { bucket: dagboards, objectId: 'Pricing', object: { ...pricing, dag: { nodes: { 1: fn(made.brick, { x: t.float }, { '': t.float }) } } } });
+    await first.call(STORAGE_SYNC);
+    expect(place.folder.paths()).toContain(FORKS);
     // Written once, while it carries the same
     place.folder.take();
     await first.call(STORAGE_SYNC);
     expect(place.folder.take()).toEqual([]);
+    // Back on the repo's commit, the folder keeps no library's code
+    await first.call('mq.object_store.SimpleObjectStore/PutObject', { bucket: dagboards, objectId: 'Pricing', object: pricing });
+    await first.call(STORAGE_SYNC);
+    expect(place.folder.paths().filter((path) => path.startsWith('.dagboard/git'))).toEqual([]);
+    expect(lockOf(place.files()).commits).toEqual([{ repo: NAMESPACE, commit: FIRST, library: 'rates' }]);
     // An empty workspace never empties its folder, so it keeps a dagboard
     const plain = { ...pricing, dag: { nodes: { 1: fn('_root.lib/examples/math.sqrt', { x: t.float }, { '': t.float }) } } };
     await first.call('mq.object_store.SimpleObjectStore/PutObject', { bucket: dagboards, objectId: 'Plain', object: plain });
     await first.call('mq.object_store.SimpleObjectStore/DeleteObject', { bucket: dagboards, ref: { objectId: 'Pricing' } });
     await first.call(STORAGE_SYNC);
-    expect(place.folder.paths().filter((path) => path.startsWith('.dagboard/git'))).toEqual([]);
     expect(lockOf(place.files()).commits).toBeUndefined();
+  });
+
+  describe('kept in a repo on a git server', () => {
+    const FORK_REF = 'refs/dagboard/forks/main/rates-pricing';
+    const servers: FakeGitServer[] = [];
+    afterEach(() => servers.splice(0).forEach((server) => server.close()));
+
+    // An empty repo on a git server by its URL, which the library's commits aren't in
+    const onServer = (): Place & { server: FakeGitServer; repo: StorageRepo } => {
+      const server = new FakeGitServer({ clock: () => Date.parse(NOW) });
+      servers.push(server);
+      const repo = server.repo('ada/dagboards');
+      return {
+        server, repo, repos: () => server.repos(), use: (call) => continued(call, call(STORAGE_USE_REPO, repo)),
+        files: () => (server.head(repo) === undefined ? new Map() : server.files(repo)),
+      };
+    };
+
+    it("keeps a fork as a ref of the workspace's repo, with the library's history copied, and a second browser keeps it from there", async () => {
+      const place = onServer();
+      const made = await forked(await pinnedIn(place));
+      expect(lockOf(place.files()).commits).toEqual([{
+        repo: NAMESPACE, commit: made.commit, tree: expect.any(String), local: true, branch: 'rates-pricing', base: { commit: FIRST, tree: expect.any(String) }, library: 'rates',
+      }]);
+      expect(gitPaths(place.files())).toEqual([]);
+      const refs = place.server.refs(place.repo, 'refs/dagboard/');
+      expect(Object.keys(refs)).toEqual([FORK_REF]);
+      const { server, repo } = place;
+      expect(server.rev(repo, 'show', `${FORK_REF}:rates/fx/convert.py`)).toBe(FORKED.trimEnd());
+      expect(server.rev(repo, 'log', '--format=%s', FORK_REF).split('\n')).toEqual(['Change fx.convert', `${NAMESPACE} at ${FIRST}`]);
+      expect(server.fsck(repo)).toBe('');
+      // Each copy names the commit it copies, with its whole tree, the files the browser doesn't keep too
+      const copied = JSON.parse(server.rev(repo, 'show', `${FORK_REF}:.dagboard-fork.json`)) as { commit: string; tree: string[][] };
+      expect(copied.commit).toBe(made.commit);
+      expect(copied.tree.map(([path]) => path)).toContain('README.md');
+      expect(server.rev(repo, 'ls-tree', '-r', '--name-only', FORK_REF).split('\n')).not.toContain('README.md');
+
+      const second = await keptBy(place, made);
+      // Its sync writes the same copy, so the ref stays where it is
+      await second.call(STORAGE_SYNC);
+      expect(server.refs(repo, 'refs/dagboard/')).toEqual(refs);
+      expect(gitPaths(place.files())).toEqual([]);
+    });
+
+    it('removes the ref once no dagboard pins the fork', async () => {
+      const place = onServer();
+      const first = await pinnedIn(place);
+      await forked(first);
+      expect(Object.keys(place.server.refs(place.repo, 'refs/dagboard/'))).toEqual([FORK_REF]);
+      await first.call('mq.object_store.SimpleObjectStore/PutObject', { bucket: dagboards, objectId: 'Pricing', object: pricing });
+      await first.call(STORAGE_SYNC);
+      expect(place.server.refs(place.repo, 'refs/dagboard/')).toEqual({});
+      expect(lockOf(place.files()).commits).toEqual([{ repo: NAMESPACE, commit: FIRST, library: 'rates' }]);
+    });
+
+    it("keeps a fork as a ref at an empty repo's first sync", async () => {
+      const place = onServer();
+      const first = browser(place);
+      await add(first.client);
+      await first.call('mq.object_store.SimpleObjectStore/PutObject', { bucket: dagboards, objectId: 'Pricing', object: pricing });
+      const made = await first.client.unary(SOURCES_COMMIT_GIT_BRICK, { dagboard: 'Pricing', brick: PINNED, code: FORKED }) as CommitGitBrickResponse;
+      await first.call('mq.object_store.SimpleObjectStore/PutObject', { bucket: dagboards, objectId: 'Pricing', object: { ...pricing, dag: { nodes: { 1: fn(made.brick, { x: t.float }, { '': t.float }) } } } });
+      expect(place.server.head(place.repo)).toBeUndefined();
+      await place.use(first.call);
+      expect(gitPaths(place.files())).toEqual([]);
+      expect(Object.keys(place.server.refs(place.repo, 'refs/dagboard/'))).toEqual([FORK_REF]);
+      expect(place.server.fsck(place.repo)).toBe('');
+      await keptBy(place, made);
+    });
+
+    it("reads a fork from the forks.pack an earlier release kept in the branch, and moves it to a ref", async () => {
+      // The workspace as that release kept it: the folder's files, the pack among them
+      const folder = onDevice({ history: false });
+      const made = await forked(await pinnedIn(folder));
+      expect(gitPaths(folder.files())).toEqual([FORKS]);
+      const place = onServer();
+      place.server.commit(place.repo, 'Kept by an earlier release', Object.fromEntries([...folder.files()].filter(([path]) => !path.startsWith('.git/'))));
+      expect(gitPaths(place.files())).toEqual([FORKS]);
+
+      await keptBy(place, made);
+      expect(gitPaths(place.files())).toEqual([]);
+      expect(Object.keys(place.server.refs(place.repo, 'refs/dagboard/'))).toEqual([FORK_REF]);
+      // And a browser that starts from the ref keeps it too
+      await keptBy(place, made);
+    });
+
+    it("leaves a ref it can't read for the browser that keeps the fork, whose next sync writes it again", async () => {
+      const place = onServer();
+      const first = await pinnedIn(place);
+      const made = await forked(first);
+      const { server, repo } = place;
+      const copy = server.refs(repo, 'refs/dagboard/')[FORK_REF]!;
+      // The ref moved elsewhere, to a commit that isn't a copy of the fork
+      const elsewhere = server.head(repo)!;
+      server.rev(repo, 'update-ref', FORK_REF, elsewhere);
+
+      const second = browser(place, { online: false });
+      await expect(place.use(second.call)).resolves.toMatchObject({ location: 'folder', skipped: 1 });
+      expect(await errorOf(computed(second.client, made.brick))).toMatchObject({ code: Code.NOT_FOUND });
+      expect(server.refs(repo, 'refs/dagboard/')).toEqual({ [FORK_REF]: elsewhere });
+
+      await first.call(STORAGE_SYNC);
+      expect(server.refs(repo, 'refs/dagboard/')).toEqual({ [FORK_REF]: copy });
+      await keptBy(place, made);
+    });
+
+    it('keeps a fork in forks.pack where the server refuses its ref', async () => {
+      const place = onServer();
+      place.server.refuse(place.repo, 'refs/dagboard/');
+      const made = await forked(await pinnedIn(place));
+      expect(place.server.refs(place.repo, 'refs/dagboard/')).toEqual({});
+      expect(gitPaths(place.files())).toEqual([FORKS]);
+      await keptBy(place, made);
+    });
+  });
+
+  // A folder on the device whose git the app keeps keeps each fork as a ref of that git, with its
+  // copies as loose objects, which the git command line reads as its own
+  describe('kept in a folder on the device with a git repo', () => {
+    const FORK_REF = 'refs/dagboard/forks/main/rates-pricing';
+    const roots: string[] = [];
+    afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
+
+    // A browser's handle on the folder on disk at `tree`, a git repo too whose history the app keeps, unless it's chosen without
+    const onDiskAt = (tree: string, { history = true } = {}): Place => ({
+      use: (call) => continued(call, call(STORAGE_USE_FOLDER, { folder: diskFolder(tree), history })),
+      files: () => new Map(),
+    });
+    // A new folder on disk, which each browser opens a handle of its own on
+    const onDisk = ({ history = true } = {}): Place & { tree: string } => {
+      const tree = mkdtempSync(join(tmpdir(), 'mq-forks-'));
+      roots.push(tree);
+      const files = () => {
+        const all = new Map<string, Uint8Array>();
+        const walk = (dir: string, prefix: string) => {
+          for (const entry of readdirSync(dir, { withFileTypes: true })) {
+            if (entry.isDirectory()) {
+              walk(join(dir, entry.name), `${prefix}${entry.name}/`);
+            } else {
+              all.set(`${prefix}${entry.name}`, new Uint8Array(readFileSync(join(dir, entry.name))));
+            }
+          }
+        };
+        walk(tree, '');
+        return all;
+      };
+      return { ...onDiskAt(tree, { history }), tree, files };
+    };
+    const forkRefsOf = (tree: string) => Object.fromEntries(
+      git(tree, 'for-each-ref', '--format=%(refname) %(objectname)', 'refs/dagboard/').split('\n').filter(Boolean).map((line) => line.split(' ')),
+    ) as Record<string, string>;
+
+    it("keeps a fork as a ref of the folder's git, with the library's history copied, and a second browser keeps it from there", async () => {
+      const place = onDisk();
+      const { tree } = place;
+      const made = await forked(await pinnedIn(place));
+      expect(lockOf(place.files()).commits).toEqual([{
+        repo: NAMESPACE, commit: made.commit, tree: expect.any(String), local: true, branch: 'rates-pricing', base: { commit: FIRST, tree: expect.any(String) }, library: 'rates',
+      }]);
+      expect(gitPaths(place.files())).toEqual([]);
+      // A loose ref, which git lists, and the copies as loose objects, which git finds sound
+      const refs = forkRefsOf(tree);
+      expect(Object.keys(refs)).toEqual([FORK_REF]);
+      expect(readFileSync(join(tree, '.git', FORK_REF), 'utf8')).toBe(`${refs[FORK_REF]}\n`);
+      expect(existsSync(join(tree, '.git', 'objects', refs[FORK_REF]!.slice(0, 2), refs[FORK_REF]!.slice(2)))).toBe(true);
+      expect(git(tree, 'show', `${FORK_REF}:rates/fx/convert.py`)).toBe(FORKED);
+      expect(git(tree, 'log', '--format=%s', FORK_REF).trim().split('\n')).toEqual(['Change fx.convert', `${NAMESPACE} at ${FIRST}`]);
+      git(tree, 'fsck', '--strict', '--no-dangling');
+      // Each copy names the commit it copies, with its whole tree, the files the browser doesn't keep too
+      const copied = JSON.parse(git(tree, 'show', `${FORK_REF}:.dagboard-fork.json`)) as { commit: string; tree: string[][] };
+      expect(copied.commit).toBe(made.commit);
+      expect(copied.tree.map(([path]) => path)).toContain('README.md');
+      expect(git(tree, 'ls-tree', '-r', '--name-only', FORK_REF).split('\n')).not.toContain('README.md');
+      // The folder's own history is as it was: the branch, and the folder's files committed
+      expect(git(tree, 'branch', '--show-current').trim()).toBe('main');
+      expect(git(tree, 'status', '--porcelain', '--untracked-files=all')).toBe('');
+
+      const second = await keptBy(place, made);
+      // Its sync writes the same copy, so the ref stays where it is
+      await second.call(STORAGE_SYNC);
+      expect(forkRefsOf(tree)).toEqual(refs);
+      expect(gitPaths(place.files())).toEqual([]);
+      // And so does a browser that doesn't keep the folder's history, which reads and writes the forks in the app's git all the same
+      const third = await keptBy(onDiskAt(tree, { history: false }), made);
+      await third.call(STORAGE_SYNC);
+      expect(forkRefsOf(tree)).toEqual(refs);
+      expect(gitPaths(place.files())).toEqual([]);
+    });
+
+    it('removes the ref once no dagboard pins the fork, from packed-refs too once git packed it', async () => {
+      const place = onDisk();
+      const { tree } = place;
+      const first = await pinnedIn(place);
+      const made = await forked(first);
+      // git packs the refs and the objects, as `git gc` does, and a browser reads them from there
+      git(tree, 'gc', '--quiet');
+      expect(existsSync(join(tree, '.git', FORK_REF))).toBe(false);
+      expect(git(tree, 'count-objects', '-v')).toMatch(/^count: 0$/m);
+      await keptBy(place, made);
+
+      await first.call('mq.object_store.SimpleObjectStore/PutObject', { bucket: dagboards, objectId: 'Pricing', object: pricing });
+      await first.call(STORAGE_SYNC);
+      expect(forkRefsOf(tree)).toEqual({});
+      expect(readFileSync(join(tree, '.git', 'packed-refs'), 'utf8')).not.toContain('refs/dagboard/');
+      expect(existsSync(join(tree, '.git', 'refs', 'dagboard'))).toBe(false);
+      expect(lockOf(place.files()).commits).toEqual([{ repo: NAMESPACE, commit: FIRST, library: 'rates' }]);
+      git(tree, 'fsck', '--strict');
+    });
+
+    it('reads a fork from the forks.pack an earlier release kept in the folder, and moves it to a ref', async () => {
+      // The workspace as that release kept it: the folder's files, the pack among them, and the folder's own git
+      const place = onDisk({ history: false });
+      const made = await forked(await pinnedIn(place));
+      expect(gitPaths(place.files())).toEqual([FORKS]);
+      expect(existsSync(join(place.tree, '.git'))).toBe(false);
+      const kept = onDiskAt(place.tree);
+
+      await keptBy(kept, made);
+      expect(gitPaths(place.files())).toEqual([]);
+      expect(Object.keys(forkRefsOf(place.tree))).toEqual([FORK_REF]);
+      git(place.tree, 'fsck', '--strict', '--no-dangling');
+      // And a browser that starts from the ref keeps it too
+      await keptBy(kept, made);
+    });
+
+    it("leaves a ref it can't read for the browser that keeps the fork, whose next sync writes it again", async () => {
+      const place = onDisk();
+      const { tree } = place;
+      const first = await pinnedIn(place);
+      const made = await forked(first);
+      const copy = forkRefsOf(tree)[FORK_REF]!;
+      // The ref moved elsewhere, to a commit that isn't a copy of the fork
+      const elsewhere = git(tree, 'rev-parse', 'HEAD').trim();
+      git(tree, 'update-ref', FORK_REF, elsewhere);
+
+      const second = browser(place, { online: false });
+      await expect(place.use(second.call)).resolves.toMatchObject({ location: 'folder', skipped: 1 });
+      expect(await errorOf(computed(second.client, made.brick))).toMatchObject({ code: Code.NOT_FOUND });
+      expect(forkRefsOf(tree)).toEqual({ [FORK_REF]: elsewhere });
+
+      await first.call(STORAGE_SYNC);
+      expect(forkRefsOf(tree)).toEqual({ [FORK_REF]: copy });
+      await keptBy(place, made);
+    });
+
+    it("keeps a fork in forks.pack in a folder without a git repo, and in one whose git is the user's own, which it leaves alone", async () => {
+      const place = onDisk({ history: false });
+      const made = await forked(await pinnedIn(place));
+      expect(gitPaths(place.files())).toEqual([FORKS]);
+      expect(existsSync(join(place.tree, '.git'))).toBe(false);
+      await keptBy(place, made);
+
+      // The user's own repo, with a config and no marker of the app's
+      const own = onDisk();
+      git(own.tree, 'init', '--quiet');
+      const ownMade = await forked(await pinnedIn(own));
+      expect(gitPaths(own.files())).toEqual([FORKS]);
+      expect(forkRefsOf(own.tree)).toEqual({});
+      expect(existsSync(join(own.tree, '.git', 'dagboard'))).toBe(false);
+      await keptBy(own, ownMade);
+    });
+
+  });
+
+  // A drive's folder and the account's keep each fork as a ref of a `.git` the app writes there
+  // with packs alone: the copies in one pack and its index, and the refs in packed-refs
+  describe.each([
+    { name: 'Google Drive', provider: 'google-drive' }, { name: 'OneDrive', provider: 'onedrive' }, { name: 'Dropbox', provider: 'dropbox' },
+    { name: 'the account', provider: 'dagboard' },
+  ] as const)('kept in $name', ({ provider }) => {
+    const FORK_REF = 'refs/dagboard/forks/main/rates-pricing';
+    const roots: string[] = [];
+    afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
+
+    // The workspace's folder in the drive, which the first browser makes, with what a test reads and writes of it
+    const inThisDrive = (): Place & { folder: () => FakeDriveFolder | FakeAccountFolder; storage?: FakeAccountStorage } => {
+      if (provider === 'dagboard') {
+        const storage = new FakeAccountStorage();
+        const folder = () => new FakeAccountFolder(storage, storage.children('root')[0]!.id);
+        return {
+          storage, folder, drives: new Drives({ fetch: storage.fetch, account: storage.service }), files: () => folder().files(),
+          use: async (call) => {
+            await call(STORAGE_DRIVE_TOKEN, { drive: 'dagboard', token: storage.token });
+            return continued(call, call(STORAGE_USE_DRIVE, { drive: 'dagboard', name: 'workspace' }));
+          },
+        };
+      }
+      const drive = new FakeDrive(provider);
+      const folder = () => new FakeDriveFolder(drive, drive.child(drive.appFolder().id, 'workspace')!.id);
+      return {
+        folder, drives: new Drives({ fetch: drive.fetch }), files: () => folder().files(),
+        use: async (call) => {
+          await call(STORAGE_DRIVE_TOKEN, { drive: provider, token: drive.token });
+          return continued(call, call(STORAGE_USE_DRIVE, { drive: provider, name: 'workspace' }));
+        },
+      };
+    };
+    const gitFiles = (place: Place) => [...place.files().keys()].filter((path) => path.startsWith('.git/'));
+    const packedOf = (place: Place) => decode(place.files().get('.git/packed-refs') ?? new Uint8Array());
+    // The folder as the user downloads it, its empty folders too, on disk
+    const downloaded = (place: ReturnType<typeof inThisDrive>): string => {
+      const tree = mkdtempSync(join(tmpdir(), 'mq-drive-forks-'));
+      roots.push(tree);
+      place.folder().folders().forEach((path) => mkdirSync(join(tree, path), { recursive: true }));
+      place.files().forEach((bytes, path) => writeFileSync(join(tree, path), bytes));
+      return tree;
+    };
+
+    it("keeps a fork as a ref of the folder's packs-only git, which git reads once downloaded, and a second browser keeps it from there", async () => {
+      const place = inThisDrive();
+      const made = await forked(await pinnedIn(place));
+      expect(lockOf(place.files()).commits).toEqual([{
+        repo: NAMESPACE, commit: made.commit, tree: expect.any(String), local: true, branch: 'rates-pricing', base: { commit: FIRST, tree: expect.any(String) }, library: 'rates',
+      }]);
+      expect(gitPaths(place.files())).toEqual([]);
+      // Packs, packed-refs, HEAD and the app's marker, and no loose object or ref
+      expect(gitFiles(place)).toEqual([
+        '.git/HEAD', '.git/dagboard', expect.stringMatching(/^\.git\/objects\/pack\/pack-[0-9a-f]{40}\.idx$/), expect.stringMatching(/^\.git\/objects\/pack\/pack-[0-9a-f]{40}\.pack$/),
+        '.git/packed-refs',
+      ]);
+      expect(packedOf(place)).toMatch(new RegExp(`^# pack-refs with: .*\\n[0-9a-f]{40} ${FORK_REF}\\n$`));
+
+      const tree = downloaded(place);
+      git(tree, 'fsck', '--strict', '--no-dangling');
+      expect(git(tree, 'for-each-ref', '--format=%(refname)').trim()).toBe(FORK_REF);
+      expect(git(tree, 'show', `${FORK_REF}:rates/fx/convert.py`)).toBe(FORKED);
+      expect(git(tree, 'log', '--format=%s', FORK_REF).trim().split('\n')).toEqual(['Change fx.convert', `${NAMESPACE} at ${FIRST}`]);
+      const copied = JSON.parse(git(tree, 'show', `${FORK_REF}:.dagboard-fork.json`)) as { commit: string; tree: string[][] };
+      expect(copied.commit).toBe(made.commit);
+      expect(copied.tree.map(([path]) => path)).toContain('README.md');
+
+      const files = gitFiles(place);
+      const packed = packedOf(place);
+      const second = await keptBy(place, made);
+      // Its sync writes the same copy, so the ref and the pack stay as they are
+      await second.call(STORAGE_SYNC);
+      expect(gitFiles(place)).toEqual(files);
+      expect(packedOf(place)).toBe(packed);
+      expect(gitPaths(place.files())).toEqual([]);
+    });
+
+    it('moves the ref as the fork grows, in one pack, and removes it and the pack once no dagboard pins the fork', async () => {
+      const place = inThisDrive();
+      const first = await pinnedIn(place);
+      const made = await forked(first);
+      const pack = gitFiles(place).find((path) => path.endsWith('.pack'));
+      const again = await first.client.unary(SOURCES_COMMIT_GIT_BRICK, {
+        dagboard: 'Pricing', brick: made.brick, code: FORKED.replace('* 3', '* 4'), message: 'Four times',
+      }) as CommitGitBrickResponse;
+      await first.call('mq.object_store.SimpleObjectStore/PutObject', { bucket: dagboards, objectId: 'Pricing', object: { ...pricing, dag: { nodes: { 1: fn(again.brick, { x: t.float }, { '': t.float }) } } } });
+      await first.call(STORAGE_SYNC);
+      const packs = gitFiles(place).filter((path) => path.endsWith('.pack'));
+      expect(packs).toHaveLength(1);
+      expect(packs).not.toContain(pack);
+      const tree = downloaded(place);
+      git(tree, 'fsck', '--strict', '--no-dangling');
+      expect(git(tree, 'log', '--format=%s', FORK_REF).trim().split('\n')).toEqual(['Four times', 'Change fx.convert', `${NAMESPACE} at ${FIRST}`]);
+
+      await first.call('mq.object_store.SimpleObjectStore/PutObject', { bucket: dagboards, objectId: 'Pricing', object: pricing });
+      await first.call(STORAGE_SYNC);
+      expect(lockOf(place.files()).commits).toEqual([{ repo: NAMESPACE, commit: FIRST, library: 'rates' }]);
+      expect(gitFiles(place)).toEqual(['.git/HEAD', '.git/dagboard', '.git/packed-refs']);
+      expect(packedOf(place)).not.toContain('refs/dagboard/');
+      expect(gitPaths(place.files())).toEqual([]);
+      git(downloaded(place), 'fsck', '--strict');
+    });
+
+    it('reads a fork from the forks.pack an earlier release kept in the folder, and moves it to a ref', async () => {
+      // The workspace as that release kept it, the pack among its files
+      const kept = onDevice({ history: false });
+      const made = await forked(await pinnedIn(kept));
+      expect(gitPaths(kept.files())).toEqual([FORKS]);
+      const place = inThisDrive();
+      await pinnedIn(place);
+      for (const [path, bytes] of kept.files()) {
+        place.folder().put(path, bytes);
+      }
+      expect(gitPaths(place.files())).toEqual([FORKS]);
+
+      await keptBy(place, made);
+      expect(gitPaths(place.files())).toEqual([]);
+      expect(packedOf(place)).toContain(FORK_REF);
+      git(downloaded(place), 'fsck', '--strict', '--no-dangling');
+      // And a browser that starts from the ref keeps it too
+      await keptBy(place, made);
+    });
+
+    it("leaves a ref it can't read for the browser that keeps the fork, whose next sync writes it again", async () => {
+      const place = inThisDrive();
+      const first = await pinnedIn(place);
+      const made = await forked(first);
+      const packed = packedOf(place);
+      // The ref moved back to the copy of the library's commit, which isn't the fork
+      const elsewhere = git(downloaded(place), 'rev-parse', `${FORK_REF}^`).trim();
+      const copy = /^([0-9a-f]{40}) /m.exec(packed)![1]!;
+      place.folder().put('.git/packed-refs', packed.replace(copy, elsewhere));
+
+      const second = browser(place, { online: false });
+      await expect(place.use(second.call)).resolves.toMatchObject({ location: 'folder', skipped: 1 });
+      expect(await errorOf(computed(second.client, made.brick))).toMatchObject({ code: Code.NOT_FOUND });
+      expect(packedOf(place)).toBe(packed.replace(copy, elsewhere));
+
+      await first.call(STORAGE_SYNC);
+      expect(packedOf(place)).toBe(packed);
+      await keptBy(place, made);
+    });
+
+    it("keeps a fork in forks.pack in a folder whose git is the user's own, which it leaves alone", async () => {
+      const place = inThisDrive();
+      const first = await pinnedIn(place);
+      // The user's own repo, with a config and no marker of the app's
+      place.folder().put('.git/config', '[core]\n\trepositoryformatversion = 0\n');
+      place.folder().put('.git/HEAD', 'ref: refs/heads/main\n');
+      const made = await forked(first);
+      expect(gitPaths(place.files())).toEqual([FORKS]);
+      expect(gitFiles(place)).toEqual(['.git/HEAD', '.git/config']);
+      await keptBy(place, made);
+    });
+
+    if (provider === 'dagboard') {
+      it("keeps a fork in forks.pack where the account refuses the git's pack, as one larger than a file may be", async () => {
+        const place = inThisDrive();
+        place.storage!.fail = (request) => (request.method === 'PUT' && /name=pack-[0-9a-f]+\.pack/.test(request.url)
+          ? new Response(JSON.stringify({ error: 'The pack is larger than a file may be', code: 'STORAGE_FILE_TOO_LARGE' }), { status: 413 })
+          : undefined);
+        const made = await forked(await pinnedIn(place));
+        expect(gitPaths(place.files())).toEqual([FORKS]);
+        // The repo the app made, without a pack or a ref
+        expect(gitFiles(place)).toEqual(['.git/HEAD', '.git/dagboard']);
+        expect(place.storage!.requests.some((request) => /^PUT .*name=pack-[0-9a-f]+\.pack/.test(request))).toBe(true);
+        await keptBy(place, made);
+      });
+    }
+  });
+
+  // GitHub keeps each fork as a ref, refs/dagboard/forks/<branch>/<local branch>, of the copy as a
+  // git server keeps it. GitLab keeps it as the branch dagboard/forks/<branch>/<local branch>, each
+  // copy a commit of GitLab's on the workspace's branch, with FORK_FILE at the top, the copy's files
+  // under .dagboard-fork/, and the copy it stands for named in its message
+  describe.each([
+    { name: 'GitHub', make: () => new FakeGitHub({ clock: () => Date.parse(NOW) }), ref: 'refs/dagboard/forks/main/rates-pricing', refused: 'refs/dagboard/', folder: '' },
+    { name: 'GitLab', make: () => new FakeGitLab({ clock: () => Date.parse(NOW) }), ref: 'refs/heads/dagboard/forks/main/rates-pricing', refused: 'dagboard/', folder: '.dagboard-fork/' },
+  ])('kept in a repo on $name', ({ name, make, ref: FORK_REF, refused, folder }) => {
+    const PREFIX = FORK_REF.slice(0, FORK_REF.indexOf('/forks/'));
+    const onHost = () => inRepo(make())();
+    // The copy the ref stands for: its commit on GitHub, and the one its commit's message names on GitLab
+    const copyAt = ({ host, repo }: ReturnType<typeof onHost>) => {
+      const at = host.refs(repo, PREFIX)[FORK_REF];
+      return name === 'GitHub' ? at : /^Dagboard-Fork-Copy: ([0-9a-f]{40})$/m.exec(host.logOf(repo, FORK_REF)[0] ?? '')?.[1];
+    };
+
+    it(`keeps a fork as a ref of the workspace's repo on ${name}, with the library's history copied, and a second browser keeps it from there`, async () => {
+      const place = onHost();
+      const { host, repo } = place;
+      const made = await forked(await pinnedIn(place));
+      expect(lockOf(place.files()).commits).toEqual([{
+        repo: NAMESPACE, commit: made.commit, tree: expect.any(String), local: true, branch: 'rates-pricing', base: { commit: FIRST, tree: expect.any(String) }, library: 'rates',
+      }]);
+      expect(gitPaths(place.files())).toEqual([]);
+      const refs = host.refs(repo, PREFIX);
+      expect(Object.keys(refs)).toEqual([FORK_REF]);
+      expect(host.fileAt(repo, FORK_REF, `${folder}rates/fx/convert.py`)).toBe(FORKED);
+      expect(host.logOf(repo, FORK_REF).slice(0, 2).map((message) => message.split('\n')[0])).toEqual(['Change fx.convert', `${NAMESPACE} at ${FIRST}`]);
+      // Each copy names the commit it copies, with its whole tree, the files the browser doesn't keep too
+      const copied = JSON.parse(host.fileAt(repo, FORK_REF, '.dagboard-fork.json')!) as { commit: string; tree: string[][] };
+      expect(copied.commit).toBe(made.commit);
+      expect(copied.tree.map(([path]) => path)).toContain('README.md');
+      expect(host.pathsAt(repo, FORK_REF)).not.toContain(`${folder}README.md`);
+      if (name === 'GitHub') {
+        // The copy as a git server keeps it, of the library's files alone
+        expect(host.pathsAt(repo, FORK_REF)).toEqual(expect.arrayContaining(['.dagboard-fork.json', 'rates/fx/convert.py']));
+        expect(host.pathsAt(repo, FORK_REF)).not.toContain('.dagboard/lock.json');
+      } else {
+        // Each of GitLab's commits names its copy, and runs no pipeline
+        expect(host.logOf(repo, FORK_REF)[0]).toMatch(/\n\n\[skip ci\]\nDagboard-Fork-Copy: [0-9a-f]{40}\n$/);
+      }
+
+      const second = await keptBy(place, made);
+      // Its sync writes the same copy, so the ref stays where it is
+      await second.call(STORAGE_SYNC);
+      expect(host.refs(repo, PREFIX)).toEqual(refs);
+      expect(gitPaths(place.files())).toEqual([]);
+    });
+
+    it('moves the ref as the fork grows, writing only the new copy', async () => {
+      const place = onHost();
+      const { host, repo } = place;
+      const first = await pinnedIn(place);
+      const made = await forked(first);
+      const again = await first.client.unary(SOURCES_COMMIT_GIT_BRICK, {
+        dagboard: 'Pricing', brick: made.brick, code: FORKED.replace('* 3', '* 4'), message: 'Four times',
+      }) as CommitGitBrickResponse;
+      await first.call('mq.object_store.SimpleObjectStore/PutObject', { bucket: dagboards, objectId: 'Pricing', object: { ...pricing, dag: { nodes: { 1: fn(again.brick, { x: t.float }, { '': t.float }) } } } });
+      const asked = host.requests.length;
+      await first.call(STORAGE_SYNC);
+      // Beside the branch's own commit: on GitHub, the copy's tree, on the one before, and its
+      // commit, and on GitLab its commit
+      const writes = host.requests.slice(asked).filter((request) => /^POST .*\/(git\/(trees|commits|blobs)|repository\/commits)$/.test(request));
+      expect(writes.length).toBe(name === 'GitHub' ? 2 + 2 : 1 + 1);
+      expect(host.logOf(repo, FORK_REF).slice(0, 3).map((message) => message.split('\n')[0])).toEqual(['Four times', 'Change fx.convert', `${NAMESPACE} at ${FIRST}`]);
+      expect(host.fileAt(repo, FORK_REF, `${folder}rates/fx/convert.py`)).toBe(FORKED.replace('* 3', '* 4'));
+
+      const second = browser(place, { online: false });
+      await expect(place.use(second.call)).resolves.toMatchObject({ location: 'folder', skipped: 0 });
+      expect(await code(second.client, again.brick)).toBe(FORKED.replace('* 3', '* 4'));
+      expect(await second.client.unary(SOURCES_PUBLISH_GIT_BRANCH, { brick: again.brick, to: FORK, dryRun: true })).toMatchObject({
+        branch: 'rates-pricing', base: FIRST, commits: ['Change fx.convert', 'Four times'],
+      });
+      expect(second.asked).toEqual([]);
+    });
+
+    it("keeps a fork as a ref at an empty repo's first sync, whose first commit holds the README alone, before the ref and the lock", async () => {
+      const place = onHost();
+      const { host, repo } = place;
+      const first = browser(place);
+      await add(first.client);
+      await first.call('mq.object_store.SimpleObjectStore/PutObject', { bucket: dagboards, objectId: 'Pricing', object: pricing });
+      const made = await first.client.unary(SOURCES_COMMIT_GIT_BRICK, { dagboard: 'Pricing', brick: PINNED, code: FORKED }) as CommitGitBrickResponse;
+      await first.call('mq.object_store.SimpleObjectStore/PutObject', { bucket: dagboards, objectId: 'Pricing', object: { ...pricing, dag: { nodes: { 1: fn(made.brick, { x: t.float }, { '': t.float }) } } } });
+      expect(host.head(repo)).toBeUndefined();
+      await place.use(first.call);
+      expect(gitPaths(place.files())).toEqual([]);
+      expect(Object.keys(host.refs(repo, PREFIX))).toEqual([FORK_REF]);
+      expect(host.fileAt(repo, FORK_REF, `${folder}rates/fx/convert.py`)).toBe(FORKED);
+      // The README alone, then the rest, with the lock that pins the fork
+      expect(host.log(repo)).toEqual([expect.stringMatching(/^Save /), 'Update the workspace']);
+      expect(host.pathsAt(repo, `refs/heads/${repo.branch}`)).toEqual(expect.arrayContaining(['README.md', '.dagboard/lock.json']));
+      expect(lockOf(place.files()).commits).toEqual([expect.objectContaining({ commit: made.commit, local: true, branch: 'rates-pricing' })]);
+
+      // The next sync finds the README the sync's own, and writes nothing
+      const commits = host.log(repo).length;
+      await first.call(STORAGE_SYNC);
+      expect(host.log(repo)).toHaveLength(commits);
+      await keptBy(place, made);
+      expect(gitPaths(place.files())).toEqual([]);
+    });
+
+    it('removes the ref once no dagboard pins the fork', async () => {
+      const place = onHost();
+      const first = await pinnedIn(place);
+      await forked(first);
+      expect(Object.keys(place.host.refs(place.repo, PREFIX))).toEqual([FORK_REF]);
+      await first.call('mq.object_store.SimpleObjectStore/PutObject', { bucket: dagboards, objectId: 'Pricing', object: pricing });
+      await first.call(STORAGE_SYNC);
+      expect(place.host.refs(place.repo, PREFIX)).toEqual({});
+      expect(lockOf(place.files()).commits).toEqual([{ repo: NAMESPACE, commit: FIRST, library: 'rates' }]);
+      // A sync whose locks pin no fork asks nothing of the refs
+      const asked = place.host.requests.length;
+      await first.call(STORAGE_SYNC);
+      expect(place.host.requests.slice(asked).filter((request) => /matching-refs|branches\?/.test(request))).toEqual([]);
+    });
+
+    it('reads a fork from the forks.pack an earlier release kept in the branch, and moves it to a ref', async () => {
+      // The workspace as that release kept it: the folder's files, the pack among them
+      const folder = onDevice({ history: false });
+      const made = await forked(await pinnedIn(folder));
+      expect(gitPaths(folder.files())).toEqual([FORKS]);
+      const place = onHost();
+      await place.host.commit(place.repo, 'Kept by an earlier release', Object.fromEntries([...folder.files()].filter(([path]) => !path.startsWith('.git/'))));
+      expect(gitPaths(place.files())).toEqual([FORKS]);
+
+      await keptBy(place, made);
+      expect(gitPaths(place.files())).toEqual([]);
+      expect(Object.keys(place.host.refs(place.repo, PREFIX))).toEqual([FORK_REF]);
+      // And a browser that starts from the ref keeps it too
+      await keptBy(place, made);
+    });
+
+    it("leaves a ref it can't read for the browser that keeps the fork, whose next sync writes it again", async () => {
+      const place = onHost();
+      const first = await pinnedIn(place);
+      const made = await forked(first);
+      const { host, repo } = place;
+      const copy = copyAt(place);
+      expect(copy).toMatch(/^[0-9a-f]{40}$/);
+      // The ref moved elsewhere, to a commit that isn't a copy of the fork
+      const elsewhere = host.head(repo)!;
+      host.setRef(repo, FORK_REF, elsewhere);
+
+      const second = browser(place, { online: false });
+      await expect(place.use(second.call)).resolves.toMatchObject({ location: 'folder', skipped: 1 });
+      expect(await errorOf(computed(second.client, made.brick))).toMatchObject({ code: Code.NOT_FOUND });
+      expect(host.refs(repo, PREFIX)).toEqual({ [FORK_REF]: elsewhere });
+
+      await first.call(STORAGE_SYNC);
+      expect(copyAt(place)).toBe(copy);
+      await keptBy(place, made);
+    });
+
+    it(`keeps a fork in forks.pack where ${name} refuses its ref`, async () => {
+      const place = onHost();
+      place.host.refuse(place.repo, refused);
+      const made = await forked(await pinnedIn(place));
+      expect(place.host.refs(place.repo, PREFIX)).toEqual({});
+      expect(gitPaths(place.files())).toEqual([FORKS]);
+      await keptBy(place, made);
+    });
   });
 });
 
@@ -1803,5 +2653,479 @@ describe("an environment update's check of a dagboard that pins a git library's 
     expect(checkHosts.flatMap(({ requests }) => requests).some(({ method }) => method === 'computeTmpFn')).toBe(true);
     expect(sourceHosts.flatMap(({ requests }) => requests).length).toBe(ranBefore);
     expect(closedSources).toBe(checkHosts.length);
+  });
+});
+
+describe("a git library's update across the workspace", () => {
+  const at = (commit: string, path = 'fx.convert') => `${NAMESPACE}@${commit}/${path}`;
+  // A dagboard of the workspace whose nodes take x = 1
+  const dagboardUsing = (...ids: string[]) => ({
+    '@type': 'mq.dagboard.Dagboard',
+    dag: { nodes: Object.fromEntries(ids.map((id, i) => [i + 1, fn(id, { x: { type: t.float, fixture: v.float(1) } }, { '': t.float })])) },
+    tabs: [{ name: 'Main' }],
+  });
+  const put = (client: Client, objectId: string, object: object, objectType = 'mq.dagboard.Dagboard') =>
+    client.unary('mq.object_store.SimpleObjectStore/PutObject', { bucket: { ...bucket, name: '_private', objectType }, objectId, object });
+  // Its saved results, each node's output `n`, saved after the dagboard, whose save drops them
+  const saveResults = (client: Client, objectId: string, ...outputs: number[]) => put(client, objectId, {
+    '@type': 'mq.dag.DagResults', results: outputs.map((n, i) => ({ id: i + 1, results: { items: [{ name: '', value: v.float(n) }] } })),
+  }, 'mq.dag.DagResults');
+  const functionIds = async (client: Client, objectId: string) => {
+    const { object } = await client.unary('mq.object_store.SimpleObjectStore/GetObject', {
+      objectRef: { bucket: { ...bucket, name: '_private' }, ref: { objectId } },
+    }) as { object: { dag: { nodes: Record<string, { function: { functionId: string } }> } } };
+    return Object.values(object.dag.nodes).map((node) => node.function.functionId);
+  };
+  const check = (client: Client, to: string, repo = 'github.com/Acme/Rates') =>
+    client.unary(SOURCES_CHECK_LIBRARY_UPDATE, { repo, to }) as Promise<LibraryUpdateCheck>;
+  const apply = (client: Client, to: string, dagboards: string[]) =>
+    client.unary(SOURCES_APPLY_LIBRARY_UPDATE, { repo: NAMESPACE, to, dagboards }) as Promise<LibraryUpdateResult>;
+
+  // The workspace runs the library at FIRST: Pricing, with its results saved, Sketch, with none,
+  // Legacy, which uses old too, and Forked, at the user's own commit only
+  async function workspace(): Promise<World> {
+    const w = world();
+    await add(w.client);
+    await put(w.client, 'Pricing', dagboardUsing(at(FIRST)));
+    await saveResults(w.client, 'Pricing', 1);
+    await put(w.client, 'Sketch', dagboardUsing(at(FIRST)));
+    await put(w.client, 'Legacy', dagboardUsing(at(FIRST), at(FIRST, 'old')));
+    const LOCAL = 'c'.repeat(40);
+    const local = pinnedKey(NAMESPACE, LOCAL);
+    await w.store.save({ type: local.type, id: local.id, object: pinObject({ repo: NAMESPACE, commit: LOCAL, local: true, kept: NOW, trusted: NOW }) });
+    await put(w.client, 'Forked', dagboardUsing(at(LOCAL)));
+    return w;
+  }
+
+  it('checks each dagboard that uses it at another commit: the same API and results pass, a brick removed needs a choice', async () => {
+    const w = await workspace();
+    await w.client.unary(SOURCES_TRUST_GIT_VERSION, { repo: NAMESPACE, commit: PATCHED });
+    const checked = await check(w.client, PATCHED);
+    expect(checked).toEqual({
+      repo: NAMESPACE, to: PATCHED,
+      dagboards: [
+        { id: 'Legacy', from: [FIRST], outcome: 'api', bricks: ['old'] },
+        // Beside its saved results
+        { id: 'Pricing', from: [FIRST], outcome: 'passes' },
+        // Beside what it computes at FIRST, with no results saved
+        { id: 'Sketch', from: [FIRST], outcome: 'passes' },
+      ],
+    });
+    // Nothing moved
+    expect(await functionIds(w.client, 'Pricing')).toEqual([at(FIRST)]);
+  });
+
+  it('leaves out the dagboards the check is told to, as one open in edit mode, and refuses an except that names none', async () => {
+    const w = await workspace();
+    await w.client.unary(SOURCES_TRUST_GIT_VERSION, { repo: NAMESPACE, commit: PATCHED });
+    const checked = await w.client.unary(SOURCES_CHECK_LIBRARY_UPDATE, { repo: NAMESPACE, to: PATCHED, except: ['Pricing', 'Gone'] }) as LibraryUpdateCheck;
+    expect(checked.dagboards.map(({ id }) => id)).toEqual(['Legacy', 'Sketch']);
+    expect(await errorOf(w.client.unary(SOURCES_CHECK_LIBRARY_UPDATE, { repo: NAMESPACE, to: PATCHED, except: 'Pricing' }))).toMatchObject({ code: Code.INVALID_ARGUMENT });
+  });
+
+  it('says which bricks give other results at the new commit', async () => {
+    const w = await workspace();
+    await w.client.unary(SOURCES_TRUST_GIT_VERSION, { repo: NAMESPACE, commit: SECOND });
+    const checked = await check(w.client, SECOND);
+    // fx.convert computes 2 at SECOND, and 1 at FIRST
+    expect(checked.dagboards).toEqual([
+      { id: 'Legacy', from: [FIRST], outcome: 'api', bricks: ['old'] },
+      { id: 'Pricing', from: [FIRST], outcome: 'differs', bricks: [at(FIRST)] },
+      { id: 'Sketch', from: [FIRST], outcome: 'differs', bricks: [at(FIRST)] },
+    ]);
+  });
+
+  it('moves the dagboards the user confirms, with their saved results, and leaves the others and the user\'s own commits', async () => {
+    const w = await workspace();
+    await w.client.unary(SOURCES_TRUST_GIT_VERSION, { repo: NAMESPACE, commit: PATCHED });
+    expect(await apply(w.client, PATCHED, ['Pricing', 'Sketch', 'Sketch', 'Gone', 'Forked'])).toEqual({ repo: NAMESPACE, to: PATCHED, updated: ['Pricing', 'Sketch'] });
+    expect(await functionIds(w.client, 'Pricing')).toEqual([at(PATCHED)]);
+    expect(await functionIds(w.client, 'Sketch')).toEqual([at(PATCHED)]);
+    expect(await functionIds(w.client, 'Legacy')).toEqual([at(FIRST), at(FIRST, 'old')]);
+    expect(await functionIds(w.client, 'Forked')).toEqual([at('c'.repeat(40))]);
+    // Its saved results stay
+    expect(await w.store.get('mq.dag.DagResults', 'Pricing')).toMatchObject({ object: { results: [{ id: 1 }] } });
+    expect(await computed(w.client, at(PATCHED))).toBe(1);
+    // The check now names only the dagboard left behind
+    expect((await check(w.client, PATCHED)).dagboards.map(({ id }) => id)).toEqual(['Legacy']);
+  });
+
+  it("refuses a commit the user hasn't reviewed and trusted, one the workspace doesn't keep, and a name that isn't a commit's", async () => {
+    const w = await workspace();
+    const untrusted = pinnedKey(NAMESPACE, SECOND);
+    await w.store.save({ type: untrusted.type, id: untrusted.id, object: pinObject({ repo: NAMESPACE, commit: SECOND, kept: NOW }) });
+    expect(infoOf(await errorOf(check(w.client, SECOND)))).toMatchObject({ reason: UNTRUSTED_SOURCE });
+    expect(await errorOf(apply(w.client, SECOND, ['Pricing']))).toMatchObject({ code: Code.FAILED_PRECONDITION });
+    expect(await errorOf(check(w.client, PATCHED))).toMatchObject({ code: Code.FAILED_PRECONDITION, message: expect.stringContaining('trust it first') });
+    expect(await errorOf(check(w.client, 'main'))).toMatchObject({ code: Code.INVALID_ARGUMENT });
+    expect(await errorOf(w.client.unary(SOURCES_CHECK_LIBRARY_UPDATE, { repo: NAMESPACE, to: FIRST, forks: ['main'] }))).toMatchObject({ code: Code.INVALID_ARGUMENT });
+    expect(await errorOf(w.client.unary(SOURCES_CHECK_LIBRARY_UPDATE, { repo: NAMESPACE, to: FIRST, forks: 'main' }))).toMatchObject({ code: Code.INVALID_ARGUMENT });
+    expect(await errorOf(w.client.unary(SOURCES_APPLY_LIBRARY_UPDATE, { repo: NAMESPACE, to: PATCHED, dagboards: 'Pricing' }))).toMatchObject({ code: Code.INVALID_ARGUMENT });
+    expect(await functionIds(w.client, 'Pricing')).toEqual([at(FIRST)]);
+  });
+});
+
+describe("the workspace's lock's history, and a rollback to one of its states", () => {
+  const at = (commit: string, path = 'fx.convert') => `${NAMESPACE}@${commit}/${path}`;
+  // A dagboard of the workspace whose nodes take x = 1
+  const dagboardUsing = (...ids: string[]) => ({
+    '@type': 'mq.dagboard.Dagboard',
+    dag: { nodes: Object.fromEntries(ids.map((id, i) => [i + 1, fn(id, { x: { type: t.float, fixture: v.float(1) } }, { '': t.float })])) },
+    tabs: [{ name: 'Main' }],
+  });
+  const dagboards = { ...bucket, name: '_private', objectType: 'mq.dagboard.Dagboard' };
+  const put = (client: Client, objectId: string, object: object) => client.unary('mq.object_store.SimpleObjectStore/PutObject', { bucket: dagboards, objectId, object });
+  const remove = (client: Client, objectId: string) => client.unary('mq.object_store.SimpleObjectStore/DeleteObject', { bucket: dagboards, ref: { objectId } });
+  const functionIds = async (client: Client, objectId: string) => {
+    const { object } = await client.unary('mq.object_store.SimpleObjectStore/GetObject', {
+      objectRef: { bucket: { ...bucket, name: '_private' }, ref: { objectId } },
+    }) as { object: { dag: { nodes: Record<string, { function: { functionId: string } }> } } };
+    return Object.values(object.dag.nodes).map((node) => node.function.functionId);
+  };
+  const history = async (client: Client) => (await client.unary(SOURCES_LOCK_HISTORY, {}) as LockHistory).versions;
+  const rollBack = (client: Client, version: string) => client.unary(SOURCES_ROLL_BACK_LOCK, { version }) as Promise<LockRollback>;
+  // The library's update, as Settings' Sources runs it: the check, then the dagboards that pass
+  const update = async (client: Client, to: string) => {
+    const checked = await client.unary(SOURCES_CHECK_LIBRARY_UPDATE, { repo: NAMESPACE, to }) as LibraryUpdateCheck;
+    const passed = checked.dagboards.filter(({ outcome }) => outcome === 'passes').map(({ id }) => id);
+    return client.unary(SOURCES_APPLY_LIBRARY_UPDATE, { repo: NAMESPACE, to, dagboards: passed }) as Promise<LibraryUpdateResult>;
+  };
+
+  // The workspace runs the library at FIRST: Pricing and Sketch, and Forked, at the user's own commit only
+  async function workspace(): Promise<World> {
+    const w = world();
+    await add(w.client);
+    await put(w.client, 'Pricing', dagboardUsing(at(FIRST)));
+    await put(w.client, 'Sketch', dagboardUsing(at(FIRST)));
+    const local = pinnedKey(NAMESPACE, LOCAL);
+    await w.store.save({ type: local.type, id: local.id, object: pinObject({ repo: NAMESPACE, commit: LOCAL, local: true, kept: NOW, trusted: NOW }) });
+    await put(w.client, 'Forked', dagboardUsing(at(LOCAL)));
+    return w;
+  }
+  const LOCAL = 'c'.repeat(40);
+
+  it("lists the lock's states, the newest first, each once, with the one it's in now, and the user's own commits apart, as its forks", async () => {
+    const w = await workspace();
+    const [first, earlier] = await history(w.client);
+    expect(await history(w.client)).toEqual([
+      { id: first!.id, at: expect.any(String), current: true, libraries: [{ repo: NAMESPACE, commit: FIRST }], forks: [{ repo: NAMESPACE, commit: LOCAL }] },
+      // Before Forked was saved at the user's own commit
+      { id: earlier!.id, at: expect.any(String), libraries: [{ repo: NAMESPACE, commit: FIRST }] },
+    ]);
+    await w.client.unary(SOURCES_TRUST_GIT_VERSION, { repo: NAMESPACE, commit: PATCHED });
+    expect((await update(w.client, PATCHED)).updated).toEqual(['Pricing', 'Sketch']);
+    const versions = await history(w.client);
+    expect(versions.map(({ libraries, forks = [], current }) => ({ commits: [...libraries, ...forks].map(({ commit }) => commit), current }))).toEqual([
+      { commits: [PATCHED, LOCAL], current: true }, { commits: [FIRST, LOCAL], current: undefined }, { commits: [FIRST], current: undefined },
+    ]);
+    // A state keeps its id as it moves in the history
+    expect(versions[1]!.id).toBe(first!.id);
+  });
+
+  it('records the state a dagboard saved at another commit, or deleted, leaves, and the one it comes to', async () => {
+    const w = await workspace();
+    await w.client.unary(SOURCES_TRUST_GIT_VERSION, { repo: NAMESPACE, commit: SECOND });
+    await put(w.client, 'Newer', dagboardUsing(at(SECOND)));
+    const commits = async () => (await history(w.client)).map(({ libraries, forks = [] }) => [...libraries, ...forks].map(({ commit }) => commit));
+    expect(await commits()).toEqual([[FIRST, SECOND, LOCAL], [FIRST, LOCAL], [FIRST]]);
+    await remove(w.client, 'Newer');
+    expect(await commits()).toEqual([[FIRST, LOCAL], [FIRST, SECOND, LOCAL], [FIRST]]);
+  });
+
+  it("rolls back: keeps the state's commits again, trusted, and the update moves the dagboards that pass back to them", async () => {
+    const w = await workspace();
+    const [before] = await history(w.client);
+    await w.client.unary(SOURCES_TRUST_GIT_VERSION, { repo: NAMESPACE, commit: PATCHED });
+    await update(w.client, PATCHED);
+    // The workspace dropped FIRST, as it does an hour after no dagboard pins it
+    await w.store.write({ delete: [pinnedKey(NAMESPACE, FIRST)] });
+    const [after] = await history(w.client);
+    expect(await rollBack(w.client, before!.id)).toEqual({ version: before!.id, libraries: [{ repo: NAMESPACE, to: FIRST }] });
+    expect(await w.store.get(pinnedKey(NAMESPACE, FIRST).type, pinnedKey(NAMESPACE, FIRST).id)).toMatchObject({ object: { commit: FIRST, trusted: expect.any(String) } });
+    expect(await update(w.client, FIRST)).toEqual({ repo: NAMESPACE, to: FIRST, updated: ['Pricing', 'Sketch'] });
+    expect(await functionIds(w.client, 'Pricing')).toEqual([at(FIRST)]);
+    expect(await functionIds(w.client, 'Forked')).toEqual([at(LOCAL)]);
+    expect(await computed(w.client, at(FIRST))).toBe(1);
+    // The lock is back in the earlier state, and the rollback can be undone
+    expect((await history(w.client)).slice(0, 2).map(({ id, current }) => ({ id, current }))).toEqual([{ id: before!.id, current: true }, { id: after!.id, current: undefined }]);
+    // The state it's in names nothing to move
+    expect(await rollBack(w.client, before!.id)).toEqual({ version: before!.id, libraries: [] });
+  });
+
+  it("keeps a commit recorded untrusted untrusted, so the update refuses it, and refuses a state the history doesn't have", async () => {
+    const w = await workspace();
+    const untrusted = pinnedKey(NAMESPACE, SECOND);
+    // Kept after FIRST, so a rollback to a state with both goes to it
+    await w.store.save({ type: untrusted.type, id: untrusted.id, object: pinObject({ repo: NAMESPACE, commit: SECOND, kept: '2099-01-01T00:00:00.000Z' }) });
+    // A dagboard brought in at SECOND, which the user hasn't trusted
+    await put(w.client, 'Brought', dagboardUsing(at(SECOND)));
+    await remove(w.client, 'Brought');
+    const [, withSecond] = await history(w.client);
+    expect(withSecond!.libraries.map(({ commit }) => commit)).toEqual([FIRST, SECOND]);
+    await w.store.write({ delete: [untrusted] });
+    expect(await rollBack(w.client, withSecond!.id)).toEqual({ version: withSecond!.id, libraries: [{ repo: NAMESPACE, to: SECOND }] });
+    expect((await w.store.get(untrusted.type, untrusted.id)).object).not.toHaveProperty('trusted');
+    expect(infoOf(await errorOf(w.client.unary(SOURCES_CHECK_LIBRARY_UPDATE, { repo: NAMESPACE, to: SECOND })))).toMatchObject({ reason: UNTRUSTED_SOURCE });
+    expect(await errorOf(rollBack(w.client, 'f'.repeat(16)))).toMatchObject({ code: Code.NOT_FOUND });
+  });
+});
+
+describe("the user's fork of a git library, which replaces it across the workspace", () => {
+  const at = (commit: string, path = 'fx.convert') => `${NAMESPACE}@${commit}/${path}`;
+  // A dagboard of the workspace whose nodes take x = 1
+  const dagboardUsing = (...ids: string[]) => ({
+    '@type': 'mq.dagboard.Dagboard',
+    dag: { nodes: Object.fromEntries(ids.map((id, i) => [i + 1, fn(id, { x: { type: t.float, fixture: v.float(1) } }, { '': t.float })])) },
+    tabs: [{ name: 'Main' }],
+  });
+  const put = (client: Client, objectId: string, object: object, objectType = 'mq.dagboard.Dagboard') =>
+    client.unary('mq.object_store.SimpleObjectStore/PutObject', { bucket: { ...bucket, name: '_private', objectType }, objectId, object });
+  const saveResults = (client: Client, objectId: string, ...outputs: number[]) => put(client, objectId, {
+    '@type': 'mq.dag.DagResults', results: outputs.map((n, i) => ({ id: i + 1, results: { items: [{ name: '', value: v.float(n) }] } })),
+  }, 'mq.dag.DagResults');
+  const functionIds = async (client: Client, objectId: string) => {
+    const { object } = await client.unary('mq.object_store.SimpleObjectStore/GetObject', {
+      objectRef: { bucket: { ...bucket, name: '_private' }, ref: { objectId } },
+    }) as { object: { dag: { nodes: Record<string, { function: { functionId: string } }> } } };
+    return Object.values(object.dag.nodes).map((node) => node.function.functionId);
+  };
+  const fork = (client: Client, brick: string, code: string) =>
+    client.unary(SOURCES_COMMIT_GIT_BRICK, { brick, code, dagboard: 'Mine' }) as Promise<CommitGitBrickResponse>;
+  // The library's update, as the app runs it once the user makes a fork, from the dagboard open in
+  // edit mode: the check, then the dagboards that pass
+  const update = async (client: Client, request: { to: string; except?: string[]; forks?: string[] }) => {
+    const checked = await client.unary(SOURCES_CHECK_LIBRARY_UPDATE, { repo: NAMESPACE, ...request }) as LibraryUpdateCheck;
+    const passed = checked.dagboards.filter(({ outcome }) => outcome === 'passes').map(({ id }) => id);
+    const applied = await client.unary(SOURCES_APPLY_LIBRARY_UPDATE, {
+      repo: NAMESPACE, to: request.to, dagboards: passed, ...(request.forks !== undefined && { forks: request.forks }),
+    }) as LibraryUpdateResult;
+    return { checked: checked.dagboards, updated: applied.updated };
+  };
+  const LOCAL = 'c'.repeat(40);
+
+  // The workspace runs the library at FIRST: Mine, open in edit mode, where the user forks old;
+  // Pricing, with its results saved, and Sketch, with none, which use fx.convert alone; Legacy,
+  // which uses old too; and Forked, at another fork of the user's
+  async function workspace(): Promise<World> {
+    const w = world();
+    await add(w.client);
+    await put(w.client, 'Mine', dagboardUsing(at(FIRST, 'old')));
+    await put(w.client, 'Pricing', dagboardUsing(at(FIRST)));
+    await saveResults(w.client, 'Pricing', 1);
+    await put(w.client, 'Sketch', dagboardUsing(at(FIRST)));
+    await put(w.client, 'Legacy', dagboardUsing(at(FIRST), at(FIRST, 'old')));
+    const local = pinnedKey(NAMESPACE, LOCAL);
+    await w.store.save({ type: local.type, id: local.id, object: pinObject({ repo: NAMESPACE, commit: LOCAL, local: true, kept: NOW, trusted: NOW }) });
+    await put(w.client, 'Forked', dagboardUsing(at(LOCAL)));
+    return w;
+  }
+
+  it('moves the dagboards that pass at the fork to it, leaves the one that needs a choice, and carries them on as the fork grows', async () => {
+    const w = await workspace();
+    // old computes 5 at the fork, and 4 before it
+    const made = await fork(w.client, at(FIRST, 'old'), FORKED);
+    const forked = await update(w.client, { to: made.commit, except: ['Mine'] });
+    expect(forked.checked).toEqual([
+      { id: 'Legacy', from: [FIRST], outcome: 'differs', bricks: [at(FIRST, 'old')] },
+      { id: 'Pricing', from: [FIRST], outcome: 'passes' },
+      { id: 'Sketch', from: [FIRST], outcome: 'passes' },
+    ]);
+    expect(forked.updated).toEqual(['Pricing', 'Sketch']);
+    expect(await functionIds(w.client, 'Pricing')).toEqual([at(made.commit)]);
+    expect(await functionIds(w.client, 'Sketch')).toEqual([at(made.commit)]);
+    expect(await functionIds(w.client, 'Legacy')).toEqual([at(FIRST), at(FIRST, 'old')]);
+    expect(await functionIds(w.client, 'Forked')).toEqual([at(LOCAL)]);
+    // Its saved results stay, which the check found the same
+    expect(await w.store.get('mq.dag.DagResults', 'Pricing')).toMatchObject({ object: { results: [{ id: 1 }] } });
+
+    // A later commit on the fork, which gives old back its code, moves the fork's dagboards on,
+    // and the one that needed a choice passes now
+    const again = await fork(w.client, at(made.commit, 'old'), OLD);
+    const grown = await update(w.client, { to: again.commit, except: ['Mine'] });
+    expect(grown.checked).toEqual([
+      { id: 'Legacy', from: [FIRST], outcome: 'passes' },
+      { id: 'Pricing', from: [made.commit], outcome: 'passes' },
+      { id: 'Sketch', from: [made.commit], outcome: 'passes' },
+    ]);
+    expect(grown.updated).toEqual(['Legacy', 'Pricing', 'Sketch']);
+    expect(await functionIds(w.client, 'Legacy')).toEqual([at(again.commit), at(again.commit, 'old')]);
+    expect(await functionIds(w.client, 'Forked')).toEqual([at(LOCAL)]);
+    expect(await computed(w.client, at(again.commit, 'old'))).toBe(4);
+  });
+
+  it("is a state of the lock's history, which a rollback undoes, moving the fork's dagboards back to the library's commit", async () => {
+    const w = await workspace();
+    const history = async () => (await w.client.unary(SOURCES_LOCK_HISTORY, {}) as LockHistory).versions;
+    const [before] = await history();
+    const made = await fork(w.client, at(FIRST, 'old'), FORKED);
+    await update(w.client, { to: made.commit, except: ['Mine'] });
+    const [after] = await history();
+    expect(after).toMatchObject({
+      current: true, libraries: [{ repo: NAMESPACE, commit: FIRST }],
+      forks: [{ repo: NAMESPACE, commit: made.commit }, { repo: NAMESPACE, commit: LOCAL }].sort((a, b) => (a.commit < b.commit ? -1 : 1)),
+    });
+    expect(after!.id).not.toBe(before!.id);
+
+    const rolled = await w.client.unary(SOURCES_ROLL_BACK_LOCK, { version: before!.id }) as LockRollback;
+    // The fork the state didn't have is moved off; the one it had stays
+    expect(rolled).toEqual({ version: before!.id, libraries: [{ repo: NAMESPACE, to: FIRST, forks: [made.commit] }] });
+    const back = await update(w.client, { to: FIRST, forks: rolled.libraries[0]!.forks! });
+    expect(back.checked).toEqual([
+      { id: 'Pricing', from: [made.commit], outcome: 'passes' },
+      { id: 'Sketch', from: [made.commit], outcome: 'passes' },
+    ]);
+    expect(back.updated).toEqual(['Pricing', 'Sketch']);
+    expect(await functionIds(w.client, 'Pricing')).toEqual([at(FIRST)]);
+    expect(await functionIds(w.client, 'Forked')).toEqual([at(LOCAL)]);
+    expect((await history()).find(({ current }) => current)?.id).toBe(before!.id);
+    // Without forks, an update to the library's commit leaves the fork's dagboards as they are
+    await update(w.client, { to: made.commit, except: ['Mine'] });
+    expect((await update(w.client, { to: FIRST })).updated).toEqual([]);
+    expect(await functionIds(w.client, 'Pricing')).toEqual([at(made.commit)]);
+  });
+});
+
+describe('a dagboard brought into the workspace at another version of a git library', () => {
+  const at = (commit: string, path = 'fx.convert') => `${NAMESPACE}@${commit}/${path}`;
+  // A dagboard whose nodes take x = 1
+  const dagboardUsing = (...ids: string[]) => ({
+    '@type': 'mq.dagboard.Dagboard',
+    dag: { nodes: Object.fromEntries(ids.map((id, i) => [i + 1, fn(id, { x: { type: t.float, fixture: v.float(1) } }, { '': t.float })])) },
+    tabs: [{ name: 'Main' }],
+  });
+  const put = (client: Client, name: string, objectId: string, object: object, objectType = 'mq.dagboard.Dagboard') =>
+    client.unary('mq.object_store.SimpleObjectStore/PutObject', { bucket: { ...bucket, name, objectType }, objectId, object });
+  // Its saved results, each node's output `n`, saved after the dagboard, whose save drops them
+  const saveResults = (client: Client, name: string, objectId: string, ...outputs: number[]) => put(client, name, objectId, {
+    '@type': 'mq.dag.DagResults', results: outputs.map((n, i) => ({ id: i + 1, results: { items: [{ name: '', value: v.float(n) }] } })),
+  }, 'mq.dag.DagResults');
+  const functionIds = async (client: Client, name: string, objectId: string) => {
+    const { object } = await client.unary('mq.object_store.SimpleObjectStore/GetObject', {
+      objectRef: { bucket: { ...bucket, name }, ref: { objectId } },
+    }) as { object: { dag: { nodes: Record<string, { function: { functionId: string } }> } } };
+    return Object.values(object.dag.nodes).map((node) => node.function.functionId);
+  };
+  const copy = (client: Client, id: string, request: object = {}) =>
+    client.unary(SOURCES_COPY_DAGBOARD, { from: 'models', id, to: 'workspace', ...request }) as Promise<CopyDagboardResponse>;
+
+  // The workspace runs the library at PATCHED, in Pricing, with its results saved, and Models, a
+  // folder source, has Hedging, built at FIRST, whose fx.convert computes as at PATCHED, with its
+  // results, and Legacy, which uses old too, which PATCHED removed
+  async function workspace(): Promise<World> {
+    const w = world();
+    await add(w.client);
+    await w.client.unary(SOURCES_TRUST_GIT_VERSION, { repo: NAMESPACE, commit: PATCHED, tag: 'v1.1.1' });
+    await put(w.client, '_private', 'Pricing', dagboardUsing(at(PATCHED)));
+    await saveResults(w.client, '_private', 'Pricing', 1);
+    w.folders.place('Models', { library: 'models' });
+    await add(w.client, { kind: 'folder', folder: handle('Models') });
+    await put(w.client, 'models', 'Hedging', dagboardUsing(at(FIRST)));
+    await saveResults(w.client, 'models', 'Hedging', 1);
+    await put(w.client, 'models', 'Legacy', dagboardUsing(at(FIRST), at(FIRST, 'old')));
+    return w;
+  }
+
+  it("runs the workspace's version where it passes the check there, silently, with the results it carries", async () => {
+    const w = await workspace();
+    expect(await copy(w.client, 'Hedging', { align: true })).toEqual({ id: 'Hedging', pinned: [], data: [] });
+    expect(await functionIds(w.client, '_private', 'Hedging')).toEqual([at(PATCHED)]);
+    expect(await w.store.get('mq.dag.DagResults', 'Hedging')).toMatchObject({ object: { results: [{ id: 1 }] } });
+    // Its source's stays as built
+    expect(await functionIds(w.client, 'models', 'Hedging')).toEqual([at(FIRST)]);
+  });
+
+  it("keeps the version it was built with without align, and in a dry run", async () => {
+    const w = await workspace();
+    expect(await copy(w.client, 'Legacy', { align: true, dryRun: true })).toEqual({ id: 'Legacy', pinned: [], data: [] });
+    await copy(w.client, 'Hedging');
+    expect(await functionIds(w.client, '_private', 'Hedging')).toEqual([at(FIRST)]);
+  });
+
+  it("copies nothing where it fails the check there, and names the library, both versions and why, for the user's choice", async () => {
+    const w = await workspace();
+    expect(await copy(w.client, 'Legacy', { align: true })).toEqual({
+      id: 'Legacy', pinned: [], data: [],
+      choices: [{ repo: NAMESPACE, workspace: PATCHED, workspaceTag: 'v1.1.1', dagboard: FIRST, outcome: 'api', bricks: ['old'] }],
+    });
+    expect(await errorOf(functionIds(w.client, '_private', 'Legacy'))).toMatchObject({ code: Code.NOT_FOUND });
+  });
+
+  it("is copied as built where the user updates the workspace to its version, which moves the other dagboards that pass", async () => {
+    const w = await workspace();
+    await copy(w.client, 'Legacy', { align: true });
+    await copy(w.client, 'Legacy');
+    expect(await functionIds(w.client, '_private', 'Legacy')).toEqual([at(FIRST), at(FIRST, 'old')]);
+    const checked = await w.client.unary(SOURCES_CHECK_LIBRARY_UPDATE, { repo: NAMESPACE, to: FIRST }) as LibraryUpdateCheck;
+    expect(checked.dagboards).toEqual([{ id: 'Pricing', from: [PATCHED], outcome: 'passes' }]);
+    expect(await w.client.unary(SOURCES_APPLY_LIBRARY_UPDATE, { repo: NAMESPACE, to: FIRST, dagboards: ['Pricing'] })).toEqual({
+      repo: NAMESPACE, to: FIRST, updated: ['Pricing'],
+    });
+    expect(await functionIds(w.client, '_private', 'Pricing')).toEqual([at(FIRST)]);
+    // The workspace runs one version again, so the next dagboard brought in at it passes as it is
+    await copy(w.client, 'Hedging', { align: true });
+    expect(await functionIds(w.client, '_private', 'Hedging')).toEqual([at(FIRST)]);
+  });
+
+  it('stays in its source, running as built, where the user leaves it there', async () => {
+    const w = await workspace();
+    await copy(w.client, 'Legacy', { align: true });
+    expect(await functionIds(w.client, 'models', 'Legacy')).toEqual([at(FIRST), at(FIRST, 'old')]);
+    expect(await functionIds(w.client, '_private', 'Pricing')).toEqual([at(PATCHED)]);
+    expect(await computed(w.client, at(FIRST, 'old'))).toBe(4);
+  });
+});
+
+describe('a workspace dagboard that pins two commits of one git library', () => {
+  const at = (commit: string, path = 'fx.convert') => `${NAMESPACE}@${commit}/${path}`;
+  const dagboardUsing = (...ids: string[]) => ({
+    '@type': 'mq.dagboard.Dagboard',
+    dag: { nodes: Object.fromEntries(ids.map((id, i) => [i + 1, fn(id, { x: { type: t.float, fixture: v.float(1) } }, { '': t.float })])) },
+    tabs: [{ name: 'Main' }],
+  });
+  const put = (client: Client, objectId: string, object: object) =>
+    client.unary('mq.object_store.SimpleObjectStore/PutObject', { bucket: { ...bucket, name: '_private' }, objectId, object });
+  const functionIds = async (client: Client, objectId: string) => {
+    const { object } = await client.unary('mq.object_store.SimpleObjectStore/GetObject', {
+      objectRef: { bucket: { ...bucket, name: '_private' }, ref: { objectId } },
+    }) as { object: { dag: { nodes: Record<string, { function: { functionId: string } }> } } };
+    return Object.values(object.dag.nodes).map((node) => node.function.functionId);
+  };
+  // PATCHED, trusted, kept after the source's FIRST
+  async function trusted(): Promise<World> {
+    const w = world();
+    await add(w.client);
+    await w.client.unary(SOURCES_TRUST_GIT_VERSION, { repo: NAMESPACE, commit: PATCHED });
+    const key = pinnedKey(NAMESPACE, PATCHED);
+    await w.store.save({ type: key.type, id: key.id, object: pinObject({ repo: NAMESPACE, commit: PATCHED, kept: '2099-01-01T00:00:00.000Z', trusted: NOW }) });
+    return w;
+  }
+
+  it("is aligned on the workspace's commit as it's saved, where it passes the check there", async () => {
+    const w = await trusted();
+    await put(w.client, 'Pricing', dagboardUsing(at(FIRST)));
+    await put(w.client, 'Mixed', dagboardUsing(at(FIRST), at(PATCHED)));
+    expect(await functionIds(w.client, 'Mixed')).toEqual([at(FIRST), at(FIRST)]);
+  });
+
+  it('is aligned on the commit of its own kept last where no other dagboard uses the library', async () => {
+    const w = await trusted();
+    await put(w.client, 'Mixed', dagboardUsing(at(FIRST), at(PATCHED)));
+    expect(await functionIds(w.client, 'Mixed')).toEqual([at(PATCHED), at(PATCHED)]);
+  });
+
+  it('is saved as it is where the check fails, and a dagboard at one other commit is never checked on save', async () => {
+    const w = await trusted();
+    await w.client.unary(SOURCES_TRUST_GIT_VERSION, { repo: NAMESPACE, commit: SECOND });
+    await put(w.client, 'Pricing', dagboardUsing(at(PATCHED)));
+    // fx.convert computes 2 at SECOND, and 1 at PATCHED
+    await put(w.client, 'Mixed', dagboardUsing(at(SECOND), at(PATCHED)));
+    expect(await functionIds(w.client, 'Mixed')).toEqual([at(SECOND), at(PATCHED)]);
+    // old is at FIRST alone, which PATCHED removed
+    await put(w.client, 'Legacy', dagboardUsing(at(FIRST), at(PATCHED), at(FIRST, 'old')));
+    expect(await functionIds(w.client, 'Legacy')).toEqual([at(FIRST), at(PATCHED), at(FIRST, 'old')]);
+    const requests = w.sourceHosts.reduce((count, host) => count + host.requests.length, 0);
+    await put(w.client, 'Single', dagboardUsing(at(SECOND)));
+    expect(await functionIds(w.client, 'Single')).toEqual([at(SECOND)]);
+    expect(w.sourceHosts.reduce((count, host) => count + host.requests.length, 0)).toBe(requests);
   });
 });

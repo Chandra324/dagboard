@@ -1,6 +1,7 @@
 // The note for a dagboard built with an older library on the release, in its own browser and
 // a new, empty context: a sample as the app ships it, built with the app's library, opens with none;
-// one whose bundle's runtime lock names the library of 2026.3.1 opens under the note, which names
+// one whose bundle's runtime lock names the library of 2026.3.1, as an app that built the library
+// into its Python runtime wrote it, opens under the note, which names
 // the app's library, says the app can't tell every brick that changed, since the releases it
 // ships start later, and links to the notes of the app's release, calendar or semver, and closes. The bundle's
 // fetched with no Service Worker in between, which a route can't fake. The fixtures check that no
@@ -14,13 +15,21 @@ const POSITIONS = 'positions-from-a-file';
 // The library's packages, which a runtime lock lists with their versions
 const LIBRARY = ['microquant-brickutils', 'microquant-examples'];
 
-/** A bundle in format v1 whose runtime lock names the library's packages at `version`. */
+/**
+ * A bundle in format v1 whose runtime lock names the library's packages at `version`. The app's
+ * runtimes hold no library, which comes from the default sources, so its own bundles' locks name
+ * none: the Python runtime gets them, as an app that built them into it listed them.
+ */
 function withLibrary(bundle: Buffer, version: string): Buffer {
   const files = unzipSync(bundle);
-  const manifest = JSON.parse(strFromU8(files['manifest.json']!)) as { runtimes: { dependencies: { name: string; version: string }[] }[] };
-  for (const runtime of manifest.runtimes) {
-    runtime.dependencies = runtime.dependencies.map((dependency) => (LIBRARY.includes(dependency.name) ? { ...dependency, version } : dependency));
+  const manifest = JSON.parse(strFromU8(files['manifest.json']!)) as {
+    runtimes: { language?: string; dependencies: { name: string; version: string }[] }[];
+  };
+  const python = manifest.runtimes.find(({ language }) => language === 'python');
+  if (python === undefined) {
+    throw new Error(`The bundle's runtime lock has no Python runtime: ${JSON.stringify(manifest.runtimes)}`);
   }
+  python.dependencies = [...python.dependencies.filter(({ name }) => !LIBRARY.includes(name)), ...LIBRARY.map((name) => ({ name, version }))];
   files['manifest.json'] = strToU8(JSON.stringify(manifest));
   return Buffer.from(zipSync(files));
 }
@@ -48,7 +57,7 @@ test("a sample built with an older library opens under the note, which names the
   // The releases the app ships start later, so it can't tell every brick that changed since. It
   // names the ones its releases' changes list, as library 1.2.1's does since 1.2.0
   await expect(note).toContainText(/The app doesn't know (the library's releases|every release of the library) since 2026\.03, so/);
-  await expect(note.getByRole('link', { name: /What's new in/ })).toHaveAttribute('href', /^https:\/\/github\.com\/micro-quant\/microquant\/releases\/tag\/library\/(20\d\d\.\d+\.\d+|v\d+\.\d+\.\d+)$/);
+  await expect(note.getByRole('link', { name: /What's new in/ })).toHaveAttribute('href', /^https:\/\/github\.com\/micro-quant\/dagboard\/releases\/tag\/library\/(20\d\d\.\d+\.\d+|v\d+\.\d+\.\d+)$/);
   // It still runs
   await computed(page);
   await note.getByRole('button', { name: 'Close' }).click();

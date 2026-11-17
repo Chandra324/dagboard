@@ -28,12 +28,14 @@ import { DRIVE_NAMES, DRIVE_PROVIDERS, type DriveFolderRef } from '@microquant/c
 import { unzip } from '../bundles/files.ts';
 import { SourceReader } from '../bundles/read-source.ts';
 import { PYPROJECT, readPyproject } from '../bundles/repo.ts';
+import { hex } from '../bytes.ts';
 import type { Drives } from '../store/drive/drives.ts';
 import { checkFormat } from '../store/folder/sync.ts';
 import { IndexedDBDriver } from '../store/indexeddb.ts';
 import type { ObjectStore } from '../store/object-store.ts';
-import { appLibraries, changes, KeptReads, openBundle, outOfSync, type BundledSourceOptions } from './bundled.ts';
+import { appLibraries, changes, KeptReads, openBundle, outOfSync, requiresOf, type BundledSourceOptions } from './bundled.ts';
 import type { LocatedSource, SourceConnection, SourceDriver, SourceRecord, SourceReview } from './driver.ts';
+import { declaredFields, declarationsOf } from './declarations.ts';
 import { readRecords } from './records.ts';
 import { lockedEnvironment, notAWorkspace, readWorkspaceFolder } from './workspace-files.ts';
 import { forgetSyncedSource, keepSyncedChoice, openSyncedSource, SOURCE_DATABASE, type SyncedSourceOptions } from './synced.ts';
@@ -95,8 +97,9 @@ class CloudSources implements SourceDriver {
    * until the user signs in to the drive, NOT_FOUND for a folder the app can't see, and
    * FAILED_PRECONDITION for an item that isn't a folder, and, with NOT_A_WORKSPACE, a folder that
    * isn't a dagboard workspace, or keeps one without a pyproject.toml, which names the library its
-   * bricks are, as well as readPyproject's and checkFormat's refusals. A dry run keeps neither
-   * the folder's device store nor what it read of someone else's.
+   * bricks are, or format 4's settings.json, which names it there, as well as readPyproject's and
+   * checkFormat's refusals. A dry run keeps neither the folder's device store nor what it read of
+   * someone else's.
    */
   async locate({ drive: ref }: AddSourceRequest, workspace?: ObjectStore, { dryRun = false }: { dryRun?: boolean } = {}): Promise<LocatedSource> {
     if (ref === undefined || !DRIVE_PROVIDERS.includes(ref.drive) || typeof ref.id !== 'string') {
@@ -125,14 +128,17 @@ class CloudSources implements SourceDriver {
     if (!found.workspace) {
       throw notAWorkspace('folder', where, { empty: found.empty });
     }
-    if (found.pyproject === undefined) {
-      throw notAWorkspace('folder', where, { why: `${where} has no ${PYPROJECT}, which names the library its Logic Bricks are in [tool.bricks]` });
+    if (found.pyproject === undefined && found.layout === undefined) {
+      throw notAWorkspace('folder', where, {
+        why: `${where} has no ${PYPROJECT}, which names the library its Logic Bricks are in [tool.bricks], nor a workspace's settings.json, which names it in format 4`,
+      });
     }
-    const { name: library, packages, requiresEnvironment } = readPyproject(found.pyproject);
+    const { name: library, packages, requiresEnvironment } = found.layout?.library ?? readPyproject(found.pyproject!);
     await checkFormat(folder);
     const locked = lockedEnvironment(found.lock);
     const located = {
-      library, packages, ...(requiresEnvironment !== undefined && { requiresEnvironment }), ...(locked !== undefined && { locked }),
+      ...(found.layout !== undefined && { format: found.layout.format }), library, packages, ...declaredFields(declarationsOf(found), requiresEnvironment),
+      ...(locked !== undefined && { locked }),
       ...(found.rLibraries.length > 0 && { rLibraries: found.rLibraries }), title: item.name, location: where,
     };
     if (item.shared === true) {
@@ -220,12 +226,13 @@ class CloudSources implements SourceDriver {
     }
     const lastRead = new Date(this.clock()).toISOString();
     const { store, hosts, samples, close } = await openBundle(bundle, this.bundled);
+    const requires = bundle === undefined ? undefined : requiresOf(unzip(bundle));
     const origin: BundleOrigin = { kind: 'drive', ...drive };
     const error = bundle === undefined
       ? `${drive.name} in ${DRIVE_NAMES[drive.drive]} isn't as you reviewed it anymore: check it for updates to read it here`
       : undefined;
     return {
-      store, origin, hosts, samples,
+      store, origin, hosts, samples, ...(requires !== undefined && { requires }),
       status: async () => ({ writable: false, version, ...(bundle !== undefined ? { lastRead } : { error }) }),
       review: () => this.review(copy, drive, version, bundle),
       close,
@@ -264,7 +271,7 @@ const key = ({ drive, id }: DriveFolderRef): string => `${drive}/${id}`;
 // A bundle's version: the SHA-256 of its bytes, which the same files always give (files.ts's zip)
 async function versionOf(bundle: Uint8Array): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bundle as Uint8Array<ArrayBuffer>));
-  return `sha256:${[...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+  return `sha256:${hex(digest)}`;
 }
 
 // The drive's folder a cloud source's record keeps

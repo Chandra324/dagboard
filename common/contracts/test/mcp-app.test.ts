@@ -78,9 +78,9 @@ describe("the app's operations", () => {
   });
 
   it('are read-only unless they write, or put data files in the workspace', () => {
-    expect(DATA_FILE_WRITES.map(appOperation).map((op) => op?.name)).toEqual(['start_import', 'analyze_sheet']);
+    expect(DATA_FILE_WRITES.map(appOperation).map((op) => op?.name)).toEqual(['start_import', 'analyze_project', 'analyze_sheet']);
     expect(APP_OPERATIONS.filter((op) => !readOnlyInApp(op)).map((op) => op.name)).toEqual([
-      'create_function', 'save_dagboard', 'start_import', 'analyze_sheet', 'import_bundle', 'create_widget',
+      'create_function', 'save_dagboard', 'start_import', 'analyze_project', 'analyze_sheet', 'import_bundle', 'create_widget',
     ]);
   });
 });
@@ -195,5 +195,14 @@ describe("an import's files", () => {
     expect(importInstructions(notebook)).toBe(instructionsMarkdown(['import-client', ...instructionSections.map(({ id }) => id), 'import-notebook', 'import']));
     // All of it reaches the model
     expect(importInstructions(project).length).toBeLessThan(80_000);
+  });
+
+  it("say that save_dagboard saves over a dagboard of its name here, so the import's dagboard goes under a name the user's workspace doesn't have", () => {
+    const instructions = importInstructions(importSpecialist('sales.ipynb')!);
+    // The section every import shares promises a refusal that only the app's own conversion and multi-user's make
+    expect(instructions).toMatch(/save_dagboard refuses it/);
+    const client = instructions.slice(0, instructions.indexOf('\n# ', 1));
+    expect(client).toMatch(/Importing code says save_dagboard refuses a name the user's workspace already has\. Here it doesn't/);
+    expect(client).toMatch(/before you first save the import's dagboard, call list_dagboards, and save it under a name that list doesn't have/);
   });
 });

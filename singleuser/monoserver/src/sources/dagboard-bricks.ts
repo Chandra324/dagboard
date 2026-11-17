@@ -11,6 +11,14 @@ import { isObject } from '../json.ts';
  * libraries' bricks, `_root.lib/<library>/<module.path>`, are never a source's, so they're left alone.
  */
 export function mapBricks(object: JsonObject, map: (id: string) => string): JsonObject {
+  return mapEveryBrick(object, (id) => (isStoredLibraryBrick(id) ? id : map(id)));
+}
+
+/**
+ * A dagboard in the gateway's JSON with every node's brick id mapped, the app's libraries' among
+ * them, as the two forms of a library brick's id map to each other. The rest stays as it is.
+ */
+export function mapEveryBrick(object: JsonObject, map: (id: string) => string): JsonObject {
   const dag = object.dag;
   const nodes = isObject(dag) ? dag.nodes : undefined;
   if (!isObject(dag) || !isObject(nodes)) {
@@ -20,9 +28,7 @@ export function mapBricks(object: JsonObject, map: (id: string) => string): Json
   for (const [key, node] of Object.entries(nodes)) {
     const fn = isObject(node) ? node.function : undefined;
     const id = isObject(fn) ? fn.functionId : undefined;
-    mapped[key] = typeof id === 'string' && !isStoredLibraryBrick(id) && isObject(node) && isObject(fn)
-      ? { ...node, function: { ...fn, functionId: map(id) } }
-      : node;
+    mapped[key] = typeof id === 'string' && isObject(node) && isObject(fn) ? { ...node, function: { ...fn, functionId: map(id) } } : node;
   }
   return { ...object, dag: { ...dag, nodes: mapped } };
 }
@@ -32,6 +38,18 @@ export function brickIdsOf(object: JsonObject | null): string[] {
   const ids: string[] = [];
   if (object !== null) {
     mapBricks(object, (id) => {
+      ids.push(id);
+      return id;
+    });
+  }
+  return ids;
+}
+
+/** Every brick id of a dagboard, node by node, the app's libraries' among them. */
+export function everyBrickIdOf(object: JsonObject | null): string[] {
+  const ids: string[] = [];
+  if (object !== null) {
+    mapEveryBrick(object, (id) => {
       ids.push(id);
       return id;
     });
@@ -52,7 +70,7 @@ export function pinsOf(object: JsonObject | null): Set<string> {
 }
 
 /** A git library's commit that a dagboard pins, with the paths of the bricks of it the dagboard uses. */
-export interface PinnedBricks {
+interface PinnedBricks {
   /** The repo's namespace, in lower case. */
   repo: string;
   commit: string;

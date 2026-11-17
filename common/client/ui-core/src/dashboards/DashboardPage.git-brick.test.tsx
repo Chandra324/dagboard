@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // Edit this brick, on a git library's brick: its code, once changed, is kept until the user cancels
 // or saves. Escape doesn't close the dialog, and leaving the page with it asks first, as the
-// brick's editor does.
+// brick's editor does. Saved, the commit moves the dagboard's nodes, and replaces the library
+// across the workspace's other dagboards, where the backend updates libraries.
 
 // First, so its mock of Iconify comes before any module that imports Iconify
 import {
@@ -21,7 +22,13 @@ import settingsAndLayouts from '@microquant/model/dashboards/utils/converters/da
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { FakePorts } from '../core/backend/fake-backend.ts';
+import {
+  blurWhenDisabled,
+  focusFromKeyboard,
+  stopBlurring,
+} from '../core/hooks/useBusyFocus.testing.ts';
 import useLayoutStore from '../core/hooks/useLayoutStore.ts';
+import useOverlayStore from '../core/hooks/useOverlayStore.ts';
 import { fakeComputeStream } from '../core/backend/fake-compute-stream.ts';
 
 const BRICK = `github.com/ada/lib@${'a'.repeat(40)}/upper`;
@@ -36,6 +43,7 @@ vi.mock('@monaco-editor/react', () => ({
 
 describe('Edit this brick', () => {
   afterEach(() => {
+    stopBlurring();
     act(() => modals.closeAll());
     act(() => useLayoutStore.getState().setDashboardEditMode(undefined));
     graphOff();
@@ -44,7 +52,7 @@ describe('Edit this brick', () => {
   const dialog = () => document.querySelector<HTMLElement>('[data-testid="edit-git-brick"]');
   const editor = () => dialog()?.querySelector<HTMLTextAreaElement>('textarea[data-editor="code"]');
 
-  async function openDialog() {
+  async function openDialog(commitGitBrick?: () => Promise<unknown>, more: Partial<FakePorts['workspaceSources']> = {}) {
     const dagboard = JSON.parse(
       JSON.stringify(settingsAndLayouts).replaceAll('test.shared/examples/upper', BRICK)
     ) as DagboardJson;
@@ -63,6 +71,8 @@ describe('Edit this brick', () => {
         workspaceSources: {
           list: async () => ({ sources: [], kinds: [] }),
           libraryNote: async () => null,
+          ...(commitGitBrick && { commitGitBrick }),
+          ...more,
         } as FakePorts['workspaceSources'],
       }
     );
@@ -103,6 +113,43 @@ describe('Edit this brick', () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
     expect(dialog()).not.toBeNull();
     expect(editor()!.value).toContain('# mine');
+  });
+
+  it('gives Save as my commit back the focus that the browser took from it where the commit fails', async () => {
+    let fail = () => {};
+    await openDialog(
+      () =>
+        new Promise<never>((_resolve, reject) => {
+          fail = () => reject(new Error('The library ada/lib is busy'));
+        })
+    );
+    await typeCode(`${CODE}# mine\n`);
+    const blurred = blurWhenDisabled();
+    const save = dialog()!.querySelector<HTMLButtonElement>('[data-testid="edit-git-brick-save"]')!;
+    focusFromKeyboard(save);
+    await click(save);
+    await waitForPage(() => expect(blurred()).toBe(1));
+    // Meanwhile the focus waits on the dialog, inside its focus trap
+    await waitForPage(() => expect(document.activeElement).toBe(save.closest('[role="dialog"]')));
+
+    await act(async () => fail());
+    await waitForPage(() => expect(dialog()!.textContent).toContain('The library ada/lib is busy'));
+    await waitForPage(() => expect(document.activeElement).toBe(save));
+  });
+
+  it('moves the nodes to the commit saved, and opens its use across the other dagboards, as a fork of the library', async () => {
+    const FORK = 'e'.repeat(40);
+    const commitGitBrick = vi.fn(async () => ({ brick: `github.com/ada/lib@${FORK}/upper`, commit: FORK, branch: 'lib-untitled' }));
+    // Never answers, so the update stays at its check
+    const checkLibraryUpdate = vi.fn(() => new Promise<never>(() => {}));
+    await openDialog(commitGitBrick, { checkLibraryUpdate, applyLibraryUpdate: vi.fn() });
+    await typeCode(`${CODE}# mine\n`);
+    await click(dialog()!.querySelector<HTMLButtonElement>('[data-testid="edit-git-brick-save"]')!);
+    await waitForPage(() => expect(dialog()).toBeNull());
+    expect(useOverlayStore.getState().activeOverlay).toMatchObject({
+      type: 'libraryUpdate', repo: 'github.com/ada/lib', to: FORK, version: 'eeeeeee', fork: true, editing: expect.any(Object),
+    });
+    act(() => useOverlayStore.getState().setActiveOverlay(null));
   });
 
   it('asks before a reload drops its changed code', async () => {

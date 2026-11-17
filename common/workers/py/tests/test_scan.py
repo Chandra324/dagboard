@@ -16,7 +16,18 @@ import pytest
 
 from bridge_core import scan as scanning
 from bridge_core.analysis import MAX_NESTING, notebook
-from bridge_core.scan import MAX_DECODED, MAX_NESTED, RULES, UNDECLARED, environment_modules, library_settings, local_modules, lock_modules, main, to_json
+from bridge_core.scan import (
+    MAX_DECODED,
+    MAX_NESTED,
+    RULES,
+    UNDECLARED,
+    environment_modules,
+    library_settings,
+    local_modules,
+    lock_modules,
+    main,
+    to_json,
+)
 
 HERE = pathlib.Path(__file__).resolve().parent
 FIXTURES = HERE / "scan"
@@ -322,6 +333,41 @@ def test_the_command_checks_a_library_against_the_environment(tmp_path, capsys):
         main([str(library), "--lock", str(lock), "--environment", str(environment)])
     with pytest.raises(SystemExit):
         main([str(library), "--environment", str(environment)])
+
+
+def test_the_command_checks_a_format4_workspaces_library_by_its_pyenv_json(tmp_path, capsys):
+    # The same library in a format-4 workspace: its package in logicbricks/python/mylib/, named by
+    # settings.json, and what it declares in pyenv.json. Other code in the repo isn't the library's.
+    root = tmp_path / "workspace"
+    package = root / "logicbricks" / "python" / "mylib"
+    (package / "tests").mkdir(parents=True)
+    (package / "db").mkdir()
+    (root / "release").mkdir()
+    (root / "settings.json").write_text('{"format": 4, "library": {"python": "mylib"}}')
+    (root / "pyenv.json").write_text('{"format": 4, "packages": {"scipy": "*"}, "browserExclude": ["db.duckdb"]}')
+    (package / "__init__.py").write_text("")
+    (package / "fit.py").write_text("import scipy\nimport pandas\nfrom mylib import db\n")
+    (package / "db" / "duckdb.py").write_text("import duckdb\n")
+    (package / "tests" / "test_fit.py").write_text("import pytest\n")
+    (root / "release" / "release.py").write_text("import subprocess\nimport yaml\n")
+    (root / "logicbricks" / "python" / "old" / "x.py").parent.mkdir()
+    (root / "logicbricks" / "python" / "old" / "x.py").write_text("import sklearn\n")
+    lock, environment = tmp_path / "pyodide-lock.json", tmp_path / "environment.json"
+    lock.write_text(json.dumps(ENV_LOCK))
+    environment.write_text(json.dumps(ENVIRONMENT))
+    main([str(root), "--lock", str(lock), "--environment", str(environment)])
+    result = json.loads(capsys.readouterr().out)
+    assert [(f["file"], f["findings"]) for f in result["files"]] == [("mylib/__init__.py", []), ("mylib/fit.py", [])]
+
+    (root / "pyenv.json").write_text('{"format": 4, "packages": {"matplotlib": "*"}}')
+    with pytest.raises(SystemExit, match="pyenv.json's packages names matplotlib, which the environment doesn't allow"):
+        main([str(root), "--lock", str(lock), "--environment", str(environment)])
+    (root / "pyenv.json").write_text('{"format": 4, "packages": {"scipy": "1.0"}}')
+    with pytest.raises(SystemExit, match="pyenv.json: /packages/scipy: must match"):
+        main([str(root), "--lock", str(lock), "--environment", str(environment)])
+    (root / "pyenv.json").write_text('{"format": 5}')
+    with pytest.raises(SystemExit, match="pyenv.json was made by a newer dagboard.ai"):
+        main([str(root), "--lock", str(lock), "--environment", str(environment)])
 
 
 def test_hosts():

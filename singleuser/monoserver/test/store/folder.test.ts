@@ -14,7 +14,7 @@
 // no sign-in, and a folder moved or deleted is one in the drive's bin.
 
 import type { JsonObject } from '@bufbuild/protobuf';
-import { linkProvider, type HostedRepo } from '@microquant/contracts/bundles';
+import { linkProvider } from '@microquant/contracts/bundles';
 import { Code, RpcError } from '@microquant/contracts/rpc';
 import { DRIVE_PROVIDERS, type DriveProvider } from '@microquant/contracts/storage';
 import {
@@ -24,12 +24,12 @@ import type { WidgetPackage } from '@microquant/contracts/widgets';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { sha256, unzip, zip } from '../../src/bundles/files.ts';
 import { writeBundle } from '../../src/bundles/format.ts';
-import { LOCK, lockFile, README, readLock, readmeText } from '../../src/bundles/repo.ts';
+import { earlierReadmeTexts, LOCK, lockFile, readLock, readmeText } from '../../src/bundles/repo.ts';
 import { CASELESS } from '../../src/store/drive/index.ts';
 import { IndexedDBDriver, StorageService, type FolderHandle, type FolderStatus, type ObjectChange, type StorageDriver, type SyncReport } from '../../src/store/index.ts';
 import { InstalledWidgets, PackageSources } from '../../src/widgets/index.ts';
 import {
-  APPEARANCE, DAGBOARD, dagboardUsing, FUNCTION_INFO, PYODIDE_ID, R_ID, saveBrick, saveOldBrick, saveSettings, searchMetadata, SETTINGS_ID,
+  DAGBOARD, dagboardUsing, FUNCTION_INFO, PYODIDE_ID, R_ID, saveBrick, saveOldBrick, saveSettings, searchMetadata, SETTINGS_ID,
   SNAPSHOT, snapshot, USER_SETTINGS, workspace, type Workspace,
 } from '../bundles/fixtures.ts';
 import { Clock } from './folder-fakes.ts';
@@ -102,24 +102,11 @@ describe.each(KINDS)('a folder %s', (kind: 'device' | DriveProvider) => {
   // them, and with the lock of a whole workspace's export, which says it's a backup
   const bundleOf = (folder: Folder) => zip(new Map([...folder.files()]
     .filter(([path]) => !path.startsWith('conflicts/') && path !== '.DS_Store')
-    .map(([path, bytes]) => [path, path === LOCK ? asBackup(bytes) : path === README ? asExported(folder, bytes) : bytes])));
+    .map(([path, bytes]) => [path, path === LOCK ? asBackup(bytes) : bytes])));
 
   function asBackup(bytes: Uint8Array): Uint8Array {
     const { edition, libraries, runtimes, widgets } = readLock(bytes);
     return lockFile({ libraries, runtimes, widgets }, edition, true);
-  }
-
-  // The README the sync writes in a drive's folder has the folder's link, which the export,
-  // kept in no folder, leaves out
-  function asExported(folder: Folder, bytes: Uint8Array): Uint8Array {
-    if (!(folder instanceof FakeDriveFolder)) {
-      return bytes;
-    }
-    const text = new TextDecoder().decode(bytes);
-    const library = /^# (.*)\n/.exec(text)?.[1] ?? '';
-    const git = /\(https:\/\/dagboard\.ai\/open\?src=git:([^/]+)\/([^)]+)\)/.exec(text);
-    const repo = git === null ? undefined : ({ host: git[1], path: git[2] } as HostedRepo);
-    return text === readmeText({ library, repo, drive: folder.ref }) ? new TextEncoder().encode(readmeText({ library, repo })) : bytes;
   }
 
   const tabsOf = async (ws: Workspace, id: string) => ((await ws.store.get(DAGBOARD, id)).object as { tabs: { name: string }[] }).tabs.map(({ name }) => name);
@@ -280,19 +267,81 @@ describe.each(KINDS)('a folder %s', (kind: 'device' | DriveProvider) => {
       const a = tab(device(), clock);
       const folder = folderOf();
       folder.put('pyproject.toml', '[tool.bricks]\nname = "workspace"\n');
-      folder.put('.dagboard/lock.json', JSON.stringify({ format: 4, edition: 'single-user' }));
+      folder.put('.dagboard/lock.json', JSON.stringify({ format: 5, edition: 'single-user' }));
       const err = await rejection(use(a, folder));
       expect(err.code).toBe(Code.FAILED_PRECONDITION);
-      expect(err.message).toMatch(/^The folder workspace keeps a workspace of a newer release of the app, which this one can't sync: the workspace has format version 4/);
+      expect(err.message).toMatch(/^The folder workspace keeps a workspace of a newer release of the app, which this one can't sync: the workspace has format version 5/);
       await expect(a.driver.status()).resolves.toEqual({ location: 'browser' });
 
       const { a: b, folder: kept } = await synced();
       kept.edit('.dagboard/lock.json', (lock) => {
-        lock.format = 4;
+        lock.format = 5;
       });
       await saveDagboard(b, 'D3', 'third');
       expect((await rejection(b.driver.sync())).code).toBe(Code.FAILED_PRECONDITION);
       expect(kept.take()).toEqual([]);
+    });
+
+    it('refuses a folder in workspace format 4, which the app reads and doesn\'t write yet, and stops syncing one that becomes one', async () => {
+      const a = tab(device(), clock);
+      for (const [path, text] of [['settings.json', '{"format": 4}'], ['logicbricks/python/workspace/double.py', DOUBLE], ['.dagboard/lock.json', '{"format": 4}']]) {
+        const folder = folderOf();
+        folder.put(path!, text!);
+        const err = await rejection(use(a, folder));
+        expect(err.code, path).toBe(Code.FAILED_PRECONDITION);
+        expect(err.message, path).toMatch(/^The folder workspace( \d)? is in workspace format 4, which this release of the app reads but doesn't write yet: /);
+        await expect(a.driver.status()).resolves.toEqual({ location: 'browser' });
+        expect(folder.take()).toEqual([]);
+      }
+
+      // By its files, or its lock, as a newer release leaves it
+      for (const change of [(kept: ReturnType<typeof folderOf>) => kept.put('pyenv.json', '{"format": 4}'), (kept: ReturnType<typeof folderOf>) => kept.edit('.dagboard/lock.json', (lock) => {
+        lock.format = 4;
+      })]) {
+        const { a: b, folder: kept } = await synced();
+        change(kept);
+        kept.take();
+        await saveDagboard(b, 'D3', 'third');
+        const stopped = await rejection(b.driver.sync());
+        expect(stopped.code).toBe(Code.FAILED_PRECONDITION);
+        expect(stopped.message).toContain("is in workspace format 4, which this release of the app reads but doesn't write yet");
+        expect(kept.take()).toEqual([]);
+      }
+    });
+
+    it('reads a folder in workspace format 4 read-only, as a source does, its bricks from logicbricks/python/<library>/, writing nothing there', async () => {
+      const { folder } = await synced();
+      // The sample's workspace, as a newer release keeps it in format 4
+      for (const [path, bytes] of folder.files()) {
+        if (path.startsWith('workspace/')) {
+          folder.put(`logicbricks/python/${path}`, bytes);
+          folder.remove(path);
+        }
+      }
+      folder.remove('pyproject.toml');
+      folder.put('settings.json', '{"format": 4, "library": {"python": "workspace"}}');
+      folder.edit('.dagboard/lock.json', (lock) => {
+        lock.format = 4;
+      });
+      folder.take();
+      clock.tick();
+
+      const reader = tab(device(), clock, { readOnly: true });
+      await use(reader, folder);
+      const bricks = async () => (await reader.registry.temporaryBricks()).map(({ functionId, info }) => [functionId, info.code]).sort();
+      expect(await bricks()).toEqual([['_private/double', DOUBLE], ['_private/fit', FIT]]);
+      expect((await reader.store.list(DAGBOARD)).map(({ id }) => id).sort()).toEqual(['D1', 'D2']);
+      expect(folder.take()).toEqual([]);
+
+      // The folder's changes come in, a brick changed, one added and one removed, and nothing goes out
+      folder.put('logicbricks/python/workspace/double.py', 'def handle(x, y):\n    return 2 * x + y\n');
+      folder.put('logicbricks/python/workspace/txt/upper.py', 'def handle(text):\n    return text.upper()\n');
+      folder.remove('logicbricks/python/workspace/fit.py');
+      clock.tick();
+      await reader.driver.sync();
+      expect(await bricks()).toEqual([['_private/double', 'def handle(x, y):\n    return 2 * x + y\n'], ['_private/txt.upper', 'def handle(text):\n    return text.upper()\n']]);
+      expect(folder.take()).toEqual([]);
+      expect(folder.files().has('pyproject.toml')).toBe(false);
     });
 
     it('refuses a folder the app may not write', async () => {
@@ -323,10 +372,11 @@ describe.each(KINDS)('a folder %s', (kind: 'device' | DriveProvider) => {
       ]);
       expect(report.written).toEqual(['dagboards/D2.dgb', 'dagboards/D3.dgb']);
       expect(await tabsOf(b, 'D2')).toEqual(['Theirs']);
-      // B takes A's bricks with the metadata the folder keeps for them, and A's settings, without A's export reminder
+      // B takes A's bricks with the metadata the folder keeps for them, and the workspace's part of
+      // A's settings, A's favourites, without A's theme, search or export reminder, which are A's device's
       expect(await b.registry.temporaryBricks()).toEqual(await a.registry.temporaryBricks());
-      const theirs = (await a.store.get(USER_SETTINGS, SETTINGS_ID)).object as { siteAppearance: JsonObject };
-      expect((await b.store.get(USER_SETTINGS, SETTINGS_ID)).object).toEqual({ ...theirs, siteAppearance: { ...theirs.siteAppearance, styles: { spotlightResults: 'contextual' } } });
+      const theirs = (await a.store.get(USER_SETTINGS, SETTINGS_ID)).object as JsonObject;
+      expect((await b.store.get(USER_SETTINGS, SETTINGS_ID)).object).toEqual({ ...theirs, siteAppearance: null });
 
       clock.tick();
       const back = await a.driver.sync();
@@ -684,22 +734,79 @@ describe.each(KINDS)('a folder %s', (kind: 'device' | DriveProvider) => {
       await expect(a.driver.status()).resolves.toMatchObject({ skipped: 3 });
     });
 
-    it("keep the browser's export reminder, both ways", async () => {
+    it("keep the browser's own device settings, both ways, and take only the workspace's from the folder", async () => {
       const { a, folder } = await synced();
+      // A file as an earlier release wrote it, with another device's theme, search and reminder,
+      // and another favourite
       folder.edit('.dagboard/settings/user.json', (file) => {
-        (file.userSettings as JsonObject).siteAppearance = { colorScheme: 'light', styles: { spotlightResults: 'contextual', exportReminder: { off: true } } };
+        (file.userSettings as JsonObject).favourites = ['dagboard:D1', 'dagboard:D2'];
+        (file.userSettings as JsonObject).siteAppearance = { colorScheme: 'light', styles: { spotlightResults: 'global', exportReminder: { off: true } } };
       });
       clock.tick();
       expect(await a.driver.sync()).toMatchObject({ imported: ['.dagboard/settings/user.json'] });
       expect((await a.store.get(USER_SETTINGS, SETTINGS_ID)).object).toMatchObject({
-        siteAppearance: { colorScheme: 'light', styles: { spotlightResults: 'contextual', exportReminder: REMINDER } },
+        favourites: ['dashboard:_root._private.D1', 'dashboard:_root._private.D2'],
+        siteAppearance: { colorScheme: 'dark', styles: { spotlightResults: 'contextual', exportReminder: REMINDER } },
       });
-      // The file's reminder isn't this browser's, and it stays out of what the browser writes
-      await a.store.save({ type: APPEARANCE, id: SETTINGS_ID, object: { '@type': APPEARANCE, primaryColor: 'red' } });
+      // A change to the device's settings alone writes nothing
+      await saveSettings(a, { userSettings: { ...USER, favourites: ['dashboard:_root._private.D1', 'dashboard:_root._private.D2'], siteAppearance: { colorScheme: 'light', styles: { tipsOff: true } } } });
+      clock.tick();
+      expect(await a.driver.sync()).toEqual(NOTHING);
+      // and what the browser writes holds none of them
       await saveSettings(a, { userSettings: { ...USER, siteAppearance: { colorScheme: 'light', styles: { exportReminder: { off: false, lastExport: 'now' } } } } });
       clock.tick();
-      await a.driver.sync();
-      expect(folder.text('.dagboard/settings/user.json')).not.toContain('exportReminder');
+      expect(await a.driver.sync()).toMatchObject({ written: ['.dagboard/settings/user.json'] });
+      expect(folder.json('.dagboard/settings/user.json')).toEqual({ id: SETTINGS_ID, userSettings: { favourites: ['dagboard:D1'] } });
+    });
+
+    it("keep each device's own settings, such as its theme and tips, when two devices keep the same folder, and share the workspace's", async () => {
+      const { a, folder } = await synced();
+      const b = tab(device(), clock);
+      await use(b, folder);
+      const own = async (t: Tab) => (await t.store.get(USER_SETTINGS, SETTINGS_ID)).object as JsonObject;
+      // B takes the workspace's favourite, and none of A's theme or search
+      expect(await own(b)).toMatchObject({ favourites: ['dashboard:_root._private.D1'], siteAppearance: null });
+
+      await saveSettings(b, { userSettings: { favourites: ['dashboard:_root._private.D1'], siteAppearance: { colorScheme: 'light', styles: { tipsOff: true, seenTips: ['home'] } } } });
+      clock.tick();
+      expect(await b.driver.sync()).toEqual(NOTHING);
+      // A stars D2 and keeps D2's results with it, B names the repo the workspace is pushed to
+      await saveSettings(a, { userSettings: { ...withStyles({ exportReminder: REMINDER, committedResults: ['D2'] }), favourites: ['dashboard:_root._private.D1', 'dashboard:_root._private.D2'] } });
+      clock.tick();
+      expect(await a.driver.sync()).toMatchObject({ written: ['.dagboard/settings/user.json'] });
+      clock.tick();
+      expect(await b.driver.sync()).toMatchObject({ imported: ['.dagboard/settings/user.json'] });
+      await saveSettings(b, { userSettings: {
+        favourites: ['dashboard:_root._private.D1', 'dashboard:_root._private.D2'],
+        siteAppearance: { colorScheme: 'light', styles: { tipsOff: true, seenTips: ['home'], committedResults: ['D2'], gitRemote: 'https://github.com/ada/dagboards' } },
+      } });
+      clock.tick();
+      expect((await b.driver.sync())?.written).toEqual(['.dagboard/settings/user.json', 'README.md']);
+      clock.tick();
+      expect(await a.driver.sync()).toMatchObject({ imported: ['.dagboard/settings/user.json'] });
+
+      // Each has the workspace's settings, and its own theme, search, tips and reminder
+      const shared = { favourites: ['dashboard:_root._private.D1', 'dashboard:_root._private.D2'] };
+      const sharedStyles = { committedResults: ['D2'], gitRemote: 'https://github.com/ada/dagboards' };
+      expect(await own(a)).toMatchObject({ ...shared, siteAppearance: { colorScheme: 'dark', styles: { spotlightResults: 'contextual', exportReminder: REMINDER, ...sharedStyles } } });
+      expect(await own(b)).toMatchObject({ ...shared, siteAppearance: { colorScheme: 'light', styles: { tipsOff: true, seenTips: ['home'], ...sharedStyles } } });
+      expect((await own(b)).siteAppearance as JsonObject).not.toHaveProperty('styles.spotlightResults');
+      expect(folder.json('.dagboard/settings/user.json')).toEqual({ id: SETTINGS_ID, userSettings: { favourites: ['dagboard:D1', 'dagboard:D2'], siteAppearance: { styles: sharedStyles } } });
+    });
+
+    it("give a browser new to the folder the device settings an earlier release wrote there as its starting values, but its export reminder, and leave the file as it is", async () => {
+      const { folder } = await synced();
+      folder.edit('.dagboard/settings/user.json', (file) => {
+        (file.userSettings as JsonObject).siteAppearance = { colorScheme: 'light', styles: { tipsOff: true, exportReminder: { off: true } } };
+      });
+      const written = folder.text('.dagboard/settings/user.json');
+      clock.tick();
+      const b = tab(device(), clock);
+      await use(b, folder);
+      const { object } = await b.store.get(USER_SETTINGS, SETTINGS_ID);
+      expect(object).toMatchObject({ favourites: ['dashboard:_root._private.D1'], siteAppearance: { colorScheme: 'light', styles: { tipsOff: true } } });
+      expect((object as { siteAppearance: JsonObject }).siteAppearance).not.toHaveProperty('styles.exportReminder');
+      expect(folder.text('.dagboard/settings/user.json')).toBe(written);
     });
 
     it("sync nothing without access, say so, and catch up once it's back", async () => {
@@ -833,20 +940,17 @@ describe.each(KINDS)('a folder %s', (kind: 'device' | DriveProvider) => {
   describe('the README', () => {
     const GIT_REMOTE = 'git@github.com:ada/dagboards.git';
     const LINK = '(https://dagboard.ai/open?src=git:github.com/ada/dagboards)';
-    // In a drive, the folder's link too
-    const inDrive = (folder: Folder) => (folder instanceof FakeDriveFolder ? { drive: folder.ref } : {});
 
     it("is written at a first sync, and kept in step while it's the sync's, with its link once the user's settings name the repo, but not for a dagboard", async () => {
       const { a, folder } = await synced();
-      expect(folder.text('README.md')).toBe(readmeText({ library: 'workspace', ...inDrive(folder) }));
-      if (folder instanceof FakeDriveFolder) {
-        expect(folder.text('README.md')).toContain(`[Open in dagboard.ai](https://dagboard.ai/open?src=drive:${linkProvider(folder.ref.drive)}/${encodeURIComponent(folder.ref.id)})`);
-      }
+      // The same as in every other place the workspace is kept: nothing of the folder's own
+      expect(folder.text('README.md')).toBe(readmeText({ library: 'workspace' }));
+      expect(folder.text('README.md')).not.toContain('src=drive:');
       await saveSettings(a, { userSettings: withStyles({ exportReminder: REMINDER, gitRemote: GIT_REMOTE }) });
       clock.tick();
 
       expect(await a.driver.sync()).toMatchObject({ written: ['.dagboard/settings/user.json', 'README.md'] });
-      expect(folder.text('README.md')).toBe(readmeText({ library: 'workspace', repo: { host: 'github.com', path: 'ada/dagboards' }, ...inDrive(folder) }));
+      expect(folder.text('README.md')).toBe(readmeText({ library: 'workspace', repo: { host: 'github.com', path: 'ada/dagboards' } }));
       expect(folder.text('README.md')).toContain(LINK);
       // The URL is kept in .dagboard/, with the user's settings
       expect(folder.json('.dagboard/settings/user.json')).toMatchObject({ userSettings: { siteAppearance: { styles: { gitRemote: GIT_REMOTE } } } });
@@ -888,6 +992,19 @@ describe.each(KINDS)('a folder %s', (kind: 'device' | DriveProvider) => {
 
       expect(await b.driver.sync()).toMatchObject({ written: ['.dagboard/settings/user.json', 'README.md'] });
       expect(folder.text('README.md')).toContain(LINK);
+    });
+
+    it.skipIf(kind === 'device')("comes in line on any device where an earlier release wrote it with the drive folder's own link", async () => {
+      const { folder } = await synced();
+      const [earlier] = earlierReadmeTexts({ library: 'workspace' }, (folder as FakeDriveFolder).ref);
+      expect(earlier).toContain(`[Open in dagboard.ai](https://dagboard.ai/open?src=drive:${linkProvider(drive!.provider)}/`);
+      folder.put('README.md', earlier!);
+      const b = tab(device(), clock);
+      await use(b, folder);
+      clock.tick();
+      await b.driver.sync();
+
+      expect(folder.text('README.md')).toBe(readmeText({ library: 'workspace' }));
     });
   });
 
@@ -1026,11 +1143,14 @@ describe.each(KINDS)('a folder %s', (kind: 'device' | DriveProvider) => {
       await editInBrowser(a, 'D1', 'Browser');
       const files = await on.store.files();
       const status = await a.driver.status();
+      const told = vi.fn();
+      a.driver.onStatus(told);
       folder.detach();
       clock.tick();
 
       const err = await rejection(a.driver.sync());
 
+      expect(told).toHaveBeenCalledOnce();
       expect(err.code).toBe(Code.NOT_FOUND);
       expect(err.message).toBe("The folder workspace isn't there anymore: it was moved or deleted");
       expect((await a.store.list(DAGBOARD)).map(({ id }) => id)).toEqual(['D1', 'D2']);
@@ -1052,6 +1172,22 @@ describe.each(KINDS)('a folder %s', (kind: 'device' | DriveProvider) => {
       clock.tick();
       await a.driver.sync();
       expect(await a.driver.status()).toEqual({ ...status, lastSync: clock.now().toISOString() });
+      expect(told).toHaveBeenCalledTimes(2);
+    });
+
+    it('no longer says the folder is gone once it is back, when the sync that finds it stops for the review', async () => {
+      const { a, folder } = await synced();
+      folder.detach();
+      clock.tick();
+      expect((await rejection(a.driver.sync())).code).toBe(Code.NOT_FOUND);
+      folder.remove('dagboards/D2.dgb');
+      folder.attach();
+      clock.tick();
+
+      expect((await a.driver.sync())?.review?.deleted.map(({ name }) => name)).toEqual(['D2']);
+      const status = await a.driver.status();
+      expect(status).toMatchObject({ review: { deleted: [{ name: 'D2' }] } });
+      expect(status).not.toHaveProperty('missing');
     });
   });
 

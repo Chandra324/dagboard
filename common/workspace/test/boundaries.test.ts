@@ -15,24 +15,19 @@ const config = fileURLToPath(new URL('../dependency-cruiser.mjs', import.meta.ur
 const TIMEOUT = 30_000;
 
 const check = (files: Record<string, string>) =>
-  node(depcruise, ['--config', config, 'common', 'singleuser', 'suserver'], tree({ ...base, ...files }));
+  node(depcruise, ['--config', config, 'common', 'singleuser'], tree({ ...base, ...files }));
 
-// Clean code in both areas, enterprise code next to them, and installed packages.
+// Clean code in both areas, and installed packages.
 const base = {
   'common/client/model/package.json': json({ name: '@microquant/model', exports: './src/index.ts' }),
   'common/client/model/src/index.ts': "export { round } from './round.ts';\n",
   'common/client/model/src/round.ts': 'export const round = (x: number) => Math.round(x);\n',
   'singleuser/monoserver/src/index.ts': "export const ready = true;\n",
-  'suserver/account/src/index.ts': 'export const service = true;\n',
-  'multiuser/studio/package.json': json({ name: 'frontend' }),
-  'multiuser/studio/src/api.ts': 'export const api = {};\n',
-  'multiuser/client/ui-enterprise/package.json': json({ name: '@microquant/ui-enterprise' }),
   'node_modules/@microquant/model': '-> ../../common/client/model',
   'node_modules/zod/package.json': json({ name: 'zod', main: 'index.js' }),
   'node_modules/zod/index.js': 'module.exports = {};\n',
   'node_modules/@grpc/grpc-js/package.json': json({ name: '@grpc/grpc-js', main: 'index.js' }),
   'node_modules/@grpc/grpc-js/index.js': 'module.exports = {};\n',
-  'node_modules/frontend': '-> ../multiuser/studio',
   'node_modules/react/package.json': json({ name: 'react', main: 'index.js' }),
   'node_modules/react/index.js': 'module.exports = {};\n',
   'node_modules/highcharts/package.json': json({ name: 'highcharts', main: 'highcharts.js' }),
@@ -40,16 +35,6 @@ const base = {
   'node_modules/highcharts/modules/stock.js': 'module.exports = {};\n',
   'node_modules/@firebase/auth/package.json': json({ name: '@firebase/auth', main: 'index.js' }),
   'node_modules/@firebase/auth/index.js': 'module.exports = {};\n',
-};
-
-// Multi-user's package of the Highcharts widgets, installed.
-const highcharts = {
-  'multiuser/extensions/highcharts/package.json': json({
-    name: '@microquant/widgets-highcharts',
-    exports: { '.': './src/index.ts' },
-  }),
-  'multiuser/extensions/highcharts/src/index.ts': 'export const highchartsWidgets = [];\n',
-  'node_modules/@microquant/widgets-highcharts': '-> ../../multiuser/extensions/highcharts',
 };
 
 test('passes on clean code', async () => {
@@ -64,7 +49,7 @@ test('passes on clean code', async () => {
       '',
     ].join('\n'),
     // The spikes are left out of the workspace.
-    'singleuser/spikes/engine/src/x.ts': "import '../../../../multiuser/studio/src/api.ts';\n",
+    'singleuser/spikes/engine/src/x.ts': "import '@grpc/grpc-js';\nimport './missing.ts';\n",
   });
   expect(output).toContain('no dependency violations found');
   expect(code).toBe(0);
@@ -128,30 +113,6 @@ test('passes on imports of the workspace packages that the package.json lists', 
   expect(code).toBe(0);
 }, TIMEOUT);
 
-// The single-user edition's closed-source server side, which reads the contracts.
-const suserver = {
-  'common/contracts/package.json': json({ name: '@microquant/contracts', exports: './src/index.ts' }),
-  'common/contracts/src/index.ts': 'export const id = 1;\n',
-  'node_modules/@microquant/contracts': '-> ../../common/contracts',
-  'suserver/account/package.json': json({ name: '@microquant/account', exports: './src/index.ts', dependencies: { '@microquant/contracts': '*' } }),
-  'suserver/account/src/index.ts': 'export const service = true;\n',
-  'node_modules/@microquant/account': '-> ../../suserver/account',
-};
-
-test('passes on the contracts in suserver/', async () => {
-  const { code, output } = await check({
-    ...suserver,
-    'suserver/account/src/main.ts': [
-      "import { id } from '@microquant/contracts';",
-      "import { service } from './index.ts';",
-      'export default [id, service];',
-      '',
-    ].join('\n'),
-  });
-  expect(output).toContain('no dependency violations found');
-  expect(code).toBe(0);
-}, TIMEOUT);
-
 // files adds to the tree what the case's import needs.
 type Case = {
   what: string;
@@ -163,36 +124,6 @@ type Case = {
 
 describe('fails on', () => {
   test.concurrent.each<Case>([
-    {
-      what: 'a relative import of multi-user code',
-      file: 'singleuser/monoserver/src/a.ts',
-      code: "import { api } from '../../../multiuser/studio/src/api.ts';\nexport default api;\n",
-      rule: 'no-multiuser',
-    },
-    {
-      what: 'a type-only import of multi-user code',
-      file: 'common/client/model/src/a.ts',
-      code: "import type { api } from '../../../../multiuser/studio/src/api';\nexport type A = typeof api;\n",
-      rule: 'no-multiuser',
-    },
-    {
-      what: 'a dynamic import of multi-user code',
-      file: 'singleuser/monoserver/src/a.ts',
-      code: "export const load = () => import('../../../multiuser/studio/src/api.ts');\n",
-      rule: 'no-multiuser',
-    },
-    {
-      what: 'a package linked to multi-user code',
-      file: 'singleuser/monoserver/src/a.ts',
-      code: "import 'frontend/src/api.ts';\n",
-      rule: 'no-multiuser',
-    },
-    {
-      what: 'an enterprise package from multiuser/, even when not installed',
-      file: 'singleuser/client/src/a.ts',
-      code: "import { Login } from '@microquant/ui-enterprise';\nexport default Login;\n",
-      rule: 'no-enterprise-packages',
-    },
     {
       what: 'an enterprise third-party package',
       file: 'common/client/model/src/a.ts',
@@ -366,13 +297,6 @@ describe('fails on', () => {
       rule: 'no-highcharts',
     },
     {
-      what: "multi-user's Highcharts widgets imported by the shared widgets",
-      file: 'common/client/widgets/src/a.ts',
-      code: "export const load = () => import('@microquant/widgets-highcharts');\n",
-      files: highcharts,
-      rule: 'no-multiuser',
-    },
-    {
       what: "a workspace package that the importer's package.json doesn't list",
       file: 'singleuser/mcp/src/a.ts',
       code: "import { id } from '@microquant/contracts';\nexport default id;\n",
@@ -385,41 +309,6 @@ describe('fails on', () => {
       code: "import { id } from '../../../common/contracts/src/index.ts';\nexport default id;\n",
       files: listed,
       rule: 'declared-workspace-deps',
-    },
-    {
-      what: 'suserver/, closed source, imported by the single-user edition by name',
-      file: 'singleuser/client/src/a.ts',
-      code: "import { service } from '@microquant/account';\nexport default service;\n",
-      files: suserver,
-      rule: 'open-source-not-to-suserver',
-    },
-    {
-      what: 'suserver/ imported by shared code by path',
-      file: 'common/client/model/src/a.ts',
-      code: "import { service } from '../../../../suserver/account/src/index.ts';\nexport default service;\n",
-      files: suserver,
-      rule: 'open-source-not-to-suserver',
-    },
-    {
-      what: "a client package imported by suserver/, which reads only the contracts",
-      file: 'suserver/account/src/a.ts',
-      code: "import { round } from '@microquant/model';\nexport default round;\n",
-      files: suserver,
-      rule: 'suserver-only-contracts',
-    },
-    {
-      what: 'the single-user edition imported by suserver/ by path',
-      file: 'suserver/account/src/a.ts',
-      code: "import { ready } from '../../../singleuser/monoserver/src/index.ts';\nexport default ready;\n",
-      files: suserver,
-      rule: 'suserver-only-contracts',
-    },
-    {
-      what: 'multi-user code imported by suserver/',
-      file: 'suserver/account/src/a.ts',
-      code: "import { api } from '../../../multiuser/studio/src/api.ts';\nexport default api;\n",
-      files: suserver,
-      rule: 'no-multiuser',
     },
     {
       what: "an import that can't be resolved",

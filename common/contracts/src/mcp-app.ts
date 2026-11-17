@@ -81,10 +81,11 @@ export const WITHHOLDING_OPERATIONS: readonly string[] = ['call_function', 'comp
 
 /**
  * The import's operations that put data files in the workspace's, each in place of any at its path:
- * start_import the data files the user picks, or confirms, and analyze_sheet a workbook's tables,
- * which the user's pick of the workbook covers.
+ * start_import the data files the user picks, or confirms, analyze_project the data files that a
+ * project's code reads, unpacked from its zip, and analyze_sheet a workbook's tables, which the
+ * user's pick of the zip or the workbook covers.
  */
-export const DATA_FILE_WRITES: readonly string[] = [START_IMPORT, 'analyze_sheet'];
+export const DATA_FILE_WRITES: readonly string[] = [START_IMPORT, 'analyze_project', 'analyze_sheet'];
 
 /** Whether `operation` leaves the workspace as it is, as MCP's readOnlyHint says: neither a write nor one of DATA_FILE_WRITES. */
 export function readOnlyInApp({ name, writes }: Pick<Operation<string>, 'name' | 'writes'>): boolean {
@@ -216,6 +217,13 @@ export const APP_STYLES = 'mcp-app/app.css';
 
 /** The element the entry renders the app in. */
 export const APP_ROOT_ID = 'root';
+
+/**
+ * jsDelivr's origin, where a release built to take Pyodide's own files from jsDelivr fetches its
+ * core, standard library and packages. In an AI client's frame there's no Service Worker, so the
+ * page fetches them itself, and the frame's policy must let it call this origin beside the app's.
+ */
+export const PYODIDE_CDN_ORIGIN = 'https://cdn.jsdelivr.net';
 
 const escapeAttribute = (text: string): string => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 

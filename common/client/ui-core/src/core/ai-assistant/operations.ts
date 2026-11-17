@@ -61,6 +61,7 @@ export function operationLine(
         ...(to !== undefined && { to }),
       };
     }
+    // Another operation, or one with no type: its type and its id as they are
     default:
       return { text: `${type} ${displayText(id)}` };
   }
@@ -75,6 +76,16 @@ export function savedDagboards(operations: ChatOperationJson[]): string[] {
     const saved = type === 'save_dagboard' ? dagboardOf(id) : undefined;
     return saved ? [`${saved.bucket}/${saved.dashboardId}`] : [];
   });
+}
+
+/**
+ * The bricks an answer's operations created, by their ids, such as `_private/double`, which the
+ * function list and their pages read again.
+ */
+export function createdBricks(operations: ChatOperationJson[]): string[] {
+  return operations.flatMap(({ type, id = '' }) =>
+    type === 'create_function' && id !== '' ? [id] : []
+  );
 }
 
 /**

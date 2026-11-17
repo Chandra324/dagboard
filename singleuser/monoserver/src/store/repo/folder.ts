@@ -13,10 +13,12 @@
 
 import { REPO_FILE_LIMIT, type StorageRepo } from '@microquant/contracts/storage';
 import { blobSha } from '../../bundles/git-push.ts';
-import type { DriveSession } from '../drive/api.ts';
+import { README } from '../../bundles/repo.ts';
 import type { SyncedFile } from '../folder/device.ts';
 import type { FileHandle, FileState, FolderHandle } from '../folder/handles.ts';
-import type { RepoApi, RepoChanges, RepoHead } from './api.ts';
+import type { ForkRefs } from '../folder/sync.ts';
+import type { RepoApi, RepoChanges, RepoHead, RepoSession } from './api.ts';
+import { commitMessage } from './message.ts';
 
 /** What a branch's folder needs beside its repo: what the last syncs recorded, and the clock for the files it writes. */
 export interface RepoFolderOptions {
@@ -41,7 +43,7 @@ interface Entry {
 }
 
 /** The branch `repo.branch` of `repo`, as a folder's handle that reads the branch afresh, named `<host>/<path>`. */
-export function repoFolder(api: RepoApi, session: DriveSession, repo: StorageRepo, options: RepoFolderOptions): RepoFolder {
+export function repoFolder(api: RepoApi, session: RepoSession, repo: StorageRepo, options: RepoFolderOptions): RepoFolder {
   return new RepoFolder(new Branch(api, session, repo, options), '');
 }
 
@@ -49,7 +51,7 @@ export function repoFolder(api: RepoApi, session: DriveSession, repo: StorageRep
 // since, and the folders it made
 class Branch {
   readonly api: RepoApi;
-  readonly session: DriveSession;
+  readonly session: RepoSession;
   readonly repo: StorageRepo;
   readonly options: RepoFolderOptions;
   head?: RepoHead;
@@ -58,7 +60,7 @@ class Branch {
   readonly changes = new Map<string, Uint8Array | null>();
   private loaded?: Promise<void>;
 
-  constructor(api: RepoApi, session: DriveSession, repo: StorageRepo, options: RepoFolderOptions) {
+  constructor(api: RepoApi, session: RepoSession, repo: StorageRepo, options: RepoFolderOptions) {
     this.api = api;
     this.session = session;
     this.repo = repo;
@@ -164,14 +166,54 @@ export class RepoFolder implements FolderHandle {
     return this.dir === '' ? `${repo.host}/${repo.path}` : this.dir.slice(this.dir.lastIndexOf('/') + 1);
   }
 
-  /** The repo and branch it's of. */
-  get repo(): StorageRepo {
-    return this.branch.repo;
-  }
-
   /** The branch's commit as the sync read it, or as its commit left it: none before the sync reads it, or in an empty repo. */
   get head(): string | undefined {
     return this.branch.head?.commit;
+  }
+
+  /**
+   * The refs that keep the workspace's forks beside the branch, where its host keeps them, or
+   * undefined. On a host that takes them only once the repo has a commit, they start the branch of
+   * an empty repo with its README first (startBranch).
+   */
+  get forks(): ForkRefs | undefined {
+    const { api, repo } = this.branch;
+    const refs = api.forks?.(repo);
+    if (refs === undefined || api.refsNeedCommit !== true) {
+      return refs;
+    }
+    return {
+      prefix: refs.prefix,
+      list: () => refs.list(),
+      read: (tips) => refs.read(tips),
+      write: (updates, objects) => refs.write(updates, objects),
+      startBranch: (readme) => this.startBranch(readme),
+    };
+  }
+
+  /**
+   * Commits `readme` alone as the branch's first commit, where the repo is empty, so the host takes
+   * refs beside it: the rest the sync wrote waits for its own commit. Nothing where the branch has a
+   * commit. Rejects as the host's commit does.
+   */
+  async startBranch(readme: Uint8Array): Promise<void> {
+    const { branch } = this;
+    await branch.ready();
+    const head = branch.head!;
+    if (head.commit !== undefined) {
+      return;
+    }
+    const { commit, follows } = await branch.api.commit(branch.repo, head, new Map([[README, readme]]), commitMessage([README], []));
+    const sha = await blobSha(readme);
+    const time = branch.options.now();
+    // The README is in the branch as committed, unless the sync wrote another meanwhile, which waits with the rest
+    if (!branch.changes.has(README)) {
+      branch.files.set(README, { sha, size: readme.length, lastModified: time, bytes: readme });
+    }
+    branch.head = { commit, time, files: new Map(head.files).set(README, { sha, size: readme.length }) };
+    if (follows) {
+      branch.options.seen?.(branch.head);
+    }
   }
 
   async *values(): AsyncIterable<FolderHandle | FileHandle> {
@@ -236,7 +278,7 @@ export class RepoFolder implements FolderHandle {
   }
 
   async queryPermission(): Promise<PermissionState> {
-    return this.branch.session.token() === undefined ? 'prompt' : 'granted';
+    return this.branch.session.token(this.branch.repo.path) === undefined ? 'prompt' : 'granted';
   }
 
   /**
